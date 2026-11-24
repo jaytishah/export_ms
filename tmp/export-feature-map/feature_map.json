@@ -1,0 +1,356 @@
+[
+  {
+    "name": "Sales & growth",
+    "cards": [
+      ["Lead capture & prospecting", [
+        "Enquiries from web forms, email, WhatsApp, ads, referrals and manual or CSV entry",
+        "IndiaMART, Alibaba and other B2B portal imports where supported",
+        "Trade fair calendar, QR registration, badge scanning and event follow-ups",
+        "Prospect lists by HS code, market, industry and buyer type",
+        "Buyer research, company enrichment, source evidence and verification",
+        "Deduplication, fit and intent scoring, and round-robin or territory routing"
+      ]],
+      ["Buyer CRM & sales pipeline", [
+        "Buyer 360 with contacts, conversations, quotes, orders, shipments, payments and claims",
+        "Configurable Kanban and list stages from enquiry and sample to PI, won or lost",
+        "New buyer, distributor, trade fair and repeat-order pipelines",
+        "Deal value, probability, next step, competitors and win/loss reasons",
+        "Sales tasks, SLA timers, territory and workload assignment",
+        "Time-zone-aware booking, meeting links, sales forecasts and targets"
+      ]],
+      ["Costing, quotes & samples", [
+        "Line-level material, labour, packing, freight, fees, insurance, finance and overhead",
+        "EXW to DDP Incoterm calculator, container loadability and FX buffers",
+        "Incentive scenarios, price tiers, MOQ, validity and margin floors",
+        "RFQs and tenders, quote revisions, discounts and price approvals",
+        "Tracked PDF or Excel quotes, buyer acceptance and e-signature",
+        "Sample request, production, courier tracking, cost and buyer feedback"
+      ]],
+      ["Campaigns & automation", [
+        "Multilingual sites and funnels, custom domains, RFQ forms, surveys, quizzes and SEO",
+        "Digital catalogues, buyer price lists and shareable product media",
+        "Meta, Google and LinkedIn lead capture, UTMs and revenue attribution",
+        "Time-zone-aware WhatsApp, email and SMS sequences, with opt-outs and reply stops",
+        "Quote and sample follow-ups, delivery feedback, reorders and win-back",
+        "Social planner, AI content and localisation, review requests, NPS and referrals"
+      ]]
+    ]
+  },
+  {
+    "name": "Orders & procurement",
+    "cards": [
+      ["Sales orders & contracts", [
+        "Buyer PO capture and OCR, export PI, sales order and acknowledgement",
+        "Signed contracts, revisions, renewals, clauses and linked LC terms",
+        "Currency, Incoterms, ports, inspection, tolerance and delivery schedules",
+        "Order changes with buyer confirmation, approval and downstream checks",
+        "Stock reservation and availability, credit holds and make-or-buy shortage queues",
+        "Recurring orders, split or merged orders, backorders and partial shipments",
+        "Advance, LC, CAD and TT payment milestones, plus quantity closeout"
+      ]],
+      ["Purchasing & suppliers", [
+        "Purchase requests from orders, stock shortages or material planning",
+        "Multi-vendor RFQs and comparisons by price, lead time, quality and terms",
+        "POs, back-to-back SO links, drop-ship, approvals and delivery commitments",
+        "Goods receipt (GRN), supplier dispatch notices, rejects and receipt evidence",
+        "PO–invoice and PO–GRN–invoice matching, duplicate and variance review",
+        "Purchase returns, vendor credits, service or job-work POs and advances",
+        "Supplier scorecards, approved products, GST or MSME profile and bank checks"
+      ]],
+      ["Imports & landed cost", [
+        "Import PO, supplier documents, Bill of Entry, clearance and GRN",
+        "Assessable value, customs duty and import IGST input credit",
+        "Allocate duty, freight and insurance by quantity, value or weight",
+        "Landed-cost accruals, receipt costing updates and variance reconciliation",
+        "AA or EPCG duty-free imports, licence balances and item linkage",
+        "IDPMS and outward remittance matching, BoE and import registers"
+      ]],
+      ["Domestic & special trade", [
+        "Domestic quotations, proforma invoices, GST tax invoices and vendor bills",
+        "State-aware CGST, SGST and IGST, separate series and partial fulfilment",
+        "Credit or debit notes, returns, shortage and damage claims with evidence",
+        "Merchant-export procurement, supplier declarations and concessional GST clocks",
+        "Linked import and export legs for merchanting trade, with deadline tracking",
+        "SEZ, EOU and deemed export variants, plus services invoice, FIRC and SOFTEX reference"
+      ]]
+    ]
+  },
+  {
+    "name": "Inventory & manufacturing",
+    "cards": [
+      ["Inventory & warehouse", [
+        "Multi-warehouse, zones and bins, stock ledger, available and reserved stock",
+        "Receipt, put-away, pick, transfer, outward challan and adjustment",
+        "Barcode and QR scanning, cycle or physical counts and variance approvals",
+        "Lot, batch, serial and expiry, supplier-to-buyer traceability and recalls",
+        "FIFO, weighted average and lot valuation, FEFO picking and ageing",
+        "In-transit, bonded and quarantine stock, low-stock and slow-moving alerts",
+        "Reorder levels, replenishment suggestions and stock-out controls"
+      ]],
+      ["Planning & production", [
+        "MRP from sales demand, lead times, available stock and open POs",
+        "Multi-level BOM and recipes with versions, substitutes and scrap norms",
+        "Routing, work centres, capacity, supervisors and production schedules",
+        "Work orders, production sheets, material issue and finished goods receipt",
+        "Process and batch reports, yield, by-products, scrap and recoverable rejects",
+        "Work-in-progress valuation, production cost roll-up and SION tracking"
+      ]],
+      ["Job work & quality", [
+        "Subcontractors, tailor or processor rates and job-work orders",
+        "Material issue by challan, job-worker stock and processed goods receipt",
+        "Yield, wastage, party payments, material reconciliation and ITC-04 working",
+        "Incoming, in-process and pre-shipment inspections with AQL sampling",
+        "QC holds and release, corrective action, evidence and batch test reports",
+        "External inspection bookings, COA and buyer quality specifications"
+      ]],
+      ["Packing & dispatch", [
+        "Auto-cartonisation and palletisation, mixed-SKU cartons and carton series",
+        "Pack count, tare, net and gross weights, actual weighbridge entry and CBM",
+        "Buyer marks, GS1/SSCC labels, barcode scans and pick-to-pack validation",
+        "Detailed or summary packing lists, load plans and container payload checks",
+        "2D/3D stuffing plan, weight distribution, seal checks and VGM",
+        "Dispatch readiness, loading photos and stock posting at billing or stuffing"
+      ]]
+    ]
+  },
+  {
+    "name": "Documentation & compliance",
+    "cards": [
+      ["Document studio & vault", [
+        "Linked order, packing, shipment, buyer and LC data populate document packs",
+        "Versioned templates with fields, rules, translations, buyer layouts and preview",
+        "Logos, seals, signatures, IRN QR, configurable columns, numbering and rounding",
+        "Immutable issued snapshots, revision diffs and stale-document alerts",
+        "Automatically organised invoice and shipment folders, OCR search and retention",
+        "Bulk PDF, Excel or ZIP, print, e-sign or DSC, and secure email or portal sharing",
+        "Cross-check HS, quantity, weights, values, ports, currency and party details"
+      ]],
+      ["Export document packs", [
+        "Quotation, contract, PI, commercial or customs invoice and invoice-cum-packing list",
+        "Packing or weight lists, label artwork, PO, delivery challan and Annexures A/C1",
+        "Booking request, shipping instructions, B/L draft, B/L or AWB, VGM and shipment advice",
+        "Shipping bill data sheet, exporter, drawback, value, SCOMET and non-DG declarations",
+        "Preferential and non-preferential COO, FTA rules of origin, REX and application data",
+        "COA, inspection, insurance, fumigation, phytosanitary and health certificates",
+        "Self-sealing or SDF data, manufacturer, allergen, GMO, non-ETO and non-radiation declarations",
+        "Bill of exchange, bank cover letters, beneficiary certificates, eBRC evidence and follow-up letters"
+      ]],
+      ["GST & customs", [
+        "LUT and with-IGST exports, SEZ and deemed export tax treatment",
+        "IRN and signed QR, e-way bill generation, updates, extension and cancellation",
+        "GSTR-1 and 3B workings, HSN summary, GSTR-2B input-credit match and RFD-01",
+        "Portal-ready JSON or authorised GSP integration for eligible filings",
+        "ICEGATE shipping bill, LEO and EGM register, queries and amendments",
+        "CHA checklist OCR with invoice match, totals recalculation and approve or return",
+        "Readiness matrix by buyer, destination, LC, product or scheme, plus GST vs shipping-bill checks"
+      ]],
+      ["Trade rules & risk", [
+        "ITC-HS search, export policy, buyer-country duty, GST and scheme rates or caps",
+        "Effective-dated rules and alerts for government, DGFT and customs updates",
+        "SCOMET, end-use and restricted-goods checks and licence quantities",
+        "OFAC, UN, EU and UK sanctions checks for parties and vessels, with match review and re-screening",
+        "Buyer verification via registries, domain checks, ECGC and country risk",
+        "IEC, RCMC, AEO, FSSAI, APEDA and destination certificates, with expiry",
+        "Compliance calendar, deadline clocks, cases, evidence and escalation"
+      ]]
+    ]
+  },
+  {
+    "name": "Freight & logistics",
+    "cards": [
+      ["Freight procurement", [
+        "Sea or air RFQs to forwarders and CHAs, with route, load and cargo details",
+        "Invite-only or marketplace bids, itemised quotes and expiring quote links",
+        "Compare price, transit, routing, free days and missing charges",
+        "Negotiation rounds, split awards, approvals and booking from award",
+        "Contract rate cards, freight calculator, partner directory and lane scorecards",
+        "Freight, CHA, port, CFS, trucking and insurance costs, posted to the shipment"
+      ]],
+      ["Shipments & containers", [
+        "Link multiple orders or invoices to a shipment, or split quantities across shipments",
+        "Sea FCL/LCL, air, road, courier and post modes",
+        "Carrier booking, voyage or flight, ETD/ETA, CFS or ICD and cutoff tracking",
+        "Factory, dock and air handling, stuffing plan, container and seal register",
+        "Inland truck, driver, LR, e-way bill and transporter tracking",
+        "B/L draft review and approval, amendments and original, telex or eBL references"
+      ]],
+      ["Tracking & delivery", [
+        "Milestones from empty pickup and gate-in through departure and transshipment",
+        "Arrival, discharge, gate-out, delivery and empty return timeline",
+        "Carrier and courier feeds, map view, tracking links and manual updates",
+        "ETA changes, port congestion, rollover, holds and buyer notifications",
+        "Cutoff, demurrage and detention clocks with free days and estimated charges",
+        "Proof of delivery, delivery exceptions, claims and shipment closeout"
+      ]],
+      ["Portals & marketplaces", [
+        "Buyer portal for quote, B/L or artwork approvals, PO upload, tracking, docs, payments and support",
+        "B2B catalogue with gated pricing, RFQs, web orders and reorders",
+        "CHA portal for checklist, filings, milestones, documents and invoices",
+        "Forwarder bids, bookings and B/L drafts, plus supplier RFQs, PO and ASN updates",
+        "Scoped and branded access, expiring links and revocable partner invites",
+        "Shopify, Amazon, Flipkart and Meesho order sync and conversion to sales orders"
+      ]]
+    ]
+  },
+  {
+    "name": "Finance & realisation",
+    "cards": [
+      ["Accounting & cash", [
+        "Double-entry GL, charts of accounts, vouchers, auto-postings and reversals",
+        "AR/AP ageing, statements, collections, part-payments, advances, bills and credit notes",
+        "Payment runs, alternate payees, maker-checker, bank deposits and transfers",
+        "GR/IR clearing, stock and COGS, supplier accruals, fixed assets and recurring entries",
+        "Shipment costs, general income, broker or rep commission, and job costing",
+        "TDS/TCS, cost centres, budgets, trial balance, P&L and balance sheet",
+        "Cash flow and working capital forecasts, branch P&L and multi-entity consolidation"
+      ]],
+      ["LC & export finance", [
+        "Letter of credit (LC) from SWIFT MT700, types, parties and linked orders",
+        "MT707 amendments, tolerances, expiry, presentation and shipment terms",
+        "Document checklist, discrepancy review, negotiation and acceptance",
+        "CAD and D/P or D/A collections, bank submissions and reimbursement",
+        "Packing credit and PCFC, post-shipment discounting and loan refinancing",
+        "Drawdowns, interest equalisation, bank limits, repayments and guarantees",
+        "ECGC limits, policies, declarations and claims, plus cargo insurance cover"
+      ]],
+      ["FX, receipts & realisation", [
+        "Customs, bank and forward FX rates, history, rate locks and overrides",
+        "Exposure and natural hedges, forward booking, utilisation, rolls and cancellations",
+        "MTM, period-end revaluation and realised or unrealised FX gains and losses",
+        "Bank statement matching, UTR/SWIFT, charges, deductions and payment links",
+        "Match FIRC/FIRA remittances to invoices and shipping bills, with partial allocation",
+        "FEMA clocks, EDPMS reconciliation, eBRC tracking, matching and self-certification support",
+        "Short realisation, write-offs, extension requests and GST refund reversal alerts"
+      ]],
+      ["Incentives & authorisations", [
+        "Calculate RoDTEP, RoSCTL, Drawback and IGST refunds by shipping bill line",
+        "Effective-dated eligibility, rate or unit caps, estimated vs actual and claim ageing",
+        "Accrue receivables and reconcile claims, scrolls, bank credits and receipts",
+        "E-scrip register, expiry, transfer or sale, duty utilisation and GL entries",
+        "Advance Authorisation and EPCG import or export ledgers, SION and balances",
+        "Export obligation blocks, average obligations, installation and expiry alerts",
+        "Extensions, redemption or EODC, reversals and claim evidence"
+      ]]
+    ]
+  },
+  {
+    "name": "Communications & service",
+    "cards": [
+      ["Omnichannel inbox", [
+        "Shared buyer timeline for WhatsApp, email, SMS, voice and supported social or web chat",
+        "Official WhatsApp templates, sessions, opt-in, media and delivery status",
+        "Multiple Gmail, Microsoft 365 and IMAP mailboxes, aliases, backfill and sync health",
+        "Threading, safe deduplication, attachment scans and scoped case linking",
+        "VoIP and click-to-call, recording consent, transcription and call summaries",
+        "Live chat, AI handoff, SMS templates and DLT support, and transaction notifications"
+      ]],
+      ["Case desk & SLAs", [
+        "Email-to-case IDs, validation, missing-information requests and queue routing",
+        "One case owner, department tasks, dependencies, blockers and parallel work",
+        "Business-hour clocks for response, handoff and resolution, with escalation",
+        "Track customer promises against fulfilment, payment or dispatch evidence",
+        "Versioned response approvals, stale draft checks, send status and recovery",
+        "Customer confirmation, closure and reopening, plus knowledge base and support tickets"
+      ]],
+      ["Contact data & extraction", [
+        "Contact database with multiple emails, tags, ownership, source and preferences",
+        "Map, preview, import and export contacts or historical email with error review",
+        "Sort and filter saved lists, segment, split and deduplicate for review",
+        "Validate syntax, domain and optional mailbox status, with verification history",
+        "Extract candidate emails from text, documents, selected folders, public sites and authorised mail",
+        "Review evidence, consent and suppressions before adding contacts to campaigns"
+      ]],
+      ["Bulk email & deliverability", [
+        "Email builder, personalisation, template variables, previews and test sends",
+        "Segments, approved audience snapshots, A/B splits and scheduled sequences",
+        "Authenticated sending domains, SPF/DKIM/DMARC, throttling and quotas",
+        "Dispatch checks, pause and cancel, bounce, complaint and unsubscribe handling",
+        "Sender reputation, delivery and reply reporting, and automatic sequence stops",
+        "Campaign replies routed to CRM and cases, with conversion and revenue attribution"
+      ]]
+    ]
+  },
+  {
+    "name": "Intelligence & controls",
+    "cards": [
+      ["Copilot & AI agents", [
+        "Trade Q&A with source citations, Ask AI, meeting summaries and translation",
+        "Buyer research, lead qualification, outreach drafting, chat and voice agents",
+        "OCR for PO, LC, invoices and CHA checklist, with field review and validation",
+        "Document, trade compliance, procurement and production planning assistants",
+        "Shipment ETA, margin, FX, cash and demand forecasts, with risk and anomaly alerts",
+        "Draft workflows from a prompt, simulate changes and route approvals",
+        "Human approval for sensitive actions, tool scopes, budgets, evaluation, traces and a kill switch"
+      ]],
+      ["Dashboards & reporting", [
+        "Role dashboards for owners, sales, export ops, finance, warehouse, QC and compliance",
+        "Pipeline, margins, cash, claims, shipment risk, loading and procurement queues",
+        "Buyer, rep, product, country and source KPIs, LTV, conversion and target variance",
+        "Sales, contract, stock, purchase, brokerage, freight, licence and realisation registers",
+        "Quote vs actual shipment P&L, inventory ageing and compliance exceptions",
+        "Report builder, pivots, scheduled delivery, Excel/CSV, embedded BI and natural-language queries",
+        "Market intelligence by HS code, with demand, price and seasonality trends",
+        "Drill-down to source records, metric definitions and reconciliation to ledger"
+      ]],
+      ["Workflows & approvals", [
+        "No-code triggers, branches, waits, actions, retries, versions and simulation",
+        "Sequential or parallel approvals by value, margin, risk, entity or document",
+        "Delegation, escalation, re-approval after changes and reasoned overrides",
+        "Task boards, recurring tasks, dependencies, checklists and timelines",
+        "Record comments, mentions, one-to-one and team chat, presence and file sharing",
+        "Notification centre, email/WhatsApp/push digests, SOP library and role-based courses"
+      ]],
+      ["Security & privacy", [
+        "Tenant isolation, scoped team and partner roles, field masking and access reviews",
+        "SSO, MFA, session or device controls and time-limited support access",
+        "Encryption in transit and at rest, tenant keys, secure credentials and expiring links",
+        "Append-only audit history with before and after, actor, version and export",
+        "DPDP privacy and consent, data access or deletion, legal hold and retention",
+        "India-region hosting, recovery controls and security monitoring",
+        "Incident response, security testing and readiness for ISO 27001 and SOC 2"
+      ]]
+    ]
+  },
+  {
+    "name": "Platform & ecosystem",
+    "cards": [
+      ["Workspace & master data", [
+        "Multi-entity, branch, fiscal year, GSTIN, IEC, LUT, RCMC, AD code and signatory profiles",
+        "Buyers, suppliers and partners, products, HS/HSN, variants, UOM and packaging",
+        "Ports, lanes, carriers, containers, banks, currencies, terms, pricing and quality masters",
+        "Feature and mode selection, custom fields, forms, entities, labels and numbering",
+        "Global search and shortcuts, bulk actions, saved views and activity timelines",
+        "CSV/XLSX migration with mapping, deduplication, validation and rollback",
+        "Accessible, localised workspace, locale, currency and holiday calendars"
+      ]],
+      ["SaaS, mobile & reliability", [
+        "Guided setup, trial or demo data, onboarding and first export workflow",
+        "Plans, seats, add-ons, billing, quotas, usage meters, grace and offboarding",
+        "Admin console, tenant health, white-labelling and multi-client workspaces",
+        "Mobile PWA for leads, scans, photos, tasks and approvals, with offline sync",
+        "Background job progress, replay-safe execution, retries and failed-job review",
+        "Release flags, staged rollouts, logging, metrics, backups and restore drills",
+        "Tenant export or restore, disaster recovery and support desk"
+      ]],
+      ["Integrations & APIs", [
+        "GST IRP/GSP, ICEGATE, DGFT, bank statements, payments and authorised trade feeds",
+        "Native ledger or mapped Tally Prime, Zoho Books, ERPNext, SAP B1, Odoo and QuickBooks sync",
+        "WhatsApp, email, SMS, telephony, forms, ads and marketplaces",
+        "Carriers, courier labels, e-signature, storage, BI and sanctions-list data providers",
+        "Scoped API keys or OAuth, webhooks, rate limits, event logs and replay",
+        "Connector health, mapping, conflicts and sync reconciliation",
+        "Assisted manual or file exchange when official API access is unavailable"
+      ]],
+      ["Industry & future packs", [
+        "Food, agri, spice and marine packs for origin, residue, health and cold chain",
+        "Textile and apparel packs for style-size-colour, fabric, AQL and RoSCTL",
+        "Granite and stone slabs, engineering drawings, serials, spares and warranty",
+        "Pharma and chemical packs for COA, expiry, SDS, dangerous goods and destination rules",
+        "Market-specific pharma NDC/GTIN, serial traceability, recalls and licence checks",
+        "US pharma options for DSCSA/EPCIS, suspicious-order monitoring, CSOS and ARCOS",
+        "Gems and handicrafts packs for provenance, sizing and custom documents",
+        "Expansion to country rule packs, electronic trade docs and partner trade finance"
+      ]]
+    ]
+  }
+]

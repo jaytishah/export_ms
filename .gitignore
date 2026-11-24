@@ -1,0 +1,26 @@
+# dependencies / builds
+node_modules/
+dist/
+.next/
+coverage/
+*.tsbuildinfo
+playwright-report/
+test-results/
+
+# env / secrets
+.env
+.env.*
+!.env.example
+
+# source reference material (large, kept outside git)
+/*.pdf
+/export managementsystem/
+/output/
+/tmp/*
+!/tmp/export-feature-map/
+/tmp/export-feature-map/*
+!/tmp/export-feature-map/feature_map.json
+
+# OS / editor
+.DS_Store
+Thumbs.db
