@@ -1,0 +1,9 @@
+{
+  "identities": [
+    {
+      "name": "jahaaz",
+      "credentials": [{ "accessKey": "jahaaz", "secretKey": "jahaaz-secret" }],
+      "actions": ["Admin", "Read", "Write", "List", "Tagging"]
+    }
+  ]
+}

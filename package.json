@@ -1,0 +1,29 @@
+{
+  "name": "jahaaz",
+  "private": true,
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "build": "npm run build -w @jahaaz/shared && npm run build -w @jahaaz/api && npm run build -w @jahaaz/web",
+    "build:shared": "npm run build -w @jahaaz/shared",
+    "dev:api": "npm run dev -w @jahaaz/api",
+    "dev:worker": "npm run dev:worker -w @jahaaz/api",
+    "dev:web": "npm run dev -w @jahaaz/web",
+    "db:migrate": "npm run db:migrate -w @jahaaz/api",
+    "db:seed": "npm run db:seed -w @jahaaz/api",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "lint": "npm run lint --workspaces --if-present",
+    "test": "npm run test -w @jahaaz/shared && npm run test -w @jahaaz/api",
+    "e2e": "playwright test"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.65.1",
+    "otplib": "^12.0.1",
+    "typescript": "^5.9.3"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}

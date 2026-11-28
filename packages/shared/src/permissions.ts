@@ -1,0 +1,49 @@
+import { GROUP_LABELS, type MasterGroup } from './masters';
+
+/** Permission catalogue. Strings are `area.action`. */
+const masterPerms = (Object.keys(GROUP_LABELS) as MasterGroup[]).flatMap((g) => [
+  { key: `${g}.read`, label: `View ${GROUP_LABELS[g].toLowerCase()}` },
+  { key: `${g}.write`, label: `Create, edit and archive ${GROUP_LABELS[g].toLowerCase()}` },
+]);
+
+export const PERMISSIONS = [
+  ...masterPerms,
+  { key: 'bank.view_full', label: 'See full bank account numbers' },
+  { key: 'export.csv', label: 'Export lists to CSV' },
+  { key: 'imports.run', label: 'Run data imports and rollbacks' },
+  { key: 'audit.read', label: 'View the tenant-wide audit log' },
+  { key: 'custom_fields.manage', label: 'Manage custom fields' },
+  { key: 'admin.users', label: 'Invite users and assign roles' },
+  { key: 'admin.roles', label: 'Edit roles and permissions' },
+  { key: 'admin.settings', label: 'Edit workspace settings' },
+  { key: 'admin.jobs', label: 'Review failed jobs and replay them' },
+] as const;
+
+export type Permission = (typeof PERMISSIONS)[number]['key'] | `${MasterGroup}.${'read' | 'write'}`;
+export const ALL_PERMISSIONS = PERMISSIONS.map((p) => p.key) as string[];
+
+const readAll = (Object.keys(GROUP_LABELS) as MasterGroup[]).map((g) => `${g}.read`);
+
+export interface RoleTemplate {
+  key: string;
+  name: string;
+  permissions: string[];
+  scope: 'all' | 'own';
+  mfaRequired: boolean;
+}
+
+/** ExportOS §13 role templates, seeded per tenant and editable afterwards. */
+export const ROLE_TEMPLATES: RoleTemplate[] = [
+  { key: 'owner', name: 'Owner', permissions: ALL_PERMISSIONS, scope: 'all', mfaRequired: true },
+  { key: 'tenant_admin', name: 'Tenant admin', permissions: ALL_PERMISSIONS, scope: 'all', mfaRequired: true },
+  { key: 'sales_manager', name: 'Sales manager', permissions: [...readAll, 'buyers.write', 'export.csv'], scope: 'all', mfaRequired: false },
+  { key: 'sales_exec', name: 'Sales executive', permissions: ['buyers.read', 'buyers.write', 'products.read', 'reference.read', 'company.read'], scope: 'own', mfaRequired: false },
+  { key: 'documentation', name: 'Documentation', permissions: [...readAll, 'products.write', 'reference.write', 'export.csv'], scope: 'all', mfaRequired: false },
+  { key: 'purchase', name: 'Purchase', permissions: [...readAll, 'partners.write', 'export.csv'], scope: 'all', mfaRequired: false },
+  { key: 'production', name: 'Production', permissions: ['products.read', 'reference.read', 'company.read'], scope: 'all', mfaRequired: false },
+  { key: 'warehouse', name: 'Warehouse', permissions: ['products.read', 'reference.read', 'company.read'], scope: 'all', mfaRequired: false },
+  { key: 'logistics', name: 'Logistics', permissions: [...readAll, 'partners.write'], scope: 'all', mfaRequired: false },
+  { key: 'accounts', name: 'Accounts', permissions: [...readAll, 'company.write', 'reference.write', 'bank.view_full', 'export.csv'], scope: 'all', mfaRequired: true },
+  { key: 'compliance', name: 'Compliance', permissions: [...readAll, 'reference.write', 'products.write', 'audit.read', 'export.csv'], scope: 'all', mfaRequired: false },
+  { key: 'auditor', name: 'Auditor (read-only)', permissions: [...readAll, 'audit.read', 'export.csv'], scope: 'all', mfaRequired: false },
+];
