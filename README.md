@@ -4,15 +4,42 @@ Export management system for Indian exporters: enquiry to realisation, with comp
 
 Status: **Stage 1 (Foundation) complete.** Plan and scope: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) · [docs/DATA_MODEL.md](docs/DATA_MODEL.md) · [docs/FEATURE_COVERAGE.md](docs/FEATURE_COVERAGE.md) · [docs/DECISIONS.md](docs/DECISIONS.md)
 
-## Run it
+## Run locally with PostgreSQL
 
-Needs Docker Desktop.
+Install Node.js 22 or later and PostgreSQL 15 or later. In PowerShell, run the setup script once with a PostgreSQL admin account. Use the full path to `psql.exe` if it is outside your `PATH`.
 
+```powershell
+psql -h 127.0.0.1 -U postgres -d postgres -v ON_ERROR_STOP=1 -f infra/local/setup.sql
+npm install
+npm run build:shared
+npm run build -w @jahaaz/api
+npm run db:migrate
+npm run db:seed
 ```
+
+Start these commands in three terminals from the repository root.
+
+```powershell
+npm run dev:api         # port 4000
+npm run dev:worker      # imports, outbox events and deadline clocks
+npm run dev:web         # port 3100
+```
+
+Both server processes default to PostgreSQL on `127.0.0.1:5432`. For a different port or login, set `DATABASE_URL` and `SYS_DATABASE_URL` in the terminals that run migrations, seed, API and worker. The setup script lists the local development roles and credentials.
+
+PostgreSQL holds the background jobs. Uploaded files go to `.data/files`, and outgoing email is saved as `.eml` in `.data/mail`. `DATA_DIR` changes the root for both.
+
+## Run with Docker Compose
+
+```sh
 docker compose up --build
 ```
 
-Then open **http://localhost:3100**. The `seed` service migrates the database and loads demo data the first time (it is idempotent).
+The `seed` service applies migrations and loads demo data. Compose uses SeaweedFS at port 9000 and Mailpit at port 8025. Its PostgreSQL host port is 5433.
+
+## Sign in
+
+Open **http://localhost:3100**.
 
 | Sign in as | Email | Password | Second factor |
 |---|---|---|---|
@@ -21,26 +48,14 @@ Then open **http://localhost:3100**. The `seed` service migrates the database an
 
 These are fictitious local demo credentials. Every company, identifier and regulatory rate in the seed is a **sample** and is labelled "verify before go-live".
 
-Other local services: Mailpit (outgoing email) at http://localhost:8025, Postgres on port **5433**, S3 (SeaweedFS) on 9000, Redis on 6379.
-
-## Develop without rebuilding images
-
-```
-npm install
-docker compose up -d postgres redis s3 mailpit
-npm run build:shared
-npm run db:migrate && npm run db:seed      # after `npm run build -w @jahaaz/api`
-npm run dev:api        # API on :4000
-npm run dev:worker     # outbox relay, jobs, deadline sweeper
-npm run dev:web        # web on :3100
-```
-
 ## Tests
 
+```powershell
+npm test               # Shared unit and API tests reset schemas in jahaaz_test
+npm run e2e            # Playwright stage gate against the running stack on port 3100
 ```
-npm test               # shared unit tests + API tests (fresh jahaaz_test database each run)
-npm run e2e            # Playwright stage gate; needs the stack running on :3100
-```
+
+Set `JAHAAZ_TEST_DB_PORT` before `npm test` when PostgreSQL uses a different port, such as `5433` under Compose. API tests store their files and email in `.data/test`.
 
 Stage 1 gates:
 - **Tenant isolation** (`apps/api/test/isolation.spec.ts`): every table has forced RLS; tenant A cannot read, change or insert tenant B rows in any table; every API surface returns 404 or empty for B's ids.

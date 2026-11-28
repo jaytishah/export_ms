@@ -11,7 +11,7 @@ import { can, ctx, db, runInTenant, systemCtx } from '../core/context';
 import { badRequest, forbidden, notFound } from '../core/errors';
 import { storeFile } from '../core/files';
 import { uuidv7 } from '../core/util';
-import { enqueue } from '../jobs/queues';
+import { enqueue, type BackgroundJob } from '../jobs/queues';
 import { MastersService, specOf, tableOf, type Row } from './masters';
 
 const MAX_ROWS = 5000;
@@ -77,8 +77,9 @@ export class ImportService {
     return this.get(id);
   }
 
-  async get(id: string) {
-    const [j] = await db().select().from(importJob).where(eq(importJob.id, id));
+  async get(id: string, lock = false) {
+    const query = db().select().from(importJob).where(eq(importJob.id, id));
+    const [j] = await (lock ? query.for('update') : query);
     if (!j) throw notFound('Import');
     return j;
   }
@@ -97,7 +98,7 @@ export class ImportService {
 
   /** Validate every row against the mapping and classify it create / update / reject. */
   async preview(id: string, mapping: Record<string, string>) {
-    const j = await this.get(id);
+    const j = await this.get(id, true);
     const spec = specOf(j.entity_type);
     this.requireImport(spec);
     if (!['mapping', 'preview'].includes(j.status)) throw badRequest('This import has already been committed');
@@ -142,7 +143,7 @@ export class ImportService {
 
   /** Queue commit or rollback as a background job with progress (job_run). */
   async queue(id: string, kind: 'import.commit' | 'import.rollback') {
-    const j = await this.get(id);
+    const j = await this.get(id, true);
     this.requireImport(specOf(j.entity_type));
     const need = kind === 'import.commit' ? 'preview' : 'committed';
     if (j.status !== need) throw badRequest(kind === 'import.commit' ? 'Preview the import before committing' : 'Only committed imports can be rolled back');
@@ -150,18 +151,27 @@ export class ImportService {
     const runId = uuidv7();
     await db().insert(jobRun).values({ id: runId, tenant_id: c.tenantId!, kind, created_by: c.userId, total: Number((j.counts as { rows: number }).rows) });
     await db().update(importJob).set({ status: kind === 'import.commit' ? 'committing' : 'rolling_back', job_run_id: runId }).where(eq(importJob.id, id));
-    await enqueue('jobs', kind, { tenantId: c.tenantId!, userId: c.userId!, importId: id, runId }, `${kind}:${runId}`);
+    await enqueue(db(), 'jobs', kind, { tenantId: c.tenantId!, userId: c.userId!, importId: id, runId }, `${kind}:${runId}`);
     return { id, jobRunId: runId };
+  }
+
+  runQueued(job: BackgroundJob) {
+    const { userId, importId, runId } = z.object({ userId: z.uuid(), importId: z.uuid(), runId: z.uuid() }).parse(job.payload);
+    if (job.job_name === 'import.commit') return this.runCommit(job.tenant_id, userId, importId, runId);
+    if (job.job_name === 'import.rollback') return this.runRollback(job.tenant_id, userId, importId, runId);
+    throw new Error(`Unknown job ${job.job_name}`);
   }
 
   /** Worker side. Each row commits in its own transaction; re-running skips finished rows. */
   async runCommit(tenantId: string, userId: string, importId: string, runId: string) {
     const ctxFor = () => ({ ...systemCtx(tenantId, `import:${importId}`), actorType: 'user' as const, userId });
+    const job = await runInTenant(ctxFor(), () => this.get(importId));
+    if (job.status !== 'committing' || job.job_run_id !== runId) return;
     const rows = await runInTenant(ctxFor(), () =>
       db().select().from(importRow).where(and(eq(importRow.job_id, importId), eq(importRow.status, 'pending'))).orderBy(asc(importRow.row_no)));
-    const job = await runInTenant(ctxFor(), () => this.get(importId));
     const t = tableOf(job.entity_type);
-    let done = 0;
+    const total = (job.counts as { rows: number }).rows;
+    let done = total - rows.length;
     for (const r of rows) {
       await runInTenant(ctxFor(), async () => {
         if (r.action === 'reject') {
@@ -187,27 +197,26 @@ export class ImportService {
       const stats = await db().select({ status: importRow.status, n: sql<number>`count(*)::int` }).from(importRow).where(eq(importRow.job_id, importId)).groupBy(importRow.status);
       const result = Object.fromEntries(stats.map((s) => [s.status, s.n]));
       await db().update(importJob).set({ status: 'committed', counts: { ...(job.counts as object), result } }).where(eq(importJob.id, importId));
-      await db().update(jobRun).set({ status: 'done', progress: done, result, finished_at: new Date() }).where(eq(jobRun.id, runId));
+      await db().update(jobRun).set({ status: 'done', progress: total, result, error: null, finished_at: new Date() }).where(eq(jobRun.id, runId));
     });
   }
 
   /**
-   * Rollback (EmailOS import rule): delete rows this import created that nobody changed since;
+   * Rollback: delete rows this import created that nobody changed since;
    * restore rows it updated if unchanged since. Changed rows are reported, never overwritten.
    */
   async runRollback(tenantId: string, userId: string, importId: string, runId: string) {
     const ctxFor = () => ({ ...systemCtx(tenantId, `rollback:${importId}`), actorType: 'user' as const, userId });
     const job = await runInTenant(ctxFor(), () => this.get(importId));
+    if (job.status !== 'rolling_back' || job.job_run_id !== runId) return;
     const t = tableOf(job.entity_type);
     const rows = await runInTenant(ctxFor(), () =>
       db().select().from(importRow).where(and(eq(importRow.job_id, importId), eq(importRow.status, 'committed'))));
-    const result = { reverted: 0, kept_changed: 0, kept_in_use: 0 };
     for (const r of rows) {
       await runInTenant(ctxFor(), async () => {
-        const [cur] = await db().select().from(t).where(eq(t.id, r.entity_id!));
+        const [cur] = await db().select().from(t).where(eq(t.id, r.entity_id!)).for('update');
         if (!cur || (cur as Row).version !== r.after_version) {
-          result.kept_changed++;
-          await db().update(importRow).set({ status: 'kept' }).where(eq(importRow.id, r.id));
+          await db().update(importRow).set({ status: 'kept', errors: { rollback: 'changed' } }).where(eq(importRow.id, r.id));
           return;
         }
         try {
@@ -222,19 +231,21 @@ export class ImportService {
             }
           });
           if (r.action === 'create') await db().execute(sql`delete from core.search_doc where entity_id = ${r.entity_id}`);
-          result.reverted++;
           await db().update(importRow).set({ status: 'reverted' }).where(eq(importRow.id, r.id));
         } catch {
-          result.kept_in_use++; // e.g. another record now references it
-          await db().update(importRow).set({ status: 'kept' }).where(eq(importRow.id, r.id));
+          await db().update(importRow).set({ status: 'kept', errors: { rollback: 'in_use' } }).where(eq(importRow.id, r.id));
         }
       });
     }
     await runInTenant(ctxFor(), async () => {
+      const [result] = await db().select({
+        reverted: sql<number>`count(*) filter (where ${importRow.status} = 'reverted')::int`,
+        kept_changed: sql<number>`count(*) filter (where ${importRow.errors}->>'rollback' = 'changed')::int`,
+        kept_in_use: sql<number>`count(*) filter (where ${importRow.errors}->>'rollback' = 'in_use')::int`,
+      }).from(importRow).where(eq(importRow.job_id, importId));
       await db().update(importJob).set({ status: 'rolled_back', counts: { ...(job.counts as object), rollback: result } }).where(eq(importJob.id, importId));
-      await db().update(jobRun).set({ status: 'done', progress: rows.length, result, finished_at: new Date() }).where(eq(jobRun.id, runId));
+      await db().update(jobRun).set({ status: 'done', progress: result!.reverted + result!.kept_changed + result!.kept_in_use, result, error: null, finished_at: new Date() }).where(eq(jobRun.id, runId));
     });
-    return result;
   }
 }
 

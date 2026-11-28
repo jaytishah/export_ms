@@ -11,7 +11,7 @@ const root = join(__dirname, '..', '..');
 export async function runMigrations(url = config.sysDatabaseUrl) {
   const pool = new Pool({ connectionString: url, max: 1 });
   try {
-    await pool.query('create extension if not exists pg_trgm; create extension if not exists vector;');
+    await pool.query('create extension if not exists pg_trgm;');
     await migrate(drizzle(pool), { migrationsFolder: join(root, 'drizzle') });
     await pool.query(readFileSync(join(root, 'db', 'post-migrate.sql'), 'utf8'));
   } finally {

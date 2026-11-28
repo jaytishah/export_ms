@@ -1,10 +1,10 @@
 import { createApp } from './app';
 import { config } from './config';
-import { ensureBucket } from './core/files';
+import { ensureStorage } from './core/files';
 import { metrics } from './core/metrics';
 
 async function main() {
-  await ensureBucket();
+  await ensureStorage();
   const app = await createApp();
   app.enableShutdownHooks();
   await app.listen(config.port);

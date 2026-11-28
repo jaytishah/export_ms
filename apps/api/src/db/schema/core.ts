@@ -120,6 +120,20 @@ export const processedEvent = core.table('processed_event', {
   processed_at: ts('processed_at').notNull().defaultNow(),
 }, (t) => [primaryKey({ columns: [t.consumer, t.event_id] })]);
 
+export const backgroundJob = core.table('background_job', {
+  id: uuid('id').primaryKey(),
+  tenant_id: uuid('tenant_id').notNull(),
+  queue: text('queue').$type<'events' | 'jobs'>().notNull(),
+  job_name: text('job_name').notNull(),
+  dedupe_key: text('dedupe_key').notNull(),
+  payload: jsonb('payload').$type<Record<string, unknown>>().notNull(),
+  attempts: integer('attempts').notNull().default(0),
+  available_at: ts('available_at').notNull().defaultNow(),
+}, (t) => [
+  unique('background_job_dedupe_uq').on(t.tenant_id, t.queue, t.dedupe_key),
+  index('background_job_ready_idx').on(t.queue, t.available_at, t.id),
+]);
+
 export const deadLetter = core.table('dead_letter', {
   id: uuid('id').primaryKey(),
   tenant_id: uuid('tenant_id').notNull(),

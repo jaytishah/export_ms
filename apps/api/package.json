@@ -22,7 +22,6 @@
     "@nestjs/core": "^11.2.11",
     "@nestjs/platform-express": "^11.2.11",
     "@node-rs/argon2": "^2.2.2",
-    "bullmq": "^5.81.6",
     "cookie-parser": "^1.4.7",
     "decimal.js": "^10.6.0",
     "drizzle-orm": "^0.45.4",

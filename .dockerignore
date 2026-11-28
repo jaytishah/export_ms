@@ -3,6 +3,7 @@
 **/.next
 **/*.tsbuildinfo
 .git
+.data
 tmp
 output
 export managementsystem

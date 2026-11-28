@@ -22,7 +22,7 @@ export function appDb(): Db {
   return app.db;
 }
 
-/** Owner database. Bypasses RLS: identity, outbox relay, clock sweeper, seed and migrations only. */
+/** Owner database. Bypasses RLS for identity, background job claims, clock sweeps, seed and migrations. */
 export function sysDb(): Db {
   sys ??= (() => {
     const pool = new Pool({ connectionString: config.sysDatabaseUrl, max: 5 });

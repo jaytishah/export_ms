@@ -9,7 +9,7 @@ import { badRequest, notFound } from '../core/errors';
 import { Can } from '../core/http';
 import { sendMail } from '../core/platform';
 import { randomToken, sha256, uuidv7 } from '../core/util';
-import { enqueue } from '../jobs/queues';
+import { enqueue, type QueueName } from '../jobs/queues';
 
 @Controller('v1/admin')
 export class AdminController {
@@ -108,7 +108,7 @@ export class AdminController {
   async replay(@Param('id') id: string) {
     const [d] = await db().update(deadLetter).set({ replayed_at: new Date() }).where(and(eq(deadLetter.id, id), isNull(deadLetter.replayed_at))).returning();
     if (!d) throw notFound('Failed job');
-    await enqueue(d.queue as 'events' | 'jobs', d.job_name, d.payload as Record<string, unknown>, `replay:${id}`);
+    await enqueue(db(), d.queue as QueueName, d.job_name, { ...(d.payload as Record<string, unknown>), tenantId: d.tenant_id }, `replay:${id}`);
     return { ok: true };
   }
 

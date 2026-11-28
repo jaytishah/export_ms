@@ -1,11 +1,13 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { and, eq } from 'drizzle-orm';
 import { closeDb, sysDb } from '../src/db/client';
-import { clock, notification, outboxEvent, processedEvent } from '../src/db/schema';
+import { backgroundJob, clock, deadLetter, notification, outboxEvent, processedEvent } from '../src/db/schema';
 import { db, runInTenant, systemCtx } from '../src/core/context';
 import { evaluateClock } from '../src/core/clocks';
 import { nextNumber } from '../src/core/numbering';
-import { CONSUMERS, runConsumer, sweepClocks, type EventJob } from '../src/jobs/consumers';
+import { uuidv7 } from '../src/core/util';
+import { CONSUMERS, relayOutbox, runConsumer, runQueuedEvent, sweepClocks, type EventJob } from '../src/jobs/consumers';
+import { enqueue, processNextJob } from '../src/jobs/queues';
 import { ImportService } from '../src/modules/imports';
 import { MastersService } from '../src/modules/masters';
 import { A_OWNER, getApp, login, tenantIdOf, userIdOf } from './helpers';
@@ -37,6 +39,13 @@ describe('clock engine', () => {
     expect(evaluateClock(due, [60, 30, 7], now).nextCheckAt.getTime()).toBe(due.getTime() - 60 * day);
   });
 
+  it('the seeded RCMC (expiring in ~40 days) already shows a warning', async () => {
+    expect(await relayOutbox()).toBeGreaterThan(0);
+    while (await processNextJob('events', runQueuedEvent)) { /* drain seeded events */ }
+    const all = await sysDb().select().from(clock).where(eq(clock.tenant_id, A));
+    expect(all.some((c) => c.title.includes('RCMC') && c.status === 'warning')).toBe(true);
+  });
+
   it('a licence with an expiry date gets a clock via the outbox consumer, and the sweeper escalates it', async () => {
     const masters = new MastersService();
     const valid_to = new Date(Date.now() + 100 * 86400_000).toISOString().slice(0, 10);
@@ -48,7 +57,8 @@ describe('clock engine', () => {
     expect(ev).toBeDefined();
     const job: EventJob = { id: ev!.id, tenantId: A, type: ev!.type, aggregateType: ev!.aggregate_type, aggregateId: id, payload: ev!.payload as Record<string, unknown> };
     expect(CONSUMERS['expiry-clocks']!.match(job.type)).toBe(true);
-    await runConsumer('expiry-clocks', job);
+    expect(await relayOutbox()).toBeGreaterThan(0);
+    while (await processNextJob('events', runQueuedEvent)) { /* drain queued events */ }
     await runConsumer('expiry-clocks', job); // duplicate delivery is a no-op (BR-28)
     const processed = await sysDb().select().from(processedEvent).where(eq(processedEvent.event_id, ev!.id));
     expect(processed).toHaveLength(1);
@@ -64,14 +74,44 @@ describe('clock engine', () => {
     expect(notes.some((n) => n.title.includes('FSSAI-TEST-1'))).toBe(true);
   });
 
-  it('the seeded RCMC (expiring in ~40 days) already shows a warning', async () => {
-    const rows = await sysDb().select().from(clock).where(eq(clock.tenant_id, A));
-    // Seed creates events; process them as the worker would.
-    const evs = await sysDb().select().from(outboxEvent).where(and(eq(outboxEvent.tenant_id, A), eq(outboxEvent.type, 'mdm.exporter_licence.created')));
-    for (const e of evs) await runConsumer('expiry-clocks', { id: e.id, tenantId: A, type: e.type, aggregateType: e.aggregate_type, aggregateId: e.aggregate_id, payload: e.payload as Record<string, unknown> });
-    const all = await sysDb().select().from(clock).where(eq(clock.tenant_id, A));
-    expect(all.length).toBeGreaterThan(rows.length - 1);
-    expect(all.some((c) => c.title.includes('RCMC') && c.status === 'warning')).toBe(true);
+});
+
+describe('PostgreSQL background jobs', () => {
+  it('commits enqueues with the request, de-duplicates and lets one worker claim each job', async () => {
+    const key = uuidv7();
+    const add = () => enqueue(db(), 'jobs', 'test.claim', { tenantId: A }, key);
+    await expect(asOwner(async () => { await add(); throw new Error('abort'); })).rejects.toThrow('abort');
+    expect(await processNextJob('jobs', async () => {})).toBe(false);
+    await asOwner(async () => { await add(); await add(); });
+
+    let calls = 0;
+    const handle = async () => { calls++; };
+    const claimed = await Promise.all([processNextJob('jobs', handle), processNextJob('jobs', handle)]);
+    expect(claimed.sort()).toEqual([false, true]);
+    expect(calls).toBe(1);
+  });
+
+  it('backs off, moves the fifth failure to the dead-letter list, and supports replay', async () => {
+    const name = `test.fail.${uuidv7()}`;
+    await asOwner(() => enqueue(db(), 'jobs', name, { tenantId: A }, name));
+    const fail = async () => { throw new Error('test failure'); };
+    for (let attempts = 1; attempts < 5; attempts++) {
+      expect(await processNextJob('jobs', fail)).toBe(true);
+      const [job] = await sysDb().select().from(backgroundJob).where(eq(backgroundJob.job_name, name));
+      expect(job).toMatchObject({ attempts });
+      expect(job!.available_at.getTime()).toBeGreaterThan(Date.now());
+      expect(await processNextJob('jobs', fail)).toBe(false);
+      await sysDb().update(backgroundJob).set({ available_at: new Date(0) }).where(eq(backgroundJob.id, job!.id));
+    }
+    expect(await processNextJob('jobs', fail)).toBe(true);
+    const [failed] = await sysDb().select().from(deadLetter).where(eq(deadLetter.job_name, name));
+    expect(failed).toMatchObject({ attempts: 5, error: 'test failure' });
+    const a = await login(A_OWNER);
+    await a.post(`/v1/admin/dead-letters/${failed!.id}/replay`).expect(201);
+    const replayed = await sysDb().select().from(backgroundJob).where(eq(backgroundJob.job_name, name));
+    expect(replayed).toMatchObject([{ tenant_id: A, attempts: 0 }]);
+    expect(await processNextJob('jobs', async () => {})).toBe(true);
+    expect(await processNextJob('jobs', fail)).toBe(false);
   });
 });
 
@@ -112,12 +152,14 @@ describe('CSV import with preview, commit and rollback', () => {
     const rejects = (await a.get(`/v1/imports/${job.id}/rows?action=reject`).expect(200)).body;
     expect(rejects.map((r: { errors: Record<string, string> }) => Object.keys(r.errors)[0])).toEqual(['credit_limit', 'country_id']);
 
-    // Worker side (BullMQ calls these); run directly so the test doesn't need a worker process.
     const imports = new ImportService(new MastersService());
-    await runInTenant({ ...systemCtx(A), actorType: 'user', userId: owner }, async () => {
-      await db().update((await import('../src/db/schema')).importJob).set({ status: 'committing' }).where(eq((await import('../src/db/schema')).importJob.id, job.id));
-    });
-    await imports.runCommit(A, owner, job.id, job.id);
+    const submitted = await Promise.all([a.post(`/v1/imports/${job.id}/commit`), a.post(`/v1/imports/${job.id}/commit`)]);
+    expect(submitted.map((r) => r.status).sort()).toEqual([201, 400]);
+    const { jobRunId } = submitted.find((r) => r.status === 201)!.body;
+    expect(await processNextJob('jobs', (j) => imports.runQueued(j))).toBe(true);
+    expect(await processNextJob('jobs', (j) => imports.runQueued(j))).toBe(false);
+    const runs = (await a.get('/v1/admin/jobs').expect(200)).body;
+    expect(runs).toEqual(expect.arrayContaining([expect.objectContaining({ id: jobRunId, status: 'done', progress: 4 })]));
     const one = (await a.get('/v1/masters/buyer?q=Import%20Buyer%20One').expect(200)).body.rows[0];
     expect(one).toMatchObject({ city: 'Sharjah', credit_limit: '1000.00' });
     const gulf = (await a.get('/v1/masters/buyer?q=Gulf%20Demo').expect(200)).body.rows[0];
@@ -125,8 +167,10 @@ describe('CSV import with preview, commit and rollback', () => {
 
     // Someone edits the imported buyer afterwards → rollback must keep it.
     await a.patch(`/v1/masters/buyer/${one.id}`).send({ city: 'Ajman', version: one.version }).expect(200);
-    const result = await imports.runRollback(A, owner, job.id, job.id);
-    expect(result).toEqual({ reverted: 1, kept_changed: 1, kept_in_use: 0 });
+    await a.post(`/v1/imports/${job.id}/rollback`).expect(201);
+    expect(await processNextJob('jobs', (j) => imports.runQueued(j))).toBe(true);
+    const rolledBack = (await a.get(`/v1/imports/${job.id}`).expect(200)).body;
+    expect(rolledBack.counts.rollback).toEqual({ reverted: 1, kept_changed: 1, kept_in_use: 0 });
     expect((await a.get('/v1/masters/buyer?q=Gulf%20Demo').expect(200)).body.rows[0].credit_limit).toBe('50000.00');
     expect((await a.get('/v1/masters/buyer?q=Import%20Buyer%20One').expect(200)).body.rows[0].city).toBe('Ajman');
   });

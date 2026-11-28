@@ -1,4 +1,4 @@
-import { Body, Controller, Delete, Get, Param, Patch, Post, Query, Req as R, Res, UploadedFile, UseInterceptors } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Param, Patch, Post, Query, Req as R, Res, StreamableFile, UploadedFile, UseInterceptors } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import type { Response } from 'express';
 import { and, desc, eq, gt, inArray, isNull, or, sql } from 'drizzle-orm';
@@ -12,7 +12,7 @@ import { can, ctx, db, runInTenant } from './context';
 import { badRequest, forbidden, notFound } from './errors';
 import { Can, NoTx, type Req } from './http';
 import { emit, notify } from './platform';
-import { signedUrl, storeFile } from './files';
+import { readFile, signedUrl, storeFile, verifyDownload } from './files';
 import { uuidv7 } from './util';
 
 const Subject = z.object({ subjectType: z.string().min(1).max(60), subjectId: z.uuid() });
@@ -130,7 +130,22 @@ export class FilesController {
   async url(@Param('id') id: string) {
     const [f] = await db().select().from(file).where(eq(file.id, id));
     if (!f) throw notFound('File');
-    return { url: await signedUrl(f.storage_key, f.filename) };
+    return { url: await signedUrl(f.storage_key, f.id, f.filename) };
+  }
+
+  /** Local-storage download: needs the signed, expiring link AND a session in the file's tenant (RLS lookup). */
+  @Get(':id/download')
+  async download(@Param('id') id: string, @Query('exp') exp: unknown, @Query('sig') sig: unknown, @Res({ passthrough: true }) res: Response) {
+    if (config.storage !== 'local') throw notFound('File');
+    if (typeof exp !== 'string' || typeof sig !== 'string' || !verifyDownload(id, Number(exp), sig)) {
+      throw forbidden('This download link has expired. Open the file again.');
+    }
+    const [f] = await db().select().from(file).where(eq(file.id, id));
+    if (!f) throw notFound('File');
+    const body = await readFile(f.storage_key);
+    res.setHeader('cache-control', 'private, no-store');
+    res.setHeader('x-content-type-options', 'nosniff');
+    return new StreamableFile(body, { type: f.mime, disposition: `attachment; filename="${f.filename}"` });
   }
 }
 

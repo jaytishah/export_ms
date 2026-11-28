@@ -401,7 +401,7 @@ Source of truth: `tmp/export-feature-map/feature_map.json` (9 domains, 36 cards,
 |---|---|---|---|---|---|
 | 8.4.1 | Tenant isolation, scoped team and partner roles, field masking and access reviews | 1→7 | S·A | Partial | St1 built: tenant isolation (`isolation.spec`, 6 tests incl. every table), role scopes, field masking (`masters.spec`). Partner roles St7. |
 | 8.4.2 | SSO, MFA, session or device controls and time-limited support access | 1→7 | S·A | Partial | St1 built: TOTP MFA with recovery codes, role-required MFA, sessions with idle/absolute expiry, revocation (`masters.spec` auth). SSO St7. |
-| 8.4.3 | Encryption in transit and at rest, tenant keys, secure credentials and expiring links | 1 | A | Partial | St1 built: secrets sealed with AES-256-GCM, 5-minute signed file URLs (`isolation.spec` file URL). |
+| 8.4.3 | Encryption in transit and at rest, tenant keys, secure credentials and expiring links | 1 | A | Partial | St1 built: secrets sealed with AES-256-GCM and five-minute signed file links. `isolation.spec` covers valid, expired, anonymous and cross-tenant local downloads. |
 | 8.4.4 | Append-only audit history with before and after, actor, version and export | 1 | S·A | Built | DB trigger audit on every table, UPDATE/DELETE revoked and blocked (`isolation.spec` append-only; `masters.spec` trail; `e2e/stage-1` timeline + audit log). |
 | 8.4.5 | DPDP privacy and consent, data access or deletion, legal hold and retention | 6→7 | S·A·J | Planned | Consent St6; access/deletion requests, legal hold, retention St7 |
 | 8.4.6 | India-region hosting, recovery controls and security monitoring | — | — | Deferred | Deployment-time (hosting region, recovery, monitoring); not provable in a local build |
@@ -429,7 +429,7 @@ Source of truth: `tmp/export-feature-map/feature_map.json` (9 domains, 36 cards,
 | 9.2.2 | Plans, seats, add-ons, billing, quotas, usage meters, grace and offboarding | 7 | S·A·J | Planned | Billing adapter (mock); meters; entitlements on feature flags |
 | 9.2.3 | Admin console, tenant health, white-labelling and multi-client workspaces | 7 | S·A | Planned | Includes multi-client workspace add-on (D-15) |
 | 9.2.4 | Mobile PWA for leads, scans, photos, tasks and approvals, with offline sync | 7 | S·A·J | Planned | Offline queue + conflict rules (LWW for drafts, server-authoritative for postings) |
-| 9.2.5 | Background job progress, replay-safe execution, retries and failed-job review | 1 | S·A·J | Built | job_run progress, idempotent consumers (`platform.spec` duplicate delivery), retries, dead-letter review and replay screen. |
+| 9.2.5 | Background job progress, replay-safe execution, retries and failed-job review | 1 | S·A·J | Built | `platform.spec` covers transactional enqueues, concurrent job claims, retry backoff, dead-letter replay, event idempotency and import progress. |
 | 9.2.6 | Release flags, staged rollouts, logging, metrics, backups and restore drills | 1 | A | Partial | St1 built: structured JSON logs, /metrics, feature-flag table. Staged rollout UI St7; backups/restore drills at deployment. |
 | 9.2.7 | Tenant export or restore, disaster recovery and support desk | 6→7 | S·A·J | Planned | Support desk reuses case desk St6; tenant export St7. DR deferred to deployment |
 

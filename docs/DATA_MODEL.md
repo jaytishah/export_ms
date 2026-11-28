@@ -99,6 +99,7 @@ erDiagram
 | `core.approval_rule` / `core.approval_request` / `core.approval_step` | subject_type, condition jsonb, approvers jsonb / subject_id, subject_version, status / approver_id, decision, reason, decided_at |
 | `core.audit_log` | actor_type (`user`\|`api`\|`agent`\|`system`\|`partner`), actor_id, entity, entity_id, action, before jsonb, after jsonb, at, request_id, ip |
 | `core.outbox_event` / `core.processed_event` / `core.dead_letter` / `core.job_run` / `core.idempotency_key` | see ARCHITECTURE §3, §8 |
+| `core.background_job` | tenant_id, queue, job_name, dedupe_key, payload, attempts, available_at. Active claims stay locked until completion. |
 | `core.import_job` / `core.import_row` | entity_type, file_id, mapping, status, counts / row_no, raw, action, entity_id, error |
 | `core.search_doc` | entity_type, entity_id, title, subtitle, tsv tsvector, owner_id, entity_scope |
 | `core.feature_flag` | key, tenant_id NULL, enabled |

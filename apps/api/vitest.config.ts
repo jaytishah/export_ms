@@ -1,11 +1,15 @@
+import { resolve } from 'node:path';
 import swc from 'unplugin-swc';
 import { defineConfig } from 'vitest/config';
 
 // Set before globalSetup and workers start (test.env is not visible to globalSetup).
+const port = process.env.JAHAAZ_TEST_DB_PORT ?? '5432';
 Object.assign(process.env, {
-  DATABASE_URL: 'postgres://jahaaz_app:jahaaz_app@localhost:5433/jahaaz_test',
-  SYS_DATABASE_URL: 'postgres://jahaaz:jahaaz@localhost:5433/jahaaz_test',
-  S3_BUCKET: 'jahaaz-test',
+  DATABASE_URL: `postgres://jahaaz_app:jahaaz_app@127.0.0.1:${port}/jahaaz_test`,
+  SYS_DATABASE_URL: `postgres://jahaaz:jahaaz@127.0.0.1:${port}/jahaaz_test`,
+  DATA_DIR: resolve(__dirname, '..', '..', '.data', 'test'),
+  STORAGE: 'local',
+  SMTP_URL: '',
   NODE_ENV: 'test',
 });
 

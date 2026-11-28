@@ -4,7 +4,7 @@ import { sysDb, closeDb } from '../db/client';
 import { mfaFactor, user } from '../db/schema';
 import { AuthService } from '../core/auth';
 import { runAsSystem, runInTenant, systemCtx } from '../core/context';
-import { ensureBucket } from '../core/files';
+import { ensureStorage } from '../core/files';
 import { seal, uuidv7 } from '../core/util';
 import { MastersService, specOf, tableOf } from '../modules/masters';
 
@@ -209,7 +209,7 @@ export const TENANT_B: TenantSeed = {
 };
 
 async function main() {
-  await ensureBucket();
+  await ensureStorage();
   await seedReference();
   const a = await seedTenant(DEMO_TENANT);
   const b = await seedTenant(TENANT_B);

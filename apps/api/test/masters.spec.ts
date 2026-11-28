@@ -1,6 +1,9 @@
+import { mkdir, readdir, readFile } from 'node:fs/promises';
+import { join } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
 import { authenticator } from 'otplib';
 import request from 'supertest';
+import { config } from '../src/config';
 import { closeDb } from '../src/db/client';
 import { A_OWNER, A_SALES, getApp, login } from './helpers';
 
@@ -134,7 +137,13 @@ describe('auth', () => {
   it('invites a user who sets a password through the link', async () => {
     const a = await login(A_OWNER);
     const roles = (await a.get('/v1/admin/roles').expect(200)).body as { id: string; key: string }[];
+    const mailDir = join(config.dataDir, 'mail');
+    await mkdir(mailDir, { recursive: true });
+    const before = new Set(await readdir(mailDir));
     const inv = await a.post('/v1/admin/users/invite').send({ email: 'docs@demo.jahaaz.local', name: 'Docs User', roleIds: [roles.find((r) => r.key === 'documentation')!.id] }).expect(201);
+    const captured = (await readdir(mailDir)).filter((name) => !before.has(name));
+    expect(captured).toHaveLength(1);
+    expect(await readFile(join(mailDir, captured[0]!), 'utf8')).toContain('To: docs@demo.jahaaz.local');
     const token = new URL(inv.body.inviteLink).searchParams.get('token');
     const u = request.agent((await getApp()).getHttpServer());
     await u.post('/v1/auth/accept-invite').send({ token, name: 'Docs User', password: 'Docs-password-1' }).expect(201);

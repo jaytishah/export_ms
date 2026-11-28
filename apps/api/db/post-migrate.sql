@@ -51,7 +51,7 @@ create trigger audit_log_immutable before update or delete on core.audit_log
 do $$
 declare
   r record;
-  no_audit text[] := array['audit_log', 'outbox_event', 'processed_event', 'dead_letter', 'job_run',
+  no_audit text[] := array['audit_log', 'outbox_event', 'processed_event', 'background_job', 'dead_letter', 'job_run',
                            'notification', 'import_row', 'clock_event', 'search_doc'];
   custom_policy text[] := array['membership', 'audit_log', 'search_doc'];
 begin

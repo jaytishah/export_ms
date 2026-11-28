@@ -1,4 +1,6 @@
 import { sql } from 'drizzle-orm';
+import { mkdir, writeFile } from 'node:fs/promises';
+import { join } from 'node:path';
 import nodemailer from 'nodemailer';
 import { config } from '../config';
 import { notification, outboxEvent } from '../db/schema';
@@ -39,13 +41,19 @@ export async function indexSearch(d: {
 
 // ── Notifications + mail ───────────────────────────────────────────────────────────
 let transport: nodemailer.Transporter | undefined;
-export function mailer() {
-  transport ??= nodemailer.createTransport(config.smtpUrl);
+function mailer() {
+  // No SMTP configured (local dev, D-43): build the message and keep it as an .eml file instead of sending.
+  transport ??= config.smtpUrl ? nodemailer.createTransport(config.smtpUrl) : nodemailer.createTransport({ streamTransport: true, buffer: true });
   return transport;
 }
 
 export async function sendMail(to: string, subject: string, text: string) {
-  await mailer().sendMail({ from: config.mailFrom, to, subject, text });
+  const info = await mailer().sendMail({ from: config.mailFrom, to, subject, text });
+  if (!config.smtpUrl) {
+    const dir = join(config.dataDir, 'mail');
+    await mkdir(dir, { recursive: true });
+    await writeFile(join(dir, `${uuidv7()}.eml`), info.message as Buffer, { flag: 'wx' });
+  }
 }
 
 export async function notify(n: { userId: string; kind: string; title: string; body?: string; link?: string }) {

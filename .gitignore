@@ -11,6 +11,7 @@ test-results/
 .env
 .env.*
 !.env.example
+/.data/
 
 # source reference material (large, kept outside git)
 /*.pdf

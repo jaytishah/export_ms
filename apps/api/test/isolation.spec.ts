@@ -1,6 +1,8 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { sql } from 'drizzle-orm';
 import { Pool } from 'pg';
+import request from 'supertest';
+import { signDownload } from '../src/core/files';
 import { closeDb, sysDb } from '../src/db/client';
 import { A_OWNER, B_OWNER, getApp, login, tenantIdOf } from './helpers';
 
@@ -120,7 +122,8 @@ describe('API surfaces: tenant A user against tenant B ids', () => {
     const b = await login(B_OWNER);
     const bBuyer = (await b.get('/v1/masters/buyer').expect(200)).body.rows[0];
     expect(bBuyer.legal_name).toBe('Tenant B Secret Buyer GmbH');
-    const bFile = await b.post('/v1/files').attach('file', Buffer.from('%PDF-1.4 tenant b secret'), 'b-secret.pdf').expect(201);
+    const pdf = Buffer.from('%PDF-1.4 tenant b secret');
+    const bFile = await b.post('/v1/files').attach('file', pdf, 'b-secret.pdf').expect(201);
 
     const a = await login(A_OWNER);
     await a.get(`/v1/masters/buyer/${bBuyer.id}`).expect(404);
@@ -137,6 +140,15 @@ describe('API surfaces: tenant A user against tenant B ids', () => {
     const csv = await a.get('/v1/masters/buyer/export.csv').expect(200);
     expect(csv.text).not.toContain('Tenant B');
     await a.get(`/v1/files/${bFile.body.id}/url`).expect(404);
+    const { url } = (await b.get(`/v1/files/${bFile.body.id}/url`).expect(200)).body;
+    const download = (url as string).replace(/^\/api/, '');
+    const retrieved = await b.get(download).expect(200).expect('content-disposition', 'attachment; filename="b-secret.pdf"');
+    expect(retrieved.body).toEqual(pdf);
+    await a.get(download).expect(404);
+    await request((await getApp()).getHttpServer()).get(download).expect(401);
+    const expired = Math.floor(Date.now() / 1000) - 1;
+    const badLink = `/v1/files/${bFile.body.id}/download?exp=${expired}&sig=${signDownload(bFile.body.id, expired)}`;
+    await b.get(badLink).expect(403);
     // Switching into a tenant you are not a member of is refused.
     await a.post('/v1/auth/switch-tenant').send({ tenantId: B }).expect(404);
   });

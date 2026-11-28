@@ -5,7 +5,7 @@ import { clock, outboxEvent, processedEvent } from '../db/schema';
 import { db, runInTenant, systemCtx } from '../core/context';
 import { evaluateClock, transition, upsertExpiryClock } from '../core/clocks';
 import { tableOf } from '../modules/masters';
-import { enqueue } from './queues';
+import { enqueue, type BackgroundJob } from './queues';
 
 export interface EventJob {
   id: string;
@@ -50,6 +50,10 @@ export async function runConsumer(name: string, e: EventJob) {
   });
 }
 
+export function runQueuedEvent(job: BackgroundJob) {
+  return runConsumer(job.job_name, { ...(job.payload as unknown as EventJob), tenantId: job.tenant_id });
+}
+
 /** Claim undispatched outbox events across tenants (owner role) and fan out to consumer jobs. */
 export async function relayOutbox(batch = 100): Promise<number> {
   return sysDb().transaction(async (tx) => {
@@ -66,7 +70,7 @@ export async function relayOutbox(batch = 100): Promise<number> {
           id: ev.id, tenantId: ev.tenant_id, type: ev.type, aggregateType: ev.aggregate_type,
           aggregateId: ev.aggregate_id, payload: ev.payload as Record<string, unknown>,
         };
-        await enqueue('events', name, job as unknown as Record<string, unknown>, `${name}:${ev.id}`);
+        await enqueue(tx, 'events', name, { ...job }, `${name}:${ev.id}`);
       }
     }
     await tx.update(outboxEvent).set({ dispatched_at: new Date() }).where(inArray(outboxEvent.id, ids));

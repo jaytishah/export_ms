@@ -18,14 +18,13 @@ flowchart LR
     U2[Partners: buyer, CHA,<br/>forwarder, supplier]
     U3[Public API / webhooks]
   end
-  subgraph App["docker compose"]
+  subgraph App["Jahaaz"]
     WEB[web<br/>Next.js App Router]
     API[api<br/>NestJS HTTP]
-    WRK[worker<br/>NestJS, same code:<br/>outbox relay, BullMQ processors,<br/>clock sweeper, PDF, OCR, AI]
-    PG[(Postgres 16<br/>+ RLS + pgvector + pg_trgm)]
-    RD[(Redis<br/>BullMQ only)]
-    S3[(MinIO<br/>S3 private bucket)]
-    MP[Mailpit<br/>dev SMTP]
+    WRK[worker<br/>NestJS, same code:<br/>outbox relay, job processors,<br/>clock sweeper, PDF, OCR, AI]
+    PG[(PostgreSQL<br/>RLS, pg_trgm, job queue)]
+    FS[(Local files or private S3 bucket)]
+    MAIL[Local mail capture or SMTP]
   end
   subgraph Ext["External: always behind adapters"]
     GOV[GSP/IRP, ICEGATE, DGFT]
@@ -40,12 +39,11 @@ flowchart LR
   U2 --> WEB
   U3 --> API
   API --> PG
-  API --> RD
-  API --> S3
+  API --> FS
+  API --> MAIL
   WRK --> PG
-  WRK --> RD
-  WRK --> S3
-  WRK --> MP
+  WRK --> FS
+  WRK --> MAIL
   WRK -.->|adapters| Ext
   API -.->|rare sync adapter calls| Ext
 ```
@@ -54,7 +52,7 @@ flowchart LR
 |---|---|---|---|
 | `web` | `apps/web` | UI. Proxies `/api/*` to `api` so the session cookie stays first-party. | Business logic. Calculators run here only to preview; the server recomputes. |
 | `api` | `apps/api/src/main.ts` | HTTP `/v1`, auth, validation, commands in one DB transaction, writes to the outbox. | Slow work: PDF, OCR, sends, external calls. These go to jobs. |
-| `worker` | `apps/api/src/worker.ts` | Outbox relay, BullMQ processors, clock sweeper, PDF render, OCR, AI runs, sends, imports. | Serve HTTP. |
+| `worker` | `apps/api/src/worker.ts` | Outbox relay, PostgreSQL job processors, clock sweeper, PDF render, OCR, AI runs, sends, imports. | Serve HTTP. |
 
 ## 2. Repository layout
 
@@ -166,7 +164,8 @@ Full detail is in DATA_MODEL §1. In short:
 ## 8. Events, outbox and jobs
 
 - `outbox_event(id, tenant_id, type, version, aggregate_type, aggregate_id, payload, occurred_at, actor, correlation_id)` is written in the **same transaction** as the change.
-- The **relay** in the worker claims batches with `FOR UPDATE SKIP LOCKED`, fans each event out to the BullMQ queue of every subscriber, and marks it dispatched.
+- The **relay** claims events with `FOR UPDATE SKIP LOCKED`, writes one `background_job` per subscriber and marks the event dispatched in the same transaction. The API also writes jobs in the originating request transaction.
+- **Worker claims** lock a ready job with `FOR UPDATE SKIP LOCKED` until completion. A disconnected worker releases the claim so the job can resume. Consumers and import row updates run with tenant RLS.
 - **Consumers are idempotent.** The first action inside the consumer transaction is an insert into `processed_event(consumer, event_id)`, which has a unique key. A duplicate delivery is a no-op.
 - **Retries** use exponential backoff and stop after N attempts. The job then goes to `dead_letter` (payload, error, attempts) with an admin screen to inspect, replay or discard it. This covers "failed-job review" in the feature map.
 - **Job progress:** `job_run(id, kind, status, progress, result, error)` is visible to users for imports, bulk PDF, campaigns and agent runs. Jobs can be cancelled.
@@ -362,15 +361,9 @@ Each stage's exit gate is an e2e spec in `e2e/stage-N.spec.ts`, run against the 
 
 Tenant isolation (§5) · argon2id + TOTP · server sessions with revocation · RBAC + scopes + field masking (§6) · parameterised queries only (Drizzle; no string-built SQL, avoiding ERPNext F-01) · Zod at every trust boundary · CSRF protection via SameSite=strict cookie + origin check · signed expiring file URLs · connector secrets encrypted with an app key (KMS in production) · HMAC webhooks · rate limits per IP, user and API key · upload checks · append-only audit · AI guardrails (§15) · consent and suppression checks before any external send (Stage 6).
 
-## 21. Prerequisites and setup (target for Stage 1)
+## 21. Prerequisites and setup
 
-```
-corepack enable && pnpm install
-docker compose up          # postgres, redis, minio, mailpit, seed (migrate + seed, then exit), api, worker, web
-open http://localhost:3100 # demo login printed by the seed service
-```
-
-Prerequisites: Docker Desktop (WSL 2 backend), Node 22, pnpm via corepack.
+The native setup uses Node.js 22+, npm and PostgreSQL 15+. For the setup SQL, service commands and demo accounts, see [README.md](../README.md). Docker Compose runs the same app with SeaweedFS and Mailpit.
 
 ## 22. Stage 0 review outcomes (24-11-2026)
 
