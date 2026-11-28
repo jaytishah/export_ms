@@ -8,7 +8,7 @@
     "emitDecoratorMetadata": true,
     "strictPropertyInitialization": false,
     "noUncheckedIndexedAccess": false,
-    "types": ["node"]
+    "types": ["node", "multer"]
   },
   "include": ["src", "test"]
 }

@@ -1,0 +1,60 @@
+import 'reflect-metadata';
+import { Controller, Get, Module, Res, type INestApplication } from '@nestjs/common';
+import { APP_FILTER, APP_GUARD, APP_INTERCEPTOR, NestFactory } from '@nestjs/core';
+import cookieParser from 'cookie-parser';
+import type { Response } from 'express';
+import { sql } from 'drizzle-orm';
+import { sysDb } from './db/client';
+import { AuthController, AuthService } from './core/auth';
+import { ErrorFilter } from './core/errors';
+import { AuthGuard, Public, TxInterceptor, contextMiddleware } from './core/http';
+import {
+  AttachmentsController, AuditController, CommentsController, CustomFieldsController, FilesController,
+  NotificationsController, SavedViewsController, SearchController, SettingsController,
+} from './core/workspace';
+import { MastersController, MastersService } from './modules/masters';
+import { AdminController } from './modules/admin';
+import { ImportService, ImportsController } from './modules/imports';
+import { metrics } from './core/metrics';
+
+@Controller()
+class HealthController {
+  @Public() @Get('health')
+  health() {
+    return { ok: true };
+  }
+
+  @Public() @Get('ready')
+  async ready() {
+    await sysDb().execute(sql`select 1`);
+    return { ok: true };
+  }
+
+  @Public() @Get('metrics')
+  metrics(@Res() res: Response) {
+    res.type('text/plain').send(metrics.render());
+  }
+}
+
+@Module({
+  controllers: [
+    HealthController, AuthController, MastersController, AdminController, ImportsController, SearchController, AuditController,
+    CommentsController, FilesController, AttachmentsController, NotificationsController, CustomFieldsController,
+    SavedViewsController, SettingsController,
+  ],
+  providers: [
+    AuthService, MastersService, ImportService,
+    { provide: APP_GUARD, useClass: AuthGuard },
+    { provide: APP_INTERCEPTOR, useClass: TxInterceptor },
+    { provide: APP_FILTER, useClass: ErrorFilter },
+  ],
+})
+export class AppModule {}
+
+export async function createApp(): Promise<INestApplication> {
+  const app = await NestFactory.create(AppModule, { logger: ['error', 'warn'] });
+  app.use(cookieParser());
+  app.use(metrics.middleware);
+  app.use(contextMiddleware);
+  return app;
+}
