@@ -5,6 +5,6 @@ export default defineConfig({
   dialect: 'postgresql',
   schema: './src/db/schema/index.ts',
   out: './drizzle',
-  schemaFilter: ['core', 'mdm'],
+  schemaFilter: ['core', 'mdm', 'sales'],
   dbCredentials: { url: config.sysDatabaseUrl },
 });

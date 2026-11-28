@@ -15,6 +15,7 @@ import {
 import { MastersController, MastersService } from './modules/masters';
 import { AdminController } from './modules/admin';
 import { ImportService, ImportsController } from './modules/imports';
+import { EnquiriesController } from './modules/enquiries';
 import { metrics } from './core/metrics';
 
 @Controller()
@@ -40,7 +41,7 @@ class HealthController {
   controllers: [
     HealthController, AuthController, MastersController, AdminController, ImportsController, SearchController, AuditController,
     CommentsController, FilesController, AttachmentsController, NotificationsController, CustomFieldsController,
-    SavedViewsController, SettingsController, ClocksController,
+    SavedViewsController, SettingsController, ClocksController, EnquiriesController,
   ],
   providers: [
     AuthService, MastersService, ImportService,

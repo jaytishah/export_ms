@@ -86,7 +86,7 @@ function Sidebar({ permissions }: { permissions: string[] }) {
         <div key={g.label} className="mt-3">
           <div className="px-2 pb-1 text-[10px] font-medium tracking-[0.08em] text-navy-300 uppercase">{g.label}</div>
           {g.items.map((i) => {
-            const allowed = !i.perm || permissions.includes(i.perm);
+            const allowed = !i.perm || [i.perm].flat().every((permission) => permissions.includes(permission));
             if (!i.href) {
               return (
                 <div key={i.label} className="flex items-center justify-between px-2 py-1 text-[13px] text-navy-300/70" title={`Arrives in Stage ${i.stage}`}>

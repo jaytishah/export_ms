@@ -3,3 +3,4 @@ export * from './money';
 export * from './masters';
 export * from './permissions';
 export * from './api';
+export * from './enquiries';

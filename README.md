@@ -2,7 +2,9 @@
 
 Export management system for Indian exporters: enquiry to realisation, with compliance, finance and a growth engine on one record.
 
-Status: **Stage 1 (Foundation) complete.** Plan and scope: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) · [docs/DATA_MODEL.md](docs/DATA_MODEL.md) · [docs/FEATURE_COVERAGE.md](docs/FEATURE_COVERAGE.md) · [docs/DECISIONS.md](docs/DECISIONS.md)
+**Stage 1 (Foundation) is complete.** Stage 2 has started with manual buyer enquiries under **Sales & growth → Enquiries**.
+
+[Architecture](docs/ARCHITECTURE.md) · [Data model](docs/DATA_MODEL.md) · [Feature coverage](docs/FEATURE_COVERAGE.md) · [Decisions](docs/DECISIONS.md)
 
 ## Run locally with PostgreSQL
 

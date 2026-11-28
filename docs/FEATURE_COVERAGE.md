@@ -6,7 +6,7 @@ Source of truth: `tmp/export-feature-map/feature_map.json` (9 domains, 36 cards,
 
 - **Stage** is when the feature first ships. `2→6` means a first version ships in Stage 2 and the full feature in Stage 6 (the notes say what lands when).
 - **Delivered as**: `S` = screen, `A` = API endpoint, `J` = background job.
-- **Status** (updated after Stage 1, 28-11-2026): `Planned` → `Partial` → `Built`. A feature becomes `Built` only when a test or a recorded demo step proves it; the note then names the test. `Deferred` = out of this build, with the reason given.
+- **Status** (updated 28-11-2026): `Planned` → `Partial` → `Built`. A feature becomes `Built` only when a test or a recorded demo step proves it. The note names the test. `Deferred` = out of this build, with the reason given.
 - Golden-path features that the SHP-001 demo exercises are tested by `e2e/stage-N.spec.ts` (ARCHITECTURE §18).
 
 ## Summary by first stage
@@ -29,7 +29,7 @@ Source of truth: `tmp/export-feature-map/feature_map.json` (9 domains, 36 cards,
 
 | ID | Feature | Stage | Delivered as | Status | Notes |
 |---|---|---|---|---|---|
-| 1.1.1 | Enquiries from web forms, email, WhatsApp, ads, referrals and manual or CSV entry | 2→6 | S·A·J | Planned | St2: manual, CSV (St1 importer), public RFQ-form API. St6: email/WhatsApp/ads ingestion |
+| 1.1.1 | Enquiries from web forms, email, WhatsApp, ads, referrals and manual or CSV entry | 2→6 | S·A·J | Partial | Manual entry links a buyer, products, quantities and notes (`enquiries.spec` and `e2e/sales-enquiries.spec`). CSV and the public RFQ form are planned for Stage 2. Email, WhatsApp and ads ingestion land in Stage 6. |
 | 1.1.2 | IndiaMART, Alibaba and other B2B portal imports where supported | 6 | A·J | Planned | LeadSource adapter + CSV-mapping fallback; live portal APIs only where vendor grants access |
 | 1.1.3 | Trade fair calendar, QR registration, badge scanning and event follow-ups | 6 | S·A | Planned | Event calendar, QR registration form, badge scan (camera in PWA, St7), Day-0/3/10/21 follow-up template |
 | 1.1.4 | Prospect lists by HS code, market, industry and buyer type | 6 | S·A | Planned | Prospect lists filtered by HS/market/industry/buyer type |

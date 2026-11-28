@@ -60,7 +60,7 @@ begin
     from information_schema.columns c
     join information_schema.tables t
       on t.table_schema = c.table_schema and t.table_name = c.table_name and t.table_type = 'BASE TABLE'
-    where c.table_schema in ('core', 'mdm') and c.column_name = 'tenant_id'
+    where c.table_schema in ('core', 'mdm', 'sales') and c.column_name = 'tenant_id'
   loop
     execute format('alter table %I.%I enable row level security', r.table_schema, r.table_name);
     execute format('alter table %I.%I force row level security', r.table_schema, r.table_name);
@@ -117,9 +117,9 @@ create policy search_global on core.search_doc for select using (tenant_id is nu
 create index if not exists search_doc_title_trgm on core.search_doc using gin (title gin_trgm_ops);
 
 -- Grants for the app role (no BYPASSRLS).
-grant usage on schema core, mdm to jahaaz_app;
-grant select, insert, update, delete on all tables in schema core, mdm to jahaaz_app;
-grant usage, select on all sequences in schema core, mdm to jahaaz_app;
+grant usage on schema core, mdm, sales to jahaaz_app;
+grant select, insert, update, delete on all tables in schema core, mdm, sales to jahaaz_app;
+grant usage, select on all sequences in schema core, mdm, sales to jahaaz_app;
 grant execute on all functions in schema core to jahaaz_app;
 revoke all on core.session, core.mfa_factor from jahaaz_app;
 revoke insert, update, delete on core.audit_log from jahaaz_app;

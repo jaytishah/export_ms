@@ -131,8 +131,8 @@ erDiagram
 | Table | Key columns |
 |---|---|
 | `sales.lead` | source (`web_form`\|`email`\|`whatsapp`\|`indiamart`\|`alibaba`\|`ads`\|`trade_fair`\|`referral`\|`manual`\|`csv`), source_ref, utm jsonb, company, person, country, hs_interest[], buyer_type, fit_score, intent_score, owner_id, status, dedupe_key, consent jsonb |
-| `sales.opportunity` | buyer_id, pipeline_stage_id, title, value + currency, probability, expected_close, next_step, competitors[], loss_reason, owner_id, sla_clock_id |
-| `sales.opportunity_line` | product_id or free_text, qty, uom_id, target_price, destination_port_id, incoterm_id, delivery_window |
+| `sales.opportunity` | Manual entry stores buyer_id, owner_id, title and notes. The pipeline adds pipeline_stage_id, value + currency, probability, expected_close, next_step, competitors[], loss_reason and sla_clock_id. |
+| `sales.opportunity_line` | Manual entry stores opportunity_id, line_no, product_id, quantity and uom_id captured from the product. Later steps add free_text, target_price, destination_port_id, incoterm_id and delivery_window. |
 | `sales.cost_sheet` | opportunity_id, version, incoterm_id, named_place, currency, booking_rate, fx_buffer_pct, margin_floor_pct, status, locked_at |
 | `sales.cost_component` | cost_line_id, kind (`material`\|`conversion`\|`packing`\|`inland_freight`\|`cha`\|`port_thc`\|`docs`\|`inspection`\|`ocean_freight`\|`insurance`\|`bank`\|`ecgc`\|`finance`\|`commission`\|`overhead`\|`incentive_offset`), basis (`per_unit`\|`per_container`\|`per_shipment`\|`pct`), amount, currency, rule_id |
 | `sales.quotation_revision` | quotation_id, rev, status, valid_until, currency, incoterm_id, terms jsonb, totals jsonb, sent_at, accepted_at, accepted_by (buyer contact / portal) |

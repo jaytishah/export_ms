@@ -9,7 +9,7 @@ import { Button, ErrorNote, Field, Input, Select, Textarea, cx, inputCls } from 
 
 /** Searchable picker for a ref field. Stores the id, shows the title. */
 export function RefPicker({ id, refKind, value, label, onChange, invalid }: {
-  id: string; refKind: string; value: string | null; label?: string | null; onChange: (id: string | null, title?: string) => void; invalid?: boolean;
+  id: string; refKind: string; value: string | null; label?: string | null; onChange: (id: string | null, title?: string, row?: Row) => void; invalid?: boolean;
 }) {
   const spec = masterSpec(refKind)!;
   const [q, setQ] = useState('');
@@ -50,7 +50,7 @@ export function RefPicker({ id, refKind, value, label, onChange, invalid }: {
             return (
               <li key={r.id} role="option" aria-selected={r.id === value}>
                 <button type="button" className={cx('flex w-full items-baseline gap-2 px-2.5 py-1.5 text-left text-[13px] hover:bg-teal-50', r.id === value && 'bg-teal-50')}
-                  onClick={() => { onChange(r.id, title); setShown(title); setOpen(false); }}>
+                  onClick={() => { onChange(r.id, title, r); setShown(title); setOpen(false); }}>
                   <span className="truncate">{title}</span>
                   {spec.subtitle && <span className="truncate font-mono text-[11px] text-muted">{String(r[spec.subtitle] ?? '')}</span>}
                 </button>

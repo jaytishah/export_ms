@@ -6,7 +6,7 @@ export interface NavItem {
   label: string;
   href?: string;
   stage: number;
-  perm?: string;
+  perm?: string | string[];
 }
 export interface NavGroup {
   label: string;
@@ -17,6 +17,7 @@ export const NAV: NavGroup[] = [
   { label: 'Sales & growth', items: [
     { label: 'Buyers', href: '/masters/buyer', stage: 1, perm: 'buyers.read' },
     { label: 'Contacts', href: '/masters/contact', stage: 1, perm: 'buyers.read' },
+    { label: 'Enquiries', href: '/sales/enquiries', stage: 2, perm: ['buyers.read', 'products.read'] },
     { label: 'Leads & pipeline', stage: 2 },
     { label: 'Costing & quotes', stage: 2 },
     { label: 'Campaigns', stage: 6 },
