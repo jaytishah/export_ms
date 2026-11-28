@@ -306,7 +306,7 @@ trigger (event | schedule | user) → retrieval (tenant RLS, pgvector + FTS) →
 |---|---|
 | **Audit** (brief rule 9) | One generic PL/pgSQL trigger on every business table writes `audit_log(tenant_id, actor_type, actor_id, entity, entity_id, action, before, after, at, request_id)` from `app.*` settings. The table is append-only (D-24). Record timelines read from it. |
 | **Files** | MinIO private bucket, keys `t/{tenant}/{yyyy}/{uuid}`. `file` row holds mime, size, sha256 and scan status. Signed URLs expire in 5 minutes. Type, size and magic-byte checks are enforced. Retention and legal-hold flags are in place (enforcement in Stage 7). |
-| **Search** | `search_doc(tenant_id, entity_type, entity_id, title, subtitle, tsv, owner_id, entity_scope)` is maintained by outbox consumers. The ⌘K palette queries it with the permission and scope filter. `pg_trgm` handles fuzzy names. |
+| **Search** | `search_doc(tenant_id, entity_type, entity_id, title, subtitle, tsv, owner_id, entity_scope)` is upserted in the same transaction as the write (D-39). The ⌘K palette queries it with the permission and scope filter. `pg_trgm` handles fuzzy names. |
 | **Notifications** | `notification` rows are pushed over SSE, with an email digest through the `Email` adapter. Users can set preferences and snooze. |
 | **Custom fields** | `custom_field_def(entity_type, key, type, options, required, visible_if)`, with values in each extensible table's `custom jsonb`. The runtime builds a Zod schema from the definitions. Expression indexes are added on request. |
 | **Imports** | `import_job` + `import_row`: upload → map → preview (create/update/reject counts) → commit (idempotent per row) → rollback. Rollback deletes rows the job created that are still at `version = 1`. Changed rows are reported, not deleted. |
@@ -367,7 +367,7 @@ Tenant isolation (§5) · argon2id + TOTP · server sessions with revocation · 
 ```
 corepack enable && pnpm install
 docker compose up          # postgres, redis, minio, mailpit, seed (migrate + seed, then exit), api, worker, web
-open http://localhost:3000 # demo login printed by the seed service
+open http://localhost:3100 # demo login printed by the seed service
 ```
 
 Prerequisites: Docker Desktop (WSL 2 backend), Node 22, pnpm via corepack.

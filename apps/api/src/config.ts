@@ -17,7 +17,7 @@ export const config = {
   },
   smtpUrl: env('SMTP_URL', 'smtp://localhost:1025'),
   mailFrom: env('MAIL_FROM', 'Jahaaz <no-reply@jahaaz.local>'),
-  webOrigin: env('WEB_ORIGIN', 'http://localhost:3000'),
+  webOrigin: env('WEB_ORIGIN', 'http://localhost:3100'),
   /** 32-byte hex key for sealing secrets (TOTP seeds, connector credentials). */
   appKey: env('APP_KEY', '0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef'),
   cookieSecure: env('COOKIE_SECURE', 'false') === 'true',

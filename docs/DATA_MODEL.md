@@ -376,7 +376,7 @@ Separate state machines are kept for case, waiting reason, department work, appr
 | Idempotent consumers | Unique `(consumer, event_id)` on `core.processed_event` | BR-28 |
 | Shipped ≤ ordered + tolerance | Check in shipment service + periodic reconciliation query | BR-12, AT-04 |
 | Allocation ≤ open amount | Check in a service transaction under `SELECT … FOR UPDATE` | BR-22 |
-| GSTIN consistent with PAN | CHECK constraint on `core.gst_registration` | EximOS A1 |
+| GSTIN consistent with PAN | Masters service rule on create/update, tested (D-40) | EximOS A1 |
 
 ---
 

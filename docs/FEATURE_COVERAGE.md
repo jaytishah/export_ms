@@ -6,7 +6,7 @@ Source of truth: `tmp/export-feature-map/feature_map.json` (9 domains, 36 cards,
 
 - **Stage** is when the feature first ships. `2→6` means a first version ships in Stage 2 and the full feature in Stage 6 (the notes say what lands when).
 - **Delivered as**: `S` = screen, `A` = API endpoint, `J` = background job.
-- **Status**: `Planned` → `Partial` → `Built`. A feature becomes `Built` only when a test or a recorded demo step proves it; the note then names the test. `Deferred` = out of this build, with the reason given.
+- **Status** (updated after Stage 1, 28-11-2026): `Planned` → `Partial` → `Built`. A feature becomes `Built` only when a test or a recorded demo step proves it; the note then names the test. `Deferred` = out of this build, with the reason given.
 - Golden-path features that the SHP-001 demo exercises are tested by `e2e/stage-N.spec.ts` (ARCHITECTURE §18).
 
 ## Summary by first stage
@@ -207,13 +207,13 @@ Source of truth: `tmp/export-feature-map/feature_map.json` (9 domains, 36 cards,
 
 | ID | Feature | Stage | Delivered as | Status | Notes |
 |---|---|---|---|---|---|
-| 4.4.1 | ITC-HS search, export policy, buyer-country duty, GST and scheme rates or caps | 1→4 | S·A | Planned | St1: HS master + search + effective-dated rate rows (SAMPLE). St4: policy checks; buyer-country duty sample data only, live feed deferred |
-| 4.4.2 | Effective-dated rules and alerts for government, DGFT and customs updates | 1→4 | S·A·J | Planned | St1: rule store with valid_from/to + rule pinning. St4: change alerts / unreviewed-rate review |
+| 4.4.1 | ITC-HS search, export policy, buyer-country duty, GST and scheme rates or caps | 1→4 | S·A | Partial | St1 built: HS master + search + effective-dated SAMPLE rates (`isolation`, `masters.spec` search). |
+| 4.4.2 | Effective-dated rules and alerts for government, DGFT and customs updates | 1→4 | S·A·J | Partial | St1 built: rule store with valid_from/to, tenant override, rule pinning on clocks (`platform.spec`). Change alerts St4. |
 | 4.4.3 | SCOMET, end-use and restricted-goods checks and licence quantities | 4 | S·A | Planned | SCOMET flag → compliance review; licence quantities |
 | 4.4.4 | OFAC, UN, EU and UK sanctions checks for parties and vessels, with match review and re-screening | 4 | S·A·J | Planned | Sanctions adapter: list file import job, pg_trgm fuzzy match, review queue, re-screen on list update |
 | 4.4.5 | Buyer verification via registries, domain checks, ECGC and country risk | 4→5 | S·A·J | Planned | St4: domain/DNS checks, country risk, registry adapter (mock). St5: ECGC limits |
-| 4.4.6 | IEC, RCMC, AEO, FSSAI, APEDA and destination certificates, with expiry | 1 | S·A·J | Planned | Exporter licence master + expiry clocks |
-| 4.4.7 | Compliance calendar, deadline clocks, cases, evidence and escalation | 1→4 | S·A·J | Planned | St1: clock engine. St4: compliance calendar/Radar, cases, evidence |
+| 4.4.6 | IEC, RCMC, AEO, FSSAI, APEDA and destination certificates, with expiry | 1 | S·A·J | Built | Exporter licence master + expiry clocks with warning/critical/breached and owner notification (`platform.spec` clock engine; `e2e/stage-1` home deadlines). |
+| 4.4.7 | Compliance calendar, deadline clocks, cases, evidence and escalation | 1→4 | S·A·J | Partial | St1 built: clock engine, sweeper, notifications (`platform.spec`). Compliance calendar, cases, evidence St4. |
 
 ## Freight & logistics
 
@@ -291,7 +291,7 @@ Source of truth: `tmp/export-feature-map/feature_map.json` (9 domains, 36 cards,
 
 | ID | Feature | Stage | Delivered as | Status | Notes |
 |---|---|---|---|---|---|
-| 6.3.1 | Customs, bank and forward FX rates, history, rate locks and overrides | 1→5 | S·A·J | Planned | St1: FX master (customs/bank/RBI rates, history, overrides). St5: forwards, rate locks |
+| 6.3.1 | Customs, bank and forward FX rates, history, rate locks and overrides | 1→5 | S·A·J | Partial | St1 built: FX rate master by rate type (customs/bank/RBI) with history and SAMPLE flag. Forwards and rate locks St5. |
 | 6.3.2 | Exposure and natural hedges, forward booking, utilisation, rolls and cancellations | 5 | S·A | Planned | Forward booking/utilisation/cancellation (ERPNext T10–T11) |
 | 6.3.3 | MTM, period-end revaluation and realised or unrealised FX gains and losses | 5 | S·A·J | Planned | Period-end revaluation job |
 | 6.3.4 | Bank statement matching, UTR/SWIFT, charges, deductions and payment links | 5 | S·A·J | Planned | BankStatement adapter: MT940/CAMT/CSV |
@@ -375,14 +375,14 @@ Source of truth: `tmp/export-feature-map/feature_map.json` (9 domains, 36 cards,
 
 | ID | Feature | Stage | Delivered as | Status | Notes |
 |---|---|---|---|---|---|
-| 8.2.1 | Role dashboards for owners, sales, export ops, finance, warehouse, QC and compliance | 1→6 | S·A | Planned | St1: role dashboard shell; widgets added as each stage lands |
+| 8.2.1 | Role dashboards for owners, sales, export ops, finance, warehouse, QC and compliance | 1→6 | S·A | Partial | St1 built: home with setup checklist, deadlines, notifications (`e2e/stage-1`). Role widgets land per stage. |
 | 8.2.2 | Pipeline, margins, cash, claims, shipment risk, loading and procurement queues | 2→5 | S·A | Planned | Pipeline St2, procurement/loading St3, shipment risk St4, cash/margin/claims St5 |
 | 8.2.3 | Buyer, rep, product, country and source KPIs, LTV, conversion and target variance | 6 | S·A | Planned |  |
 | 8.2.4 | Sales, contract, stock, purchase, brokerage, freight, licence and realisation registers | 2→5 | S·A | Planned | Each register ships with its stage |
 | 8.2.5 | Quote vs actual shipment P&L, inventory ageing and compliance exceptions | 5 | S·A | Planned |  |
-| 8.2.6 | Report builder, pivots, scheduled delivery, Excel/CSV, embedded BI and natural-language queries | 1→6 | S·A·J | Planned | CSV export on every list from St1; report builder, pivots, scheduled delivery, NL query St6. Embedded BI deferred |
+| 8.2.6 | Report builder, pivots, scheduled delivery, Excel/CSV, embedded BI and natural-language queries | 1→6 | S·A·J | Partial | St1 built: CSV export on every master list, formula-injection safe (`masters.spec`). Builder/pivots/schedules St6. |
 | 8.2.7 | Market intelligence by HS code, with demand, price and seasonality trends | — | — | Deferred | Needs a licensed trade-data provider |
-| 8.2.8 | Drill-down to source records, metric definitions and reconciliation to ledger | 1→5 | S·A | Planned | Drill-down pattern St1; metric definitions + ledger reconciliation St5 |
+| 8.2.8 | Drill-down to source records, metric definitions and reconciliation to ledger | 1→5 | S·A | Partial | St1 built: drill-down from home deadlines and audit log to source records. Metric definitions St5. |
 
 ### Workflows & approvals
 
@@ -392,17 +392,17 @@ Source of truth: `tmp/export-feature-map/feature_map.json` (9 domains, 36 cards,
 | 8.3.2 | Sequential or parallel approvals by value, margin, risk, entity or document | 2 | S·A | Planned | Approval engine v1 (rules by value/margin/risk/entity/document) |
 | 8.3.3 | Delegation, escalation, re-approval after changes and reasoned overrides | 2 | S·A·J | Planned | Version-bound approvals; delegation; escalation via clocks |
 | 8.3.4 | Task boards, recurring tasks, dependencies, checklists and timelines | 2→6 | S·A·J | Planned | Record tasks + checklists St2; boards, recurring, dependencies St6 |
-| 8.3.5 | Record comments, mentions, one-to-one and team chat, presence and file sharing | 1→6 | S·A | Planned | Comments, mentions, attachments St1; team chat + presence St6 (SSE) |
-| 8.3.6 | Notification centre, email/WhatsApp/push digests, SOP library and role-based courses | 1→7 | S·A·J | Planned | Notification centre + email St1; WhatsApp/push digests St6; SOP library + courses St7 |
+| 8.3.5 | Record comments, mentions, one-to-one and team chat, presence and file sharing | 1→6 | S·A | Partial | St1 built: comments with mention notifications, attachments on every record. Team chat/presence St6. |
+| 8.3.6 | Notification centre, email/WhatsApp/push digests, SOP library and role-based courses | 1→7 | S·A·J | Partial | St1 built: notification centre (in-app + SSE), email transport. Digests St6, SOP library St7. |
 
 ### Security & privacy
 
 | ID | Feature | Stage | Delivered as | Status | Notes |
 |---|---|---|---|---|---|
-| 8.4.1 | Tenant isolation, scoped team and partner roles, field masking and access reviews | 1→7 | S·A | Planned | Isolation + masking St1; partner roles St7; access-review report St1 |
-| 8.4.2 | SSO, MFA, session or device controls and time-limited support access | 1→7 | S·A | Planned | MFA, sessions, time-limited support grants St1; SSO St7 |
-| 8.4.3 | Encryption in transit and at rest, tenant keys, secure credentials and expiring links | 1 | A | Planned | Connector secrets encrypted; signed expiring URLs. TLS/at-rest are deployment concerns. Tenant keys (BYOK) deferred |
-| 8.4.4 | Append-only audit history with before and after, actor, version and export | 1 | S·A | Planned | DB-enforced append-only audit + CSV export |
+| 8.4.1 | Tenant isolation, scoped team and partner roles, field masking and access reviews | 1→7 | S·A | Partial | St1 built: tenant isolation (`isolation.spec`, 6 tests incl. every table), role scopes, field masking (`masters.spec`). Partner roles St7. |
+| 8.4.2 | SSO, MFA, session or device controls and time-limited support access | 1→7 | S·A | Partial | St1 built: TOTP MFA with recovery codes, role-required MFA, sessions with idle/absolute expiry, revocation (`masters.spec` auth). SSO St7. |
+| 8.4.3 | Encryption in transit and at rest, tenant keys, secure credentials and expiring links | 1 | A | Partial | St1 built: secrets sealed with AES-256-GCM, 5-minute signed file URLs (`isolation.spec` file URL). |
+| 8.4.4 | Append-only audit history with before and after, actor, version and export | 1 | S·A | Built | DB trigger audit on every table, UPDATE/DELETE revoked and blocked (`isolation.spec` append-only; `masters.spec` trail; `e2e/stage-1` timeline + audit log). |
 | 8.4.5 | DPDP privacy and consent, data access or deletion, legal hold and retention | 6→7 | S·A·J | Planned | Consent St6; access/deletion requests, legal hold, retention St7 |
 | 8.4.6 | India-region hosting, recovery controls and security monitoring | — | — | Deferred | Deployment-time (hosting region, recovery, monitoring); not provable in a local build |
 | 8.4.7 | Incident response, security testing and readiness for ISO 27001 and SOC 2 | — | — | Deferred | Organisational programme; dependency audit runs in CI from St1 |
@@ -413,24 +413,24 @@ Source of truth: `tmp/export-feature-map/feature_map.json` (9 domains, 36 cards,
 
 | ID | Feature | Stage | Delivered as | Status | Notes |
 |---|---|---|---|---|---|
-| 9.1.1 | Multi-entity, branch, fiscal year, GSTIN, IEC, LUT, RCMC, AD code and signatory profiles | 1 | S·A | Planned |  |
-| 9.1.2 | Buyers, suppliers and partners, products, HS/HSN, variants, UOM and packaging | 1 | S·A | Planned |  |
-| 9.1.3 | Ports, lanes, carriers, containers, banks, currencies, terms, pricing and quality masters | 1 | S·A | Planned |  |
-| 9.1.4 | Feature and mode selection, custom fields, forms, entities, labels and numbering | 1→7 | S·A | Planned | Feature/mode toggles, custom fields, labels, numbering St1; custom forms St6; metadata-defined custom entities St7 |
-| 9.1.5 | Global search and shortcuts, bulk actions, saved views and activity timelines | 1 | S·A | Planned | ⌘K palette over search_doc; saved views; bulk actions; record timelines |
-| 9.1.6 | CSV/XLSX migration with mapping, deduplication, validation and rollback | 1 | S·A·J | Planned | Map → preview → commit → rollback |
-| 9.1.7 | Accessible, localised workspace, locale, currency and holiday calendars | 1 | S·A | Planned | WCAG AA; en-IN formats; holiday calendars |
+| 9.1.1 | Multi-entity, branch, fiscal year, GSTIN, IEC, LUT, RCMC, AD code and signatory profiles | 1 | S·A | Built | Legal entity, GSTIN (PAN check), LUT, licences, bank/AD code, locations, signatories (`masters.spec`; seed). |
+| 9.1.2 | Buyers, suppliers and partners, products, HS/HSN, variants, UOM and packaging | 1 | S·A | Built | Buyers, addresses, contacts, partners, products, HS, units, pack configs via the generic master engine (`masters.spec`, `e2e/stage-1`). |
+| 9.1.3 | Ports, lanes, carriers, containers, banks, currencies, terms, pricing and quality masters | 1 | S·A | Built | Ports, countries, currencies, FX, terms/Incoterms, container types; platform rows readable, not editable (`masters.spec`). |
+| 9.1.4 | Feature and mode selection, custom fields, forms, entities, labels and numbering | 1→7 | S·A | Partial | St1 built: trade-mode settings, custom fields (`masters.spec`), number series with concurrency test (`platform.spec`). Custom entities St7. |
+| 9.1.5 | Global search and shortcuts, bulk actions, saved views and activity timelines | 1 | S·A | Built | ⌘K palette over permission-aware search, saved views, bulk archive, record timelines (`e2e/stage-1`). |
+| 9.1.6 | CSV/XLSX migration with mapping, deduplication, validation and rollback | 1 | S·A·J | Built | CSV/XLSX upload, auto-mapping, preview, commit, rollback of untouched rows (`platform.spec` import). |
+| 9.1.7 | Accessible, localised workspace, locale, currency and holiday calendars | 1 | S·A | Partial | St1 built: keyboard focus, labelled controls, en-IN dates, Indian digit grouping (`shared.test`). Holiday calendars with SLA clocks St6. |
 
 ### SaaS, mobile & reliability
 
 | ID | Feature | Stage | Delivered as | Status | Notes |
 |---|---|---|---|---|---|
-| 9.2.1 | Guided setup, trial or demo data, onboarding and first export workflow | 1→7 | S·A | Planned | St1: setup checklist + demo tenant. St7: guided first-export onboarding |
+| 9.2.1 | Guided setup, trial or demo data, onboarding and first export workflow | 1→7 | S·A | Partial | St1 built: signup → MFA enrolment → workspace, demo tenant, setup checklist (`masters.spec` signup). Guided first export St7. |
 | 9.2.2 | Plans, seats, add-ons, billing, quotas, usage meters, grace and offboarding | 7 | S·A·J | Planned | Billing adapter (mock); meters; entitlements on feature flags |
 | 9.2.3 | Admin console, tenant health, white-labelling and multi-client workspaces | 7 | S·A | Planned | Includes multi-client workspace add-on (D-15) |
 | 9.2.4 | Mobile PWA for leads, scans, photos, tasks and approvals, with offline sync | 7 | S·A·J | Planned | Offline queue + conflict rules (LWW for drafts, server-authoritative for postings) |
-| 9.2.5 | Background job progress, replay-safe execution, retries and failed-job review | 1 | S·A·J | Planned | job_run progress, idempotent processors, dead-letter review + replay |
-| 9.2.6 | Release flags, staged rollouts, logging, metrics, backups and restore drills | 1 | A | Planned | Feature flags, structured logs, /metrics. Backups/restore drills deferred to deployment |
+| 9.2.5 | Background job progress, replay-safe execution, retries and failed-job review | 1 | S·A·J | Built | job_run progress, idempotent consumers (`platform.spec` duplicate delivery), retries, dead-letter review and replay screen. |
+| 9.2.6 | Release flags, staged rollouts, logging, metrics, backups and restore drills | 1 | A | Partial | St1 built: structured JSON logs, /metrics, feature-flag table. Staged rollout UI St7; backups/restore drills at deployment. |
 | 9.2.7 | Tenant export or restore, disaster recovery and support desk | 6→7 | S·A·J | Planned | Support desk reuses case desk St6; tenant export St7. DR deferred to deployment |
 
 ### Integrations & APIs

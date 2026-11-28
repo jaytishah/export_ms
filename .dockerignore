@@ -1,0 +1,13 @@
+**/node_modules
+**/dist
+**/.next
+**/*.tsbuildinfo
+.git
+tmp
+output
+export managementsystem
+*.pdf
+e2e
+test-results
+playwright-report
+docs

@@ -1,0 +1,65 @@
+/**
+ * Left navigation grouped by the 9 feature-map domains. Items without `href` are not built yet and show the
+ * stage they arrive in (FEATURE_COVERAGE.md), so the map of the product is visible from day one.
+ */
+export interface NavItem {
+  label: string;
+  href?: string;
+  stage: number;
+  perm?: string;
+}
+export interface NavGroup {
+  label: string;
+  items: NavItem[];
+}
+
+export const NAV: NavGroup[] = [
+  { label: 'Sales & growth', items: [
+    { label: 'Buyers', href: '/masters/buyer', stage: 1, perm: 'buyers.read' },
+    { label: 'Contacts', href: '/masters/contact', stage: 1, perm: 'buyers.read' },
+    { label: 'Leads & pipeline', stage: 2 },
+    { label: 'Costing & quotes', stage: 2 },
+    { label: 'Campaigns', stage: 6 },
+  ] },
+  { label: 'Orders & procurement', items: [
+    { label: 'Sales orders', stage: 2 },
+    { label: 'Suppliers & partners', href: '/masters/party', stage: 1, perm: 'partners.read' },
+    { label: 'Purchasing', stage: 3 },
+  ] },
+  { label: 'Inventory & manufacturing', items: [
+    { label: 'Products', href: '/masters/product', stage: 1, perm: 'products.read' },
+    { label: 'Packing', stage: 2 },
+    { label: 'Stock & production', stage: 3 },
+  ] },
+  { label: 'Documentation & compliance', items: [
+    { label: 'Licences & registrations', href: '/masters/exporter_licence', stage: 1, perm: 'company.read' },
+    { label: 'Regulatory rules', href: '/masters/rule', stage: 1, perm: 'reference.read' },
+    { label: 'Document studio', stage: 2 },
+    { label: 'Customs & GST', stage: 4 },
+  ] },
+  { label: 'Freight & logistics', items: [
+    { label: 'Ports', href: '/masters/port', stage: 1, perm: 'reference.read' },
+    { label: 'Shipments', stage: 4 },
+    { label: 'Freight RFQs', stage: 4 },
+  ] },
+  { label: 'Finance & realisation', items: [
+    { label: 'Exchange rates', href: '/masters/fx_rate', stage: 1, perm: 'reference.read' },
+    { label: 'Bank accounts', href: '/masters/bank_account', stage: 1, perm: 'company.read' },
+    { label: 'Ledger & realisation', stage: 5 },
+    { label: 'Incentives', stage: 5 },
+  ] },
+  { label: 'Communications & service', items: [
+    { label: 'Inbox', stage: 6 },
+    { label: 'Case desk', stage: 6 },
+  ] },
+  { label: 'Intelligence & controls', items: [
+    { label: 'Audit log', href: '/audit', stage: 1, perm: 'audit.read' },
+    { label: 'Background jobs', href: '/admin/jobs', stage: 1, perm: 'admin.jobs' },
+    { label: 'Workflows & AI', stage: 6 },
+  ] },
+  { label: 'Platform', items: [
+    { label: 'All master data', href: '/masters', stage: 1 },
+    { label: 'Imports', href: '/imports', stage: 1, perm: 'imports.run' },
+    { label: 'Settings', href: '/settings', stage: 1 },
+  ] },
+];

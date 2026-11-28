@@ -1,0 +1,31 @@
+'use client';
+import Link from 'next/link';
+import { notFound, useParams } from 'next/navigation';
+import { GROUP_LABELS, masterSpec } from '@jahaaz/shared';
+import { useCan } from '@/lib/providers';
+import { MasterTable } from '@/components/data-table';
+import { PageHeader } from '@/components/ui';
+
+export default function MasterListPage() {
+  const { kind } = useParams<{ kind: string }>();
+  const spec = masterSpec(kind);
+  const can = useCan();
+  if (!spec) notFound();
+  return (
+    <>
+      <PageHeader
+        eyebrow={<Link href="/masters" className="hover:underline">{GROUP_LABELS[spec.group]}</Link>}
+        title={spec.plural}
+        actions={can(`${spec.group}.write`) && (
+          <>
+            {can('imports.run') && <Link href={`/imports?kind=${spec.kind}`} className="inline-flex h-8 items-center rounded-md border border-line bg-white px-3 text-[13px] hover:bg-navy-100/60">Import</Link>}
+            <Link href={`/masters/${spec.kind}/new`} className="inline-flex h-8 items-center rounded-md bg-teal-600 px-3 text-[13px] font-medium text-white hover:bg-teal-700">
+              New {spec.label.toLowerCase()} <kbd className="ml-2 rounded bg-teal-700 px-1 font-mono text-[10px]">N</kbd>
+            </Link>
+          </>
+        )}
+      />
+      <MasterTable spec={spec} />
+    </>
+  );
+}

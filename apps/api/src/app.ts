@@ -9,7 +9,7 @@ import { AuthController, AuthService } from './core/auth';
 import { ErrorFilter } from './core/errors';
 import { AuthGuard, Public, TxInterceptor, contextMiddleware } from './core/http';
 import {
-  AttachmentsController, AuditController, CommentsController, CustomFieldsController, FilesController,
+  AttachmentsController, AuditController, ClocksController, CommentsController, CustomFieldsController, FilesController,
   NotificationsController, SavedViewsController, SearchController, SettingsController,
 } from './core/workspace';
 import { MastersController, MastersService } from './modules/masters';
@@ -40,7 +40,7 @@ class HealthController {
   controllers: [
     HealthController, AuthController, MastersController, AdminController, ImportsController, SearchController, AuditController,
     CommentsController, FilesController, AttachmentsController, NotificationsController, CustomFieldsController,
-    SavedViewsController, SettingsController,
+    SavedViewsController, SettingsController, ClocksController,
   ],
   providers: [
     AuthService, MastersService, ImportService,

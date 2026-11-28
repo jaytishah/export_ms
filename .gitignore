@@ -24,3 +24,4 @@ test-results/
 # OS / editor
 .DS_Store
 Thumbs.db
+e2e/screenshots/

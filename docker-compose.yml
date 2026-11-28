@@ -11,7 +11,7 @@ x-app-env: &app-env
   S3_ACCESS_KEY: jahaaz
   S3_SECRET_KEY: jahaaz-secret
   SMTP_URL: smtp://mailpit:1025
-  WEB_ORIGIN: http://localhost:3000
+  WEB_ORIGIN: http://localhost:3100
   # Local dev key only. Generate a new 64-hex-char key for any shared environment.
   APP_KEY: 0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
   COOKIE_SECURE: "false"
@@ -85,7 +85,7 @@ services:
     command: npm run start -w @jahaaz/web
     environment:
       API_URL: http://api:4000
-    ports: ["3000:3000"]
+    ports: ["3100:3000"]
     depends_on: [api]
 
 volumes:

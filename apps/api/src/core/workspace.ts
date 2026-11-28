@@ -5,7 +5,7 @@ import { and, desc, eq, gt, inArray, isNull, or, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { CommentSchema, CustomFieldSchema, GROUP_LABELS, MASTER_KINDS, SavedViewSchema, SettingsSchema, masterSpec, type MasterGroup } from '@jahaaz/shared';
 import {
-  attachment, auditLog, comment, customFieldDef, file, notification, savedView, searchDoc, tenant, user,
+  attachment, auditLog, clock, comment, customFieldDef, file, notification, savedView, searchDoc, tenant, user,
 } from '../db/schema';
 import { config } from '../config';
 import { can, ctx, db, runInTenant } from './context';
@@ -272,5 +272,16 @@ export class SettingsController {
     }).where(and(eq(tenant.id, c.tenantId!), eq(tenant.version, b.version))).returning({ version: tenant.version });
     if (!t) throw badRequest('Settings changed elsewhere. Reload and try again.');
     return { id: c.tenantId, version: t.version, warnings: [] };
+  }
+}
+
+@Controller('v1/clocks')
+export class ClocksController {
+  /** Open deadlines, most urgent first (Compliance Radar lands in Stage 4). */
+  @Get()
+  list() {
+    return db().select().from(clock)
+      .where(inArray(clock.status, ['running', 'warning', 'critical', 'breached']))
+      .orderBy(clock.due_at).limit(100);
   }
 }
