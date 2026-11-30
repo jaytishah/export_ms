@@ -1,6 +1,6 @@
 import { sql } from 'drizzle-orm';
 import {
-  bigint, boolean, customType, index, integer, jsonb, pgSchema, primaryKey, text, timestamp, unique, uuid,
+  bigint, boolean, customType, date, index, integer, jsonb, pgSchema, primaryKey, text, timestamp, unique, uuid,
 } from 'drizzle-orm/pg-core';
 
 export const core = pgSchema('core');
@@ -313,3 +313,17 @@ export const featureFlag = core.table('feature_flag', {
   key: text('key').notNull(),
   enabled: boolean('enabled').notNull(),
 }, (t) => [unique('feature_flag_uq').on(t.tenant_id, t.key).nullsNotDistinct()]);
+
+/** Follow-up tasks on any supported record (8.3.4). A due date runs a `core.task` clock for the assignee. */
+export const task = core.table('task', {
+  id: uuid('id').primaryKey(),
+  tenant_id: uuid('tenant_id').notNull(),
+  subject_type: text('subject_type').notNull(),
+  subject_id: uuid('subject_id').notNull(),
+  title: text('title').notNull(),
+  assignee_id: uuid('assignee_id'),
+  due_date: date('due_date', { mode: 'string' }),
+  done_at: ts('done_at'),
+  done_by: uuid('done_by'),
+  ...auditCols(),
+}, (t) => [index('task_subject_idx').on(t.subject_type, t.subject_id), index('task_assignee_open_idx').on(t.tenant_id, t.assignee_id, t.done_at)]);

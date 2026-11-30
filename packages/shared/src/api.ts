@@ -79,3 +79,24 @@ export interface MutationResponse {
   version: number;
   warnings: string[];
 }
+
+/** Subjects a task can hang off; each has its own access check in the API. */
+export const TASK_SUBJECTS = ['sales.opportunity'] as const;
+export type TaskSubject = (typeof TASK_SUBJECTS)[number];
+
+export const CreateTaskSchema = z.object({
+  subjectType: z.enum(TASK_SUBJECTS),
+  subjectId: z.uuid(),
+  title: z.string().trim().min(2, 'Describe the task').max(200),
+  assigneeId: z.uuid().optional().or(z.literal('')),
+  dueDate: z.iso.date().optional().or(z.literal('')),
+});
+export type CreateTask = z.infer<typeof CreateTaskSchema>;
+export const UpdateTaskSchema = z.object({ version: z.number().int().positive(), done: z.boolean() });
+
+export interface Task {
+  id: string; version: number; subjectType: TaskSubject; subjectId: string; subjectTitle: string;
+  title: string; assigneeId: string | null; assigneeName: string | null; dueDate: string | null;
+  doneAt: string | null; createdAt: string;
+}
+export interface Person { userId: string; name: string }

@@ -15,6 +15,7 @@ import { PackingForm } from './packing-form';
 import { OrderTerms } from './order-terms';
 import { PaymentMilestones } from './payment-milestones';
 import { Samples } from './samples';
+import { RecordTasks } from '@/components/tasks';
 import { QuoteForm } from './quote-form';
 import { CommercialLines } from './commercial-lines';
 
@@ -89,6 +90,7 @@ function Workflow({ id, tenantId, permissions }: { id: string; tenantId: string;
       </PageHeader>
       <ErrorNote error={query.error} />
       <DealCard id={id} canWrite={canWrite} />
+      <RecordTasks subjectType="sales.opportunity" subjectId={id} canWrite={canWrite} />
       <Samples enquiryId={id} lines={enquiry.lines} canWrite={canWrite} />
       <Card title="Quotation" actions={
         quote ? <Badge tone={quote.status === 'accepted' ? 'ok' : quote.status === 'sent' ? 'teal' : 'neutral'}>{quoteLabels[quote.status]}</Badge>

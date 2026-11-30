@@ -391,7 +391,7 @@ Source of truth: `tmp/export-feature-map/feature_map.json` (9 domains, 36 cards,
 | 8.3.1 | No-code triggers, branches, waits, actions, retries, versions and simulation | 6 | S·A·J | Planned |  |
 | 8.3.2 | Sequential or parallel approvals by value, margin, risk, entity or document | 2 | S·A | Partial | Workspace rules: quotation margin floor and INR value limit. A breaching revision shows why, and only roles with `sales.approve_exception` (owner, admin) can approve it; others keep normal approval (`trade.test.ts`, `trade.spec.ts`). Sequential or parallel chains and rules for other documents are planned. |
 | 8.3.3 | Delegation, escalation, re-approval after changes and reasoned overrides | 2 | S·A·J | Planned | Version-bound approvals; delegation; escalation via clocks |
-| 8.3.4 | Task boards, recurring tasks, dependencies, checklists and timelines | 2→6 | S·A·J | Planned | Record tasks + checklists St2; boards, recurring, dependencies St6 |
+| 8.3.4 | Task boards, recurring tasks, dependencies, checklists and timelines | 2→6 | S·A·J | Partial | St2 built: tasks on enquiries with assignee (notified) and due date (deadline clock), completion by assignee or editor, My tasks on Home, tenant-isolated (`tasks.spec.ts`, `e2e/pipeline`). More record types join as they land; boards, recurring tasks and dependencies in St6. |
 | 8.3.5 | Record comments, mentions, one-to-one and team chat, presence and file sharing | 1→6 | S·A | Partial | St1 built: comments with mention notifications, attachments on every record. Team chat/presence St6. |
 | 8.3.6 | Notification centre, email/WhatsApp/push digests, SOP library and role-based courses | 1→7 | S·A·J | Partial | St1 built: notification centre (in-app + SSE), email transport. Digests St6, SOP library St7. |
 

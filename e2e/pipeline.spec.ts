@@ -30,6 +30,19 @@ test('moves an enquiry through the pipeline, with a next step and a loss reason'
     await expect(page.getByText('USD 5,000.00 (estimate)')).toBeVisible();
   });
 
+  await test.step('Add a task and see it under My tasks on Home', async () => {
+    const task = `Call buyer about shade ${Date.now()}`;
+    await page.getByLabel('New task').fill(task);
+    await page.getByRole('button', { name: 'Add task' }).click();
+    await expect(page.getByRole('checkbox', { name: `Complete task ${task}` })).toBeVisible();
+    await page.getByRole('link', { name: 'Home' }).click();
+    const mine = page.getByRole('listitem').filter({ hasText: task });
+    await expect(mine.getByRole('link', { name: title })).toBeVisible();
+    await mine.getByRole('checkbox').click();
+    await expect(page.getByText(task)).toBeHidden();
+    await page.goBack();
+  });
+
   await test.step('Send a sample and record the buyer approval', async () => {
     await page.getByRole('button', { name: 'Request sample' }).click();
     await page.getByLabel('Sample quantity').fill('2');

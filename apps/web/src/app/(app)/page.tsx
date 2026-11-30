@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { api, qs, type ListResponse, type Row } from '@/lib/api';
 import { daysUntil, fmtDate, fmtDateTime } from '@/lib/format';
 import { useMe } from '@/lib/providers';
+import { MyTasks } from '@/components/tasks';
 import { Badge, Card, Empty, PageHeader, Spinner, cx } from '@/components/ui';
 
 interface Clock { id: string; title: string; due_at: string; status: string; subject_type: string; subject_id: string; next_action: string | null }
@@ -43,7 +44,7 @@ export default function HomePage() {
         title={`Good ${hour < 12 ? 'morning' : hour < 17 ? 'afternoon' : 'evening'}, ${me.data?.user.name.split(' ')[0] ?? ''}`}
       />
       <div className="grid gap-4 lg:grid-cols-3">
-        <Card title="Deadlines" className="lg:col-span-2" actions={<span className="text-xs text-muted">Licences, registrations and LUT expiry</span>}>
+        <Card title="Deadlines" className="lg:col-span-2" actions={<span className="text-xs text-muted">Licences, quotes, payments, next steps and tasks</span>}>
           {clocks.isLoading ? <Spinner /> : !clocks.data?.length ? (
             <Empty title="No open deadlines">Add expiry dates to licences and LUTs to track them here.</Empty>
           ) : (
@@ -80,6 +81,7 @@ export default function HomePage() {
             })}
           </ul>}
         </Card>
+        <MyTasks className="lg:col-span-3" />
         <Card title="Recent notifications" className="lg:col-span-2">
           {!notes.data?.length ? <Empty title="You are all caught up" /> : (
             <ul className="divide-y divide-line">
