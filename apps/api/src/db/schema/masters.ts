@@ -54,5 +54,5 @@ for (const k of MASTER_KINDS) masterTables[k] = buildTable(MASTERS[k] as MasterS
 export const {
   legal_entity, gst_registration, lut, exporter_licence, bank_account, location, signatory, number_series,
   buyer, buyer_address, contact, party, product, pack_config, hs_code, uom, country, port, currency, fx_rate,
-  term, container_type, rule,
+  term, container_type, rule, pipeline_stage,
 } = masterTables;

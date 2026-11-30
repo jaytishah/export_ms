@@ -4,7 +4,8 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { useState } from 'react';
-import type { QuoteStatus, TradeWorkspace } from '@jahaaz/shared';
+import type { Deal, PipelineBoard, QuoteStatus, TradeWorkspace } from '@jahaaz/shared';
+import { DealForm, dealPath } from '@/components/deal-form';
 import { Badge, Button, Card, DocField, ErrorNote, Field, Input, PageHeader, Spinner } from '@/components/ui';
 import { api } from '@/lib/api';
 import { fmtAmount, fmtDate, fmtQuantity } from '@/lib/format';
@@ -84,6 +85,7 @@ function Workflow({ id, tenantId, permissions }: { id: string; tenantId: string;
         <p className="mt-0.5 text-[13px] text-muted">{enquiry.buyerName}</p>
       </PageHeader>
       <ErrorNote error={query.error} />
+      <DealCard id={id} canWrite={canWrite} />
       <Card title="Quotation" actions={
         quote ? <Badge tone={quote.status === 'accepted' ? 'ok' : quote.status === 'sent' ? 'teal' : 'neutral'}>{quoteLabels[quote.status]}</Badge>
           : canDraft && !showQuoteForm && <Button type="button" variant="primary" size="sm" onClick={() => { mutation.reset(); setEditingQuote(true); }}>Create quotation</Button>
@@ -232,6 +234,34 @@ function Workflow({ id, tenantId, permissions }: { id: string; tenantId: string;
         </>
       )}
     </div>
+  );
+}
+
+function DealCard({ id, canWrite }: { id: string; canWrite: boolean }) {
+  const queryClient = useQueryClient();
+  const path = dealPath(id);
+  const deal = useQuery({ queryKey: [path], queryFn: () => api<{ deal: Deal; stages: PipelineBoard['stages'] }>(path) });
+  const [editing, setEditing] = useState(false);
+  if (deal.isPending) return <Spinner label="Loading deal" />;
+  if (!deal.data) return <ErrorNote error={deal.error} />;
+  const { deal: current, stages } = deal.data;
+  const stage = stages.find((s) => s.id === current.stageId);
+  return (
+    <Card title="Deal" actions={canWrite && !editing && <Button type="button" size="sm" onClick={() => setEditing(true)}>Edit deal</Button>}>
+      {editing ? (
+        <DealForm key={current.version} deal={current} stages={stages} onCancel={() => setEditing(false)}
+          onSaved={() => { setEditing(false); void queryClient.invalidateQueries({ queryKey: [path] }); void queryClient.invalidateQueries({ queryKey: ['/v1/sales/pipeline'] }); }} />
+      ) : (
+        <div className="grid gap-3 pt-2 sm:grid-cols-2 lg:grid-cols-4">
+          <DocField label="Stage" value={`${stage?.name ?? '—'} · ${current.probabilityPct}%`} />
+          <DocField label="Value" value={current.value && current.currency ? `${current.currency} ${fmtAmount(current.value)}${current.valueSource === 'estimate' ? ' (estimate)' : ''}` : '—'} />
+          <DocField label="Next step" value={current.nextStep ? `${current.nextStep}${current.nextStepDue ? ` · due ${fmtDate(current.nextStepDue)}` : ''}` : '—'} />
+          <DocField label="Expected close" value={current.expectedClose ? fmtDate(current.expectedClose) : '—'} />
+          {current.competitors && <DocField label="Competitors" value={current.competitors} />}
+          {current.outcomeReason && <DocField label="Reason" value={current.outcomeReason} />}
+        </div>
+      )}
+    </Card>
   );
 }
 

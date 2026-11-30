@@ -41,10 +41,10 @@ Source of truth: `tmp/export-feature-map/feature_map.json` (9 domains, 36 cards,
 | ID | Feature | Stage | Delivered as | Status | Notes |
 |---|---|---|---|---|---|
 | 1.2.1 | Buyer 360 with contacts, conversations, quotes, orders, shipments, payments and claims | 2 | S·A | Planned | Buyer 360 tabs fill in as stages 3–6 land (orders, shipments, payments, claims, conversations) |
-| 1.2.2 | Configurable Kanban and list stages from enquiry and sample to PI, won or lost | 2 | S·A | Planned | Configurable stages; drag transitions validated server-side |
+| 1.2.2 | Configurable Kanban and list stages from enquiry and sample to PI, won or lost | 2 | S·A | Partial | Kanban board over admin-configured stages (Company setup → Pipeline stages); drag or stage menu, server-validated moves: won needs an accepted quote, lost needs a reason (`pipeline.spec.ts`, `e2e/pipeline`). List view of stages is planned. |
 | 1.2.3 | New buyer, distributor, trade fair and repeat-order pipelines | 2 | S·A | Planned | Seeded pipeline templates: new buyer, distributor, trade fair, repeat order |
-| 1.2.4 | Deal value, probability, next step, competitors and win/loss reasons | 2 | S·A | Planned |  |
-| 1.2.5 | Sales tasks, SLA timers, territory and workload assignment | 2 | S·A·J | Planned | Tasks + SLA clock per opportunity (clock engine St1) |
+| 1.2.4 | Deal value, probability, next step, competitors and win/loss reasons | 2 | S·A | Built | Stage probability, quote total or estimated value with weighted stage totals per currency, next step, competitors and win/loss reason, all audited (`pipeline.spec.ts`). |
+| 1.2.5 | Sales tasks, SLA timers, territory and workload assignment | 2 | S·A·J | Partial | Next step with a due date runs an SLA clock that warns the owner and closes when the deal is won or lost (`pipeline.spec.ts`). Task lists, territory and workload assignment are planned. |
 | 1.2.6 | Time-zone-aware booking, meeting links, sales forecasts and targets | 6 | S·A | Planned | Calendar adapter (mock) for meeting links; forecast = weighted pipeline; targets |
 
 ### Costing, quotes & samples

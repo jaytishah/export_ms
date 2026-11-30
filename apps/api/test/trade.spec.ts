@@ -77,6 +77,7 @@ describe('Stage 2 sales to documents', () => {
     expect((await read()).quote?.history).toMatchObject([{ revision: 2, total: '6940.80' }, { revision: 1, total: '6776.30' }]);
     await owner.post(`${path}/proforma`).send({}).expect(201);
     await owner.post(`${path}/order`).send({ buyerPo: 'DUBAI-BOX-1000' }).expect(201);
+    expect((await owner.get(`/v1/sales/enquiries/${id}/deal`).expect(200)).body.deal).toMatchObject({ probabilityPct: 100, value: '6940.80', valueSource: 'quote' });
     const quoteR1 = await fetchPdf(owner, `${path}/quote/1/pdf`);
     expect(sha256(await fetchPdf(owner, `${path}/quote/2/pdf`))).not.toBe(sha256(quoteR1));
     await fetchPdf(owner, `${path}/proforma/pdf`);

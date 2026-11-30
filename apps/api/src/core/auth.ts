@@ -5,11 +5,11 @@ import { authenticator } from 'otplib';
 import QRCode from 'qrcode';
 import { and, eq, inArray } from 'drizzle-orm';
 import {
-  APP_NAME, AcceptInviteSchema, LoginSchema, MfaCodeSchema, ROLE_TEMPLATES, SignupSchema, SwitchTenantSchema,
+  APP_NAME, AcceptInviteSchema, DEFAULT_PIPELINE_STAGES, LoginSchema, MfaCodeSchema, ROLE_TEMPLATES, SignupSchema, SwitchTenantSchema,
   type MeResponse,
 } from '@jahaaz/shared';
 import { sysDb } from '../db/client';
-import { DEFAULT_SETTINGS, membership, mfaFactor, role, session, tenant, user } from '../db/schema';
+import { DEFAULT_SETTINGS, membership, mfaFactor, pipeline_stage, role, session, tenant, user } from '../db/schema';
 import { config } from '../config';
 import { runAsSystem } from './context';
 import { AppError, badRequest } from './errors';
@@ -52,6 +52,7 @@ export class AuthService {
       await sysDb().insert(tenant).values({ id, name, slug: slug(name), settings: DEFAULT_SETTINGS, created_by: ownerId });
       const roles = await this.seedRoles(id);
       await sysDb().insert(membership).values({ id: uuidv7(), tenant_id: id, user_id: ownerId, role_ids: [roles.owner!] });
+      await sysDb().insert(pipeline_stage).values(DEFAULT_PIPELINE_STAGES.map((stage) => ({ ...stage, id: uuidv7(), tenant_id: id, created_by: ownerId })));
     }, { tenantId: id, userId: ownerId, actorType: 'user' });
     return id;
   }

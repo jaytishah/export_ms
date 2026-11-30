@@ -158,6 +158,17 @@ export const MASTERS = {
       { key: 'next_value', label: 'Next number', type: 'int', required: true, default: 1, list: true },
     ],
   },
+  pipeline_stage: {
+    kind: 'pipeline_stage', label: 'Pipeline stage', plural: 'Pipeline stages', group: 'company',
+    schema: 'core', table: 'pipeline_stage', title: 'name', subtitle: 'outcome', unique: [['name']],
+    fields: [
+      { key: 'name', label: 'Stage name', type: 'text', required: true, list: true },
+      { key: 'sort_order', label: 'Order', type: 'int', required: true, list: true, help: 'Board columns run from low to high' },
+      { key: 'probability_pct', label: 'Win probability (%)', type: 'int', required: true, list: true, default: 10 },
+      { key: 'outcome', label: 'Outcome', type: 'select', required: true, options: ['open', 'won', 'lost'], default: 'open', list: true,
+        help: 'Won needs an accepted quotation. Lost needs a reason.' },
+    ],
+  },
   buyer: {
     kind: 'buyer', label: 'Buyer', plural: 'Buyers', group: 'buyers',
     schema: 'mdm', table: 'buyer', title: 'legal_name', subtitle: 'city', unique: [['legal_name', 'country_id']], ownable: true,

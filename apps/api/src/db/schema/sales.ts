@@ -1,8 +1,8 @@
 import { sql } from 'drizzle-orm';
-import { check, index, integer, jsonb, numeric, pgSchema, text, unique, uuid } from 'drizzle-orm/pg-core';
+import { check, date, index, integer, jsonb, numeric, pgSchema, text, unique, uuid } from 'drizzle-orm/pg-core';
 import type { CommercialSnapshot, QuoteDraft, QuoteStatus } from '@jahaaz/shared';
 import { auditCols } from './core';
-import { buyer, legal_entity, product, uom } from './masters';
+import { buyer, currency, legal_entity, pipeline_stage, product, uom } from './masters';
 
 export const sales = pgSchema('sales');
 
@@ -13,8 +13,20 @@ export const opportunity = sales.table('opportunity', {
   owner_id: uuid('owner_id').notNull(),
   title: text('title').notNull(),
   notes: text('notes'),
+  /** Null until first moved: the board shows it in the first open stage. */
+  stage_id: uuid('stage_id').references(() => pipeline_stage.id),
+  estimate_value: numeric('estimate_value', { precision: 18, scale: 4 }),
+  estimate_currency_id: uuid('estimate_currency_id').references(() => currency.id),
+  expected_close: date('expected_close', { mode: 'string' }),
+  next_step: text('next_step'),
+  next_step_due: date('next_step_due', { mode: 'string' }),
+  competitors: text('competitors'),
+  outcome_reason: text('outcome_reason'),
   ...auditCols(),
-}, (t) => [index('opportunity_tenant_created_idx').on(t.tenant_id, t.created_at)]);
+}, (t) => [
+  index('opportunity_tenant_created_idx').on(t.tenant_id, t.created_at),
+  check('opportunity_estimate_value_positive', sql`${t.estimate_value} is null or ${t.estimate_value} > 0`),
+]);
 
 export const opportunityLine = sales.table('opportunity_line', {
   id: uuid('id').primaryKey(),

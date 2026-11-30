@@ -8,6 +8,8 @@ export default defineConfig({
   testDir: 'e2e',
   timeout: 60_000,
   fullyParallel: false,
+  // Specs share one demo user; parallel sign-ins would reuse a TOTP code, which MFA replay protection rejects.
+  workers: 1,
   reporter: [['list']],
   use: {
     baseURL: process.env.BASE_URL ?? 'http://localhost:3100',
