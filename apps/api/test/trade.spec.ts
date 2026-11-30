@@ -54,7 +54,16 @@ async function fetchPdf(agent: Agent, url: string): Promise<Buffer> {
   return pdf;
 }
 
-/** Enquiry → approved, sent and accepted quote → PI → order → default packing saved. */
+async function orderTerms(agent: Agent, version: number) {
+  const [loadingPortId, dischargePortId] = await Promise.all([masterId(agent, 'port', 'Mundra'), masterId(agent, 'port', 'Jebel Ali')]);
+  return { expectedVersion: version, loadingPortId, dischargePortId, finalDestination: 'Dubai, UAE', partialShipment: false, transhipment: true, tolerancePct: '5' };
+}
+
+async function setTerms(agent: Agent, path: string, read: () => Promise<TradeWorkspace>) {
+  await agent.patch(`${path}/order/terms`).send(await orderTerms(agent, (await read()).order!.version)).expect(200);
+}
+
+/** Enquiry → approved, sent and accepted quote → PI → order (with terms) → default packing saved. */
 async function toPacking(owner: Agent, buyerId: string, title: string, tax: Partial<QuoteDraft>) {
   const { id, path, read, draft } = await prepare(owner, buyerId, title);
   await owner.post(`${path}/quote`).send({ ...draft, ...tax }).expect(201);
@@ -62,6 +71,7 @@ async function toPacking(owner: Agent, buyerId: string, title: string, tax: Part
   await owner.post(`${path}/quote/status`).send({ action: 'accept', revision: 1, reference: 'Email' }).expect(201);
   await owner.post(`${path}/proforma`).send({}).expect(201);
   await owner.post(`${path}/order`).send({}).expect(201);
+  await setTerms(owner, path, read);
   const shipment = (await read()).shipment!;
   await owner.patch(`${path}/packing`).send({ expectedVersion: shipment.version, lines: shipment.defaults }).expect(200);
   return { id, path, read, draft: { ...draft, ...tax }, version: (await read()).shipment!.version };
@@ -90,6 +100,7 @@ describe('Stage 2 sales to documents', () => {
     expect((await read()).quote?.history).toMatchObject([{ revision: 2, total: '6940.80' }, { revision: 1, total: '6776.30' }]);
     await owner.post(`${path}/proforma`).send({}).expect(201);
     await owner.post(`${path}/order`).send({ buyerPo: 'DUBAI-BOX-1000' }).expect(201);
+    await setTerms(owner, path, read);
     expect((await owner.get(`/v1/sales/enquiries/${id}/deal`).expect(200)).body.deal).toMatchObject({ probabilityPct: 100, value: '6940.80', valueSource: 'quote' });
     const quoteR1 = await fetchPdf(owner, `${path}/quote/1/pdf`);
     expect(sha256(await fetchPdf(owner, `${path}/quote/2/pdf`))).not.toBe(sha256(quoteR1));
@@ -254,5 +265,43 @@ describe('Stage 2 sales to documents', () => {
 
     const sales = await login(A_SALES);
     await sales.patch(path).send({ expectedVersion: before.version + 1, milestones: plan }).expect(404);
+  });
+
+  it('requires order terms before issue, keeps the loading port Indian, prints them and marks documents stale on change', async () => {
+    const owner = await login(A_OWNER);
+    const buyerId = await masterId(owner, 'buyer', 'Gulf Demo');
+    const { path, read, draft } = await prepare(owner, buyerId, 'Order terms export');
+    await owner.post(`${path}/quote`).send(draft).expect(201);
+    for (const action of ['approve', 'mark_sent'] as const) await owner.post(`${path}/quote/status`).send({ action, revision: 1 }).expect(201);
+    await owner.post(`${path}/quote/status`).send({ action: 'accept', revision: 1, reference: 'Email' }).expect(201);
+    await owner.post(`${path}/proforma`).send({}).expect(201);
+    await owner.post(`${path}/order`).send({}).expect(201);
+    const shipment = (await read()).shipment!;
+    await owner.patch(`${path}/packing`).send({ expectedVersion: shipment.version, lines: shipment.defaults }).expect(200);
+    const packed = await read();
+    const refused = await owner.post(`${path}/documents`).send({ expectedVersion: packed.shipment!.version }).expect(409);
+    expect(refused.body.message).toMatch(/order terms/);
+
+    const terms = await orderTerms(owner, packed.order!.version);
+    await owner.patch(`${path}/order/terms`).send({ ...terms, loadingPortId: terms.dischargePortId }).expect(400);
+    await owner.patch(`${path}/order/terms`).send({ ...terms, latestShipment: '2020-01-01' }).expect(400);
+    await owner.patch(`${path}/order/terms`).send(terms).expect(200);
+    const withTerms = await read();
+    expect(withTerms.order?.printedTerms).toEqual({
+      loadingPort: 'Mundra (INMUN1)', dischargePort: 'Jebel Ali (AEJEA)', finalDestination: 'Dubai, UAE', countryOfOrigin: 'India',
+      latestShipment: null, partialShipment: false, transhipment: true, tolerancePct: '5', inspection: null,
+    });
+    expect(withTerms.shipment!.version).toBe(packed.shipment!.version + 1);
+
+    const handler = (await getApp()).get(TradeDocumentsService);
+    await owner.post(`${path}/documents`).send({ expectedVersion: withTerms.shipment!.version }).expect(201);
+    expect(await processNextJob('jobs', (job) => handler.process(job))).toBe(true);
+    const invoice = (await read()).documents.find(({ kind }) => kind === 'commercial_invoice')!;
+    const [stored] = await sysDb().select().from(documentRevision).where(eq(documentRevision.id, invoice.id));
+    expect(stored?.snapshot.order.terms).toMatchObject({ loadingPort: 'Mundra (INMUN1)', countryOfOrigin: 'India' });
+
+    await owner.patch(`${path}/order/terms`).send({ ...terms, expectedVersion: withTerms.order!.version, inspection: 'SGS pre-shipment' }).expect(200);
+    const changed = await read();
+    expect(changed.documents.every(({ sourceVersion }) => sourceVersion < changed.shipment!.version)).toBe(true);
   });
 });

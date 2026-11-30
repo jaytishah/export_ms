@@ -1,0 +1,1 @@
+ALTER TABLE "ord"."sales_order" ADD COLUMN "terms" jsonb;

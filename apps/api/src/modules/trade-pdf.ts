@@ -135,10 +135,17 @@ function documentHtml(snapshot: ExportDocumentSnapshot, document: DocumentLabel,
       <div><span class="label">Sales order</span><p>${escapeHtml(order.number)}</p></div>
       <div><span class="label">Shipment</span><p>${escapeHtml(shipment.number)}</p></div>
       ${order.buyerPo ? `<div><span class="label">Buyer PO</span><p>${escapeHtml(order.buyerPo)}</p></div>` : ''}
+      <div><span class="label">Port of loading</span><p>${escapeHtml(order.terms.loadingPort)}</p></div>
+      <div><span class="label">Port of discharge</span><p>${escapeHtml(order.terms.dischargePort)}</p></div>
+      <div><span class="label">Final destination</span><p>${escapeHtml(order.terms.finalDestination)}</p></div>
+      <div><span class="label">Country of origin of goods</span><p>${escapeHtml(order.terms.countryOfOrigin)}</p></div>
+      <div><span class="label">Country of final destination</span><p>${escapeHtml(commercial.buyer.country)}</p></div>
     </section>
     <section class="terms">
       <p><span class="label">Incoterm</span> ${escapeHtml(commercial.incoterm.code)} ${escapeHtml(commercial.namedPlace)}</p>
-      ${invoice ? `<p><span class="label">Payment terms</span> ${escapeHtml(commercial.paymentTerms)}</p>` : ''}
+      ${invoice ? `<p><span class="label">Payment terms</span> ${escapeHtml(commercial.paymentTerms)}</p>
+      <p><span class="label">Shipment</span> Partial shipment ${order.terms.partialShipment ? 'allowed' : 'not allowed'} · Transhipment ${order.terms.transhipment ? 'allowed' : 'not allowed'} · Quantity tolerance ±${escapeHtml(order.terms.tolerancePct)}%${order.terms.latestShipment ? ` · Latest shipment ${escapeHtml(longDate(order.terms.latestShipment))}` : ''}</p>
+      ${order.terms.inspection ? `<p><span class="label">Inspection</span> ${escapeHtml(order.terms.inspection)}</p>` : ''}` : ''}
     </section>
     <table><colgroup>${columns}</colgroup><thead><tr>${headings}</tr></thead>
       <tbody>${rows.slice(0, -1).join('')}</tbody>

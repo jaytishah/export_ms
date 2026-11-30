@@ -12,6 +12,7 @@ import { fmtAmount, fmtDate, fmtQuantity } from '@/lib/format';
 import { useMe } from '@/lib/providers';
 import { documentJobPending, ExportDocuments } from './export-documents';
 import { PackingForm } from './packing-form';
+import { OrderTerms } from './order-terms';
 import { PaymentMilestones } from './payment-milestones';
 import { QuoteForm } from './quote-form';
 import { CommercialLines } from './commercial-lines';
@@ -180,6 +181,9 @@ function Workflow({ id, tenantId, permissions }: { id: string; tenantId: string;
                   <DocField label="Order number" value={order.number} />
                   <DocField label="Buyer PO reference" value={order.buyerPo} />
                 </div>
+                <ErrorNote error={errorAt('order/terms')} />
+                <OrderTerms key={`terms-${order.version}`} order={order} canWrite={canWrite} defaultDestination={quote ? `${quote.snapshot.namedPlace}, ${quote.snapshot.buyer.country}` : ''}
+                  onSave={(terms) => command({ path: 'order/terms', method: 'PATCH', body: terms })} />
                 <ErrorNote error={errorAt('order/milestones')} />
                 {quote && (
                   <PaymentMilestones key={order.version} order={order} canWrite={canWrite} decimals={quote.snapshot.currency.decimals}

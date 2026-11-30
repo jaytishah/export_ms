@@ -38,6 +38,11 @@ export class TradeController {
     return this.sales.confirmOrder(id, body);
   }
 
+  @Patch('order/terms') @Can(...WRITE, 'reference.read')
+  terms(@Param('id') id: string, @Body() body: unknown) {
+    return this.sales.saveTerms(id, body);
+  }
+
   @Patch('order/milestones') @Can(...WRITE)
   milestones(@Param('id') id: string, @Body() body: unknown) {
     return this.sales.saveMilestones(id, body);

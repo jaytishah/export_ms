@@ -57,6 +57,16 @@ test('Stage 2 gate: priced Dubai enquiry to issued export documents with a packi
     await page.getByRole('button', { name: 'Confirm sales order' }).click();
   });
 
+  await test.step('Set the order terms that print on export documents', async () => {
+    await page.getByRole('button', { name: 'Set terms' }).click();
+    await expect(page.getByLabel('Final destination')).toHaveValue('Jebel Ali, United Arab Emirates');
+    await page.getByLabel('Port of loading').selectOption({ label: 'Mundra (INMUN1)' });
+    await page.getByLabel('Port of discharge').selectOption({ label: 'Jebel Ali (AEJEA)' });
+    await page.getByRole('button', { name: 'Save terms' }).click();
+    await expect(page.getByText('Mundra (INMUN1)')).toBeVisible();
+    await expect(page.getByText('±5%')).toBeVisible();
+  });
+
   await test.step('Set the payment plan: 30% advance after order, 70% CAD at bill of lading', async () => {
     await page.getByRole('button', { name: 'Set milestones' }).click();
     await page.getByLabel('Share (%)').first().fill('40');

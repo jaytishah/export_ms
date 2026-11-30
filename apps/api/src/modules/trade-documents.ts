@@ -14,7 +14,7 @@ import { renderExportPdfs, renderOfferPdf } from './trade-pdf';
 
 export const ISSUE_EXPORT_PDFS = 'documents.issue';
 const KINDS: ExportDocumentKind[] = ['commercial_invoice', 'packing_list'];
-const TEMPLATE_VERSION = 2; // 2: GSTIN and LUT/IGST declaration
+const TEMPLATE_VERSION = 3; // 2: GSTIN and LUT/IGST declaration. 3: ports, destination, origin and shipment terms
 const Issue = z.object({ expectedVersion: z.number().int().positive() });
 const Payload = Issue.extend({ enquiryId: z.uuid(), runId: z.uuid(), userId: z.uuid() });
 
@@ -121,9 +121,10 @@ export class TradeDocumentsService {
     if (!quote || !chain || !shipping || shipping.version !== expectedVersion) throw new Superseded();
     if (chain.proforma.quote_revision_id !== quote.current.id) throw conflict('An order amendment is pending. Record buyer acceptance of the revised quotation first.');
     if (!chain.order || !shipping.packing) throw conflict('Confirm the order and save packing before issuing documents');
+    if (!chain.order.terms) throw conflict('Set the order terms (ports, destination and shipment conditions) before issuing documents');
     const snapshot = ExportDocumentSnapshotSchema.parse({
       commercial: quote.current.snapshot, quoteRevisionId: quote.current.id, packing: shipping.packing,
-      order: { id: chain.order.id, number: chain.order.number, buyerPo: chain.order.buyer_po },
+      order: { id: chain.order.id, number: chain.order.number, buyerPo: chain.order.buyer_po, terms: await this.sales.printedTerms(chain.order.terms) },
       shipment: { id: shipping.id, number: shipping.number, version: shipping.version, reason: shipping.packing_reason },
       tax: await this.tax(shipping.entity_id, quote.current.pricing, quote.current.snapshot.total, issuedOn),
     });

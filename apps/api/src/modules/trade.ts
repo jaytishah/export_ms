@@ -2,7 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { and, desc, eq, exists, inArray, isNull, sql } from 'drizzle-orm';
 import {
   CommercialSnapshotSchema, ConfirmOrderSchema, Dec, QuoteCommandSchema, QuoteDraftSchema, SaveMilestonesSchema, SavePackingSchema,
-  milestoneAmounts, MILESTONE_KINDS,
+  milestoneAmounts, MILESTONE_KINDS, OrderTermsSchema, type OrderTerms, type TermsSnapshot,
   defaultPacking, packingChanges, priceQuote, type CommercialSnapshot, type PackingLine, type QuoteStatus,
 } from '@jahaaz/shared';
 import { upsertExpiryClock } from '../core/clocks';
@@ -12,7 +12,7 @@ import { nextNumber } from '../core/numbering';
 import { emit } from '../core/platform';
 import { fyOf, uuidv7 } from '../core/util';
 import {
-  buyer, country, hs_code, jobRun, opportunity, opportunityLine, pack_config, product, proforma, quotation,
+  buyer, country, hs_code, jobRun, port, opportunity, opportunityLine, pack_config, product, proforma, quotation,
   quoteRevision, salesOrder, shipment, uom,
 } from '../db/schema';
 import { MastersService } from './masters';
@@ -211,7 +211,41 @@ export class TradeService {
     return {
       number: order.number, buyerPo: order.buyer_po, version: order.version, currency: currency.code,
       milestones: plan.map((milestone, i) => ({ ...milestone, amount: amounts[i]! })),
+      terms: order.terms, printedTerms: order.terms ? await this.printedTerms(order.terms) : null,
     };
+  }
+
+  /** Resolves port names for printing. Exporter origin is India for every workspace today. */
+  async printedTerms(terms: OrderTerms): Promise<TermsSnapshot> {
+    const rows = await db().select({ id: sql<string>`${port.id}`, name: sql<string>`${port.name}`, code: sql<string>`${port.unlocode}`, country: sql<string>`${country.code}` })
+      .from(port).innerJoin(country, eq(country.id, port.country_id)).where(inArray(port.id, [terms.loadingPortId, terms.dischargePortId]));
+    const label = (id: string) => { const p = rows.find((r) => r.id === id); return p ? `${p.name} (${p.code})` : 'Unknown port'; };
+    return {
+      loadingPort: label(terms.loadingPortId), dischargePort: label(terms.dischargePortId), finalDestination: terms.finalDestination,
+      countryOfOrigin: 'India', latestShipment: terms.latestShipment, partialShipment: terms.partialShipment,
+      transhipment: terms.transhipment, tolerancePct: terms.tolerancePct, inspection: terms.inspection,
+    };
+  }
+
+  async saveTerms(id: string, input: unknown) {
+    const { expectedVersion, ...terms } = OrderTermsSchema.parse(input);
+    await this.enquiry(id, true);
+    const quote = await this.currentQuote(id);
+    const chain = quote ? await this.fulfilment(quote.head.id) : undefined;
+    if (!chain?.order) throw conflict('Confirm the sales order before setting its terms');
+    if (chain.order.version !== expectedVersion) throw conflict('The order changed. Reload it before saving.');
+    const ports = await db().select({ id: sql<string>`${port.id}`, country: sql<string>`${country.code}`, archived: port.archived_at })
+      .from(port).innerJoin(country, eq(country.id, port.country_id)).where(inArray(port.id, [terms.loadingPortId, terms.dischargePortId]));
+    const loading = ports.find((p) => p.id === terms.loadingPortId);
+    if (!loading || loading.archived || !ports.some((p) => p.id === terms.dischargePortId)) throw badRequest('Choose active ports');
+    if (loading.country !== 'IN') throw badRequest('The port of loading must be in India', { loadingPortId: 'Choose an Indian port or ICD' });
+    if (terms.latestShipment && terms.latestShipment < indiaDate()) throw badRequest('The latest shipment date has passed', { latestShipment: 'Choose today or later' });
+    const stored: OrderTerms = { ...terms, latestShipment: terms.latestShipment || null, inspection: terms.inspection || null };
+    await db().update(salesOrder).set({ terms: stored, ...modified(chain.order.version) }).where(eq(salesOrder.id, chain.order.id));
+    // Terms print on the invoice and packing list, so a change makes issued documents stale.
+    if (chain.shipment) await db().update(shipment).set({ ...modified(chain.shipment.version), packing_reason: 'Order terms changed', issue_job_id: null }).where(eq(shipment.id, chain.shipment.id));
+    await emit({ type: 'ord.sales_order.terms_set', aggregateType: 'ord.sales_order', aggregateId: chain.order.id });
+    return { version: chain.order.version + 1 };
   }
 
   async saveMilestones(id: string, input: unknown) {

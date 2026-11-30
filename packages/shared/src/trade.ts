@@ -59,6 +59,29 @@ export function milestoneAmounts(total: string, decimals: number, milestones: Pi
   return amounts;
 }
 
+const optionalDate = z.iso.date().optional().or(z.literal(''));
+export const OrderTermsSchema = z.object({
+  expectedVersion: z.number().int().positive(),
+  loadingPortId: z.uuid('Choose the port of loading'),
+  dischargePortId: z.uuid('Choose the port of discharge'),
+  finalDestination: z.string().trim().min(2, 'Enter the final destination').max(160),
+  latestShipment: optionalDate,
+  partialShipment: z.boolean(),
+  transhipment: z.boolean(),
+  tolerancePct: z.string().trim().regex(/^\d{1,2}(\.\d{1,2})?$/, 'Enter a tolerance below 100%'),
+  inspection: z.string().trim().max(160).optional(),
+});
+export type OrderTermsInput = z.infer<typeof OrderTermsSchema>;
+export type OrderTerms = Omit<OrderTermsInput, 'expectedVersion' | 'latestShipment' | 'inspection'> & { latestShipment: string | null; inspection: string | null };
+
+/** Order terms as printed: port names resolved at issue so later master edits never change an issued document. */
+export const TermsSnapshotSchema = z.object({
+  loadingPort: z.string(), dischargePort: z.string(), finalDestination: z.string(), countryOfOrigin: z.string(),
+  latestShipment: z.string().nullable(), partialShipment: z.boolean(), transhipment: z.boolean(),
+  tolerancePct: z.string(), inspection: z.string().nullable(),
+});
+export type TermsSnapshot = z.infer<typeof TermsSnapshotSchema>;
+
 export const PackingLineSchema = z.object({
   lineId: z.uuid(), packageType: z.string().trim().min(1).max(40), packages: z.number().int().min(1).max(1_000_000_000),
   netKg: positive(6), grossKg: positive(6), cbm: positive(6),
@@ -98,7 +121,7 @@ export function igstAmounts(total: string, fxRate: string, ratePct: string) {
 
 export const ExportDocumentSnapshotSchema = z.object({
   commercial: CommercialSnapshotSchema,
-  order: z.object({ id: z.uuid(), number: z.string(), buyerPo: z.string().nullable() }),
+  order: z.object({ id: z.uuid(), number: z.string(), buyerPo: z.string().nullable(), terms: TermsSnapshotSchema }),
   shipment: z.object({ id: z.uuid(), number: z.string(), version: z.number().int(), reason: z.string().nullable() }),
   quoteRevisionId: z.uuid(), packing: z.array(PackingLineSchema),
   tax: TaxSnapshotSchema,
@@ -176,7 +199,10 @@ export interface TradeWorkspace {
     pricing: QuoteDraft; snapshot: CommercialSnapshot;
   } | null;
   proforma: { number: string; createdAt: string } | null;
-  order: { number: string; buyerPo: string | null; version: number; currency: string; milestones: (Milestone & { amount: string })[] } | null;
+  order: {
+    number: string; buyerPo: string | null; version: number; currency: string; milestones: (Milestone & { amount: string })[];
+    terms: OrderTerms | null; printedTerms: TermsSnapshot | null;
+  } | null;
   shipment: {
     number: string; version: number; packing: PackingLine[] | null; reason: string | null;
     defaults: PackingLine[];
