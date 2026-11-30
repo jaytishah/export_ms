@@ -128,6 +128,9 @@ describe('Stage 2 sales to documents', () => {
     expect(sha256(originalPdf)).toBe(packingListV1.sha256);
     const invoice = issued.documents.find(({ kind }) => kind === 'commercial_invoice')!;
     expect(sha256(await download(owner, path, invoice.id))).toBe(invoice.sha256);
+    const combined = await fetchPdf(owner, `${path}/documents/${invoice.id}/combined.pdf`);
+    expect(sha256(combined)).not.toBe(invoice.sha256);
+    await owner.get(`${path}/documents/${packingListV1.id}/combined.pdf`).expect(404);
 
     const update = { expectedVersion: packed.version, lines: [{ ...packed.packing![0], grossKg: '14125' }] };
     await owner.patch(`${path}/packing`).send(update).expect(400);

@@ -10,7 +10,7 @@ import { fyOf, sha256, uuidv7 } from '../core/util';
 import { bank_account, documentRevision, gst_registration, jobRun, lut, quoteRevision, revisionPdf, shipment, signatory, tenant, tradeDocument } from '../db/schema';
 import { enqueue, type BackgroundJob } from '../jobs/queues';
 import { indiaDate, TradeService } from './trade';
-import { renderExportPdfs, renderOfferPdf } from './trade-pdf';
+import { renderCombinedPdf, renderExportPdfs, renderOfferPdf } from './trade-pdf';
 
 export const ISSUE_EXPORT_PDFS = 'documents.issue';
 const KINDS: ExportDocumentKind[] = ['commercial_invoice', 'packing_list'];
@@ -176,6 +176,23 @@ export class TradeDocumentsService {
     }, await issuerOf(quote.head.entity_id), await isSampleWorkspace(ctx().tenantId!));
     const suffix = kind === 'quotation' ? `-r${source!.revision}` : '';
     return { bytes: pdf, filename: `${number.replace(/[^a-z0-9_-]/gi, '-')}${suffix}.pdf` };
+  }
+
+  /** Invoice-cum-packing list for an issued commercial invoice revision, rendered from its frozen snapshot. */
+  async combinedPdf(enquiryId: string, revisionId: string) {
+    await this.sales.enquiry(enquiryId);
+    const quote = await this.sales.currentQuote(enquiryId);
+    const shipping = quote ? (await this.sales.fulfilment(quote.head.id))?.shipment : undefined;
+    if (!shipping) throw notFound('PDF');
+    const [row] = await db().select({
+      snapshot: documentRevision.snapshot, number: tradeDocument.number, revision: documentRevision.revision, issuedAt: documentRevision.created_at,
+    }).from(documentRevision).innerJoin(tradeDocument, eq(tradeDocument.id, documentRevision.document_id))
+      .where(and(eq(documentRevision.id, revisionId), eq(tradeDocument.shipment_id, shipping.id), eq(tradeDocument.kind, 'commercial_invoice')));
+    if (!row) throw notFound('PDF');
+    const issuedOn = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }).format(row.issuedAt);
+    const bytes = await renderCombinedPdf(ExportDocumentSnapshotSchema.parse(row.snapshot), { kind: 'commercial_invoice', number: row.number, revision: row.revision },
+      issuedOn, await isSampleWorkspace(ctx().tenantId!));
+    return { bytes, filename: `${row.number.replace(/[^a-z0-9_-]/gi, '-')}-r${row.revision}-invoice-cum-packing-list.pdf` };
   }
 
   async pdf(enquiryId: string, revisionId: string) {

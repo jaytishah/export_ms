@@ -182,7 +182,7 @@ Source of truth: `tmp/export-feature-map/feature_map.json` (9 domains, 36 cards,
 
 | ID | Feature | Stage | Delivered as | Status | Notes |
 |---|---|---|---|---|---|
-| 4.2.1 | Quotation, contract, PI, commercial or customs invoice and invoice-cum-packing list | 2 | S·A | Partial | Quotation (every revision), pro forma invoice and commercial invoice download as PDF from the same template (`trade.spec.ts`, `e2e/stage-2`). Contract and invoice-cum-packing list are planned. |
+| 4.2.1 | Quotation, contract, PI, commercial or customs invoice and invoice-cum-packing list | 2 | S·A | Partial | Quotation (every revision), pro forma invoice, commercial invoice and an invoice-cum-packing list layout of each issued invoice revision download as PDF from one template (`trade.spec.ts`, `e2e/stage-2`). Contract and customs invoice are planned. |
 | 4.2.2 | Packing or weight lists, label artwork, PO, delivery challan and Annexures A/C1 | 2→4 | S·A | Planned | St2: packing/weight list. St3: PO, delivery challan, labels. St4: Annexure A, C1 |
 | 4.2.3 | Booking request, shipping instructions, B/L draft, B/L or AWB, VGM and shipment advice | 4 | S·A | Planned |  |
 | 4.2.4 | Shipping bill data sheet, exporter, drawback, value, SCOMET and non-DG declarations | 4 | S·A | Planned |  |

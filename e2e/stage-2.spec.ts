@@ -103,6 +103,7 @@ test('Stage 2 gate: priced Dubai enquiry to issued export documents with a packi
     await page.getByRole('button', { name: 'Save packing' }).click();
     await page.getByRole('button', { name: 'Issue documents' }).click();
     await pdf(page, 'Download commercial invoice revision 1', testInfo.outputPath('commercial-invoice-revision-1.pdf'));
+    await pdf(page, 'Download invoice-cum-packing list revision 1', testInfo.outputPath('invoice-cum-packing-list-revision-1.pdf'));
     const original = await pdf(page, 'Download packing list revision 1', testInfo.outputPath('packing-list-revision-1.pdf'));
 
     await page.getByRole('button', { name: 'Edit packing' }).click();

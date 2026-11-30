@@ -63,6 +63,11 @@ export class TradeController {
     return send(res, await this.documents.pdf(id, revisionId));
   }
 
+  @Get('documents/:revisionId/combined.pdf')
+  async combined(@Param('id') id: string, @Param('revisionId') revisionId: string, @Res({ passthrough: true }) res: Response) {
+    return send(res, await this.documents.combinedPdf(id, revisionId));
+  }
+
   @Get('quote/:revision/pdf')
   async quotePdf(@Param('id') id: string, @Param('revision', ParseIntPipe) revision: number, @Res({ passthrough: true }) res: Response) {
     return send(res, await this.documents.offerPdf(id, 'quotation', revision));

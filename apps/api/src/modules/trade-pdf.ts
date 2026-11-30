@@ -42,6 +42,7 @@ const styles = `
   .invoice-total { border-bottom: 1.4pt solid #195455; margin: 0 0 15pt auto; min-width: 44%; max-width: 65%; padding: 5pt 0 7pt; text-align: right; break-inside: avoid; }
   .invoice-total strong { display: block; font-size: 16pt; }
   .declaration { border-left: 2pt solid #195455; padding: 4pt 8pt; margin: 0 0 12pt; font-size: 9pt; break-inside: avoid; }
+  caption { caption-side: top; text-align: left; font-size: 11pt; font-weight: bold; padding-bottom: 7pt; break-after: avoid; }
   .closing-block { margin-top: 15pt; align-items: flex-end; }
   .signature { width: 50%; margin-left: auto; text-align: right; }
   .sign-space { height: 34pt; }
@@ -114,25 +115,29 @@ function declaration(tax: ExportDocumentSnapshot['tax']) {
     : `<p class="declaration">Supply meant for export on payment of IGST. Taxable value ${inr(tax.taxableInr)} at ${escapeHtml(tax.fxRate)} INR per unit; IGST ${escapeHtml(tax.ratePct)}% ${inr(tax.igstInr)}.</p>`;
 }
 
-function documentHtml(snapshot: ExportDocumentSnapshot, document: DocumentLabel, issuedOn: string, isSample: boolean) {
+function documentHtml(snapshot: ExportDocumentSnapshot, document: DocumentLabel, issuedOn: string, isSample: boolean, combined = false) {
   const { commercial, order, shipment, packing, tax } = snapshot;
   const invoice = document.kind === 'commercial_invoice';
-  const title = EXPORT_DOCUMENT_LABELS[document.kind];
+  const title = combined ? 'Invoice-cum-packing list' : EXPORT_DOCUMENT_LABELS[document.kind];
   const currency = escapeHtml(commercial.currency.code);
   const packedLines = new Map(packing.map((line) => [line.lineId, line]));
   const ranges = new Map(packageRanges(packing).map((range) => [range.lineId, range]));
-  const rows = commercial.lines.map((line) => {
+  const rowsFor = (asInvoice: boolean) => commercial.lines.map((line) => {
     const packed = packedLines.get(line.lineId);
     if (!packed) throw new Error('Every export document line must have packing data');
     const description = `${escapeHtml(line.description)}<span class="sub">${escapeHtml(line.sku)}</span>`;
     const quantity = `${decimal(line.quantity, 6, true)}<span class="sub">${escapeHtml(line.unit)}</span>`;
-    return invoice ? `<tr><td>${description}</td><td>${escapeHtml(line.hsCode)}</td><td class="num">${quantity}</td>
+    return asInvoice ? `<tr><td>${description}</td><td>${escapeHtml(line.hsCode)}</td><td class="num">${quantity}</td>
       <td class="num">${decimal(line.unitPrice, 4, true)}</td><td class="num">${decimal(line.amount, commercial.currency.decimals)}</td></tr>`
       : `<tr><td>${description}</td><td class="num">${quantity}</td>
       <td class="num">${decimal(String(packed.packages), 0)}<span class="sub">${escapeHtml(packed.packageType)} ${ranges.get(line.lineId)!.from}–${ranges.get(line.lineId)!.to}</span></td>
       <td class="num">${decimal(packed.netKg, 6, true)}</td><td class="num">${decimal(packed.grossKg, 6, true)}</td>
       <td class="num">${decimal(packed.cbm, 6, true)}</td></tr>`;
   });
+  const rows = rowsFor(invoice);
+  const packingTable = combined ? `<div style="break-inside:avoid;margin-top:14pt"><table><caption>Packing details</caption><colgroup><col style="width:29%"><col style="width:12%"><col style="width:14%"><col style="width:15%"><col style="width:16%"><col style="width:14%"></colgroup>
+      <thead><tr><th>Product description</th><th class="num">Quantity</th><th class="num">Packages</th><th class="num">Net<br>(kg)</th><th class="num">Gross<br>(kg)</th><th class="num">Volume<br>(m³)</th></tr></thead>
+      <tbody>${rowsFor(false).join('')}</tbody></table></div>` : '';
 
   const summary = [
     ['Packages', decimal(Dec.sum(...packing.map((line) => line.packages)).toFixed(0), 0)],
@@ -175,6 +180,7 @@ function documentHtml(snapshot: ExportDocumentSnapshot, document: DocumentLabel,
           ${summary.map(([label, value]) => `<div><span class="label">${label}</span><p>${value}</p></div>`).join('')}
         </div></section></td></tr></tbody>
     </table>
+    ${packingTable}
     ${closing(commercial.exporter.name, snapshot.issuer, invoice)}`);
 }
 
@@ -206,6 +212,12 @@ export function renderExportPdfs(snapshot: ExportDocumentSnapshot, documents: Do
   return renderPdfs(documents.map((document) => ({
     html: documentHtml(snapshot, document, issuedOn, isSample), footer: `${document.number} · Revision ${document.revision}`,
   })));
+}
+
+/** Invoice-cum-packing list: the issued commercial invoice revision re-laid out with packing details (same number and data). */
+export async function renderCombinedPdf(snapshot: ExportDocumentSnapshot, document: DocumentLabel, issuedOn: string, isSample = false) {
+  const [pdf] = await renderPdfs([{ html: documentHtml(snapshot, document, issuedOn, isSample, true), footer: `${document.number} · Revision ${document.revision}` }]);
+  return pdf!;
 }
 
 export async function renderOfferPdf(commercial: CommercialSnapshot, offer: OfferLabel, issuer: Issuer, isSample = false) {
