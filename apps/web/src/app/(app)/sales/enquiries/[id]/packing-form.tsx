@@ -4,7 +4,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
 import type { z } from 'zod';
 import { SavePackingSchema, type TradeWorkspace } from '@jahaaz/shared';
-import { Button, Field, Input } from '@/components/ui';
+import { Button, Field, Input, Textarea } from '@/components/ui';
 
 export type PackingDraft = z.infer<typeof SavePackingSchema>;
 
@@ -29,6 +29,7 @@ export function PackingForm({ lines, shipment, busy, onSave, onCancel }: {
     defaultValues: {
       expectedVersion: shipment.version,
       reason: '',
+      marks: shipment.marks ?? '',
       lines: lines.map(({ lineId }) => available.find((item) => item.lineId === lineId)
         ?? { lineId, packageType: '', netKg: '', grossKg: '', cbm: '' }),
     },
@@ -55,6 +56,10 @@ export function PackingForm({ lines, shipment, busy, onSave, onCancel }: {
           </fieldset>
         ))}
       </div>
+      <Field label="Shipping marks" htmlFor="packing-marks" error={errors.marks?.message}
+        help="Printed under Marks & Nos. with the package number series, e.g. buyer name, destination, MADE IN INDIA.">
+        <Textarea id="packing-marks" rows={3} maxLength={400} aria-invalid={!!errors.marks} aria-describedby={errors.marks ? 'packing-marks-err' : undefined} {...register('marks')} />
+      </Field>
       <Field label="Change reason" htmlFor="packing-reason" error={errors.reason?.message}
         help="Required when measurements differ from the suggested or saved values.">
         <Input id="packing-reason" maxLength={240} aria-invalid={!!errors.reason} aria-describedby={errors.reason ? 'packing-reason-err' : undefined} {...register('reason')} />

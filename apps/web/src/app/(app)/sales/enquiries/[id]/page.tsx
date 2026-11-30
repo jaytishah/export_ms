@@ -222,6 +222,10 @@ function Workflow({ id, tenantId, permissions }: { id: string; tenantId: string;
                   onCancel={shipment.packing ? () => { mutation.reset(); setEditingPacking(false); } : undefined} />
               ) : shipment.packing ? (
                 <>
+                  {shipment.marks && (
+                    <p className="text-[13px]"><span className="text-muted">Marks &amp; Nos. </span>
+                      <span className="whitespace-pre-line">{shipment.marks}</span></p>
+                  )}
                   <div className="overflow-x-auto rounded-md border border-line">
                     <table className="w-full whitespace-nowrap text-left text-[13px]">
                       <thead className="bg-paper text-xs text-muted">

@@ -89,8 +89,20 @@ export const PackingLineSchema = z.object({
 export const SavePackingSchema = z.object({
   expectedVersion: z.number().int().positive(),
   reason: z.string().trim().max(240).optional(),
+  /** Shipping marks painted on each package, printed under "Marks & Nos." */
+  marks: z.string().trim().max(400).optional(),
   lines: z.array(PackingLineSchema).min(1).max(20),
 });
+
+/** Package number series: lines are numbered consecutively in order (1–1000, 1001–1200, …). */
+export function packageRanges(packing: Pick<PackingLine, 'lineId' | 'packages'>[]) {
+  let next = 1;
+  return packing.map(({ lineId, packages }) => {
+    const range = { lineId, from: next, to: next + packages - 1 };
+    next += packages;
+    return range;
+  });
+}
 export type PackingLine = z.infer<typeof PackingLineSchema>;
 
 const Party = z.object({ id: z.uuid(), name: z.string(), address: z.string() });
@@ -132,7 +144,7 @@ export type Issuer = z.infer<typeof IssuerSchema>;
 export const ExportDocumentSnapshotSchema = z.object({
   commercial: CommercialSnapshotSchema,
   order: z.object({ id: z.uuid(), number: z.string(), buyerPo: z.string().nullable(), terms: TermsSnapshotSchema }),
-  shipment: z.object({ id: z.uuid(), number: z.string(), version: z.number().int(), reason: z.string().nullable() }),
+  shipment: z.object({ id: z.uuid(), number: z.string(), version: z.number().int(), reason: z.string().nullable(), marks: z.string().nullable() }),
   quoteRevisionId: z.uuid(), packing: z.array(PackingLineSchema),
   tax: TaxSnapshotSchema,
   issuer: IssuerSchema,
@@ -215,7 +227,7 @@ export interface TradeWorkspace {
     terms: OrderTerms | null; printedTerms: TermsSnapshot | null;
   } | null;
   shipment: {
-    number: string; version: number; packing: PackingLine[] | null; reason: string | null;
+    number: string; version: number; packing: PackingLine[] | null; reason: string | null; marks: string | null;
     defaults: PackingLine[];
     issueJob: { status: string; error: string | null } | null;
   } | null;

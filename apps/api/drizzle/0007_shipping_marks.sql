@@ -1,0 +1,1 @@
+ALTER TABLE "lgx"."shipment" ADD COLUMN "marks" text;

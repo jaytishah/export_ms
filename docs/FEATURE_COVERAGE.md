@@ -157,7 +157,7 @@ Source of truth: `tmp/export-feature-map/feature_map.json` (9 domains, 36 cards,
 
 | ID | Feature | Stage | Delivered as | Status | Notes |
 |---|---|---|---|---|---|
-| 3.4.1 | Auto-cartonisation and palletisation, mixed-SKU cartons and carton series | 2→3 | S·A | Planned | St2: carton series, single-SKU cartons. St3: auto-cartonisation, mixed SKU, pallets |
+| 3.4.1 | Auto-cartonisation and palletisation, mixed-SKU cartons and carton series | 2→3 | S·A | Partial | St2 built: single-SKU package series numbered consecutively across lines, and shipping marks printed under Marks & Nos. on the invoice and packing list (`trade.test.ts`, `trade.spec.ts`, `e2e/stage-2`). St3: auto-cartonisation, mixed SKU, pallets. |
 | 3.4.2 | Pack count, tare, net and gross weights, actual weighbridge entry and CBM | 2→3 | S·A | Partial | Packing defaults from the product master configuration. Changes require an audited reason (`trade.spec.ts`). |
 | 3.4.3 | Buyer marks, GS1/SSCC labels, barcode scans and pick-to-pack validation | 3 | S·A | Planned | GS1/SSCC label generation (check digit unit-tested) |
 | 3.4.4 | Detailed or summary packing lists, load plans and container payload checks | 2→3 | S·A | Planned | St2: detailed + summary packing list. St3: load plan + payload checks |

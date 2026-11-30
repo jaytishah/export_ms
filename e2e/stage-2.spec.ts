@@ -108,6 +108,7 @@ test('Stage 2 gate: priced Dubai enquiry to issued export documents with a packi
     await page.getByRole('button', { name: 'Edit packing' }).click();
     await page.getByLabel('Gross weight (kg)').fill('14125');
     await page.getByLabel('Change reason').fill('Warehouse reweigh');
+    await page.getByLabel('Shipping marks').fill('GULF DEMO / JEBEL ALI / MADE IN INDIA');
     await page.getByRole('button', { name: 'Save packing' }).click();
     await expect(page.getByText('Out of sync', { exact: true }).first()).toBeVisible();
     await expect(page.getByRole('listitem').filter({ hasText: /Gross weight \(kg\):\s*14,000\s*→\s*14,125/ })).toBeVisible();

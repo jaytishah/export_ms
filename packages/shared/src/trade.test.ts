@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { checkExportDocuments, milestoneAmounts, SaveMilestonesSchema, defaultPacking, igstAmounts, priceQuote, type ExportDocumentSnapshot } from './trade';
+import { checkExportDocuments, packageRanges, milestoneAmounts, SaveMilestonesSchema, defaultPacking, igstAmounts, priceQuote, type ExportDocumentSnapshot } from './trade';
 
 describe('Stage 2 calculations', () => {
   it('allocates charges by goods value and rounds each selling amount before summing', () => {
@@ -61,5 +61,11 @@ describe('Stage 2 calculations', () => {
     expect(plan(['30', '70'])).toBe(true);
     expect(plan(['30', '60'])).toBe(false);
     expect(plan(['100.01'])).toBe(false);
+  });
+
+  it('numbers packages consecutively across lines', () => {
+    expect(packageRanges([{ lineId: 'a', packages: 1000 }, { lineId: 'b', packages: 200 }, { lineId: 'c', packages: 1 }])).toEqual([
+      { lineId: 'a', from: 1, to: 1000 }, { lineId: 'b', from: 1001, to: 1200 }, { lineId: 'c', from: 1201, to: 1201 },
+    ]);
   });
 });

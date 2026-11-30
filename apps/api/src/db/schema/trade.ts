@@ -45,6 +45,7 @@ export const shipment = lgx.table('shipment', {
   number: text('number').notNull(),
   packing: jsonb('packing').$type<PackingLine[]>(),
   packing_reason: text('packing_reason'),
+  marks: text('marks'),
   issue_job_id: uuid('issue_job_id').references(() => jobRun.id),
   ...auditCols(),
 }, (t) => [unique('shipment_number_uq').on(t.tenant_id, t.entity_id, t.fy, t.number)]);

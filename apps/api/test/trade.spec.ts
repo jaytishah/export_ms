@@ -293,13 +293,18 @@ describe('Stage 2 sales to documents', () => {
       latestShipment: null, partialShipment: false, transhipment: true, tolerancePct: '5', inspection: null,
     });
     expect(withTerms.shipment!.version).toBe(packed.shipment!.version + 1);
+    const marks = ['GULF DEMO', 'JEBEL ALI', 'MADE IN INDIA'].join('\n');
+    await owner.patch(`${path}/packing`).send({ expectedVersion: withTerms.shipment!.version, lines: withTerms.shipment!.packing, marks }).expect(200);
+    const marked = await read();
+    expect(marked.shipment).toMatchObject({ marks, version: withTerms.shipment!.version + 1 });
 
     const handler = (await getApp()).get(TradeDocumentsService);
-    await owner.post(`${path}/documents`).send({ expectedVersion: withTerms.shipment!.version }).expect(201);
+    await owner.post(`${path}/documents`).send({ expectedVersion: marked.shipment!.version }).expect(201);
     expect(await processNextJob('jobs', (job) => handler.process(job))).toBe(true);
     const invoice = (await read()).documents.find(({ kind }) => kind === 'commercial_invoice')!;
     const [stored] = await sysDb().select().from(documentRevision).where(eq(documentRevision.id, invoice.id));
     expect(stored?.snapshot.order.terms).toMatchObject({ loadingPort: 'Mundra (INMUN1)', countryOfOrigin: 'India' });
+    expect(stored?.snapshot.shipment.marks).toBe(marks);
 
     await owner.patch(`${path}/order/terms`).send({ ...terms, expectedVersion: withTerms.order!.version, inspection: 'SGS pre-shipment' }).expect(200);
     const changed = await read();

@@ -1,5 +1,5 @@
 import { chromium } from 'playwright';
-import { Dec, EXPORT_DOCUMENT_LABELS, formatAmount, type CommercialSnapshot, type ExportDocumentKind, type Issuer, type ExportDocumentSnapshot } from '@jahaaz/shared';
+import { Dec, EXPORT_DOCUMENT_LABELS, formatAmount, packageRanges, type CommercialSnapshot, type ExportDocumentKind, type Issuer, type ExportDocumentSnapshot } from '@jahaaz/shared';
 
 type DocumentLabel = { kind: ExportDocumentKind; number: string; revision: number };
 
@@ -43,7 +43,7 @@ const styles = `
   .invoice-total strong { display: block; font-size: 16pt; }
   .declaration { border-left: 2pt solid #195455; padding: 4pt 8pt; margin: 0 0 12pt; font-size: 9pt; break-inside: avoid; }
   .closing-block { margin-top: 15pt; align-items: flex-end; }
-  .signature { width: 50%; text-align: right; }
+  .signature { width: 50%; margin-left: auto; text-align: right; }
   .sign-space { height: 34pt; }
   .packing { background: #f4f8f8; border: 0.6pt solid #d4dedf; padding: 10pt; break-inside: avoid; }
   .totals { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 7pt; }
@@ -120,6 +120,7 @@ function documentHtml(snapshot: ExportDocumentSnapshot, document: DocumentLabel,
   const title = EXPORT_DOCUMENT_LABELS[document.kind];
   const currency = escapeHtml(commercial.currency.code);
   const packedLines = new Map(packing.map((line) => [line.lineId, line]));
+  const ranges = new Map(packageRanges(packing).map((range) => [range.lineId, range]));
   const rows = commercial.lines.map((line) => {
     const packed = packedLines.get(line.lineId);
     if (!packed) throw new Error('Every export document line must have packing data');
@@ -128,7 +129,7 @@ function documentHtml(snapshot: ExportDocumentSnapshot, document: DocumentLabel,
     return invoice ? `<tr><td>${description}</td><td>${escapeHtml(line.hsCode)}</td><td class="num">${quantity}</td>
       <td class="num">${decimal(line.unitPrice, 4, true)}</td><td class="num">${decimal(line.amount, commercial.currency.decimals)}</td></tr>`
       : `<tr><td>${description}</td><td class="num">${quantity}</td>
-      <td class="num">${decimal(String(packed.packages), 0)}<span class="sub">${escapeHtml(packed.packageType)}</span></td>
+      <td class="num">${decimal(String(packed.packages), 0)}<span class="sub">${escapeHtml(packed.packageType)} ${ranges.get(line.lineId)!.from}–${ranges.get(line.lineId)!.to}</span></td>
       <td class="num">${decimal(packed.netKg, 6, true)}</td><td class="num">${decimal(packed.grossKg, 6, true)}</td>
       <td class="num">${decimal(packed.cbm, 6, true)}</td></tr>`;
   });
@@ -160,6 +161,7 @@ function documentHtml(snapshot: ExportDocumentSnapshot, document: DocumentLabel,
     </section>
     <section class="terms">
       <p><span class="label">Incoterm</span> ${escapeHtml(commercial.incoterm.code)} ${escapeHtml(commercial.namedPlace)}</p>
+      ${shipment.marks ? `<p><span class="label">Marks &amp; Nos.</span> <span class="address">${escapeHtml(shipment.marks)}</span> · Nos. 1–${packageRanges(packing).at(-1)!.to}</p>` : ''}
       ${invoice ? `<p><span class="label">Payment terms</span> ${escapeHtml(commercial.paymentTerms)}</p>
       <p><span class="label">Shipment</span> Partial shipment ${order.terms.partialShipment ? 'allowed' : 'not allowed'} · Transhipment ${order.terms.transhipment ? 'allowed' : 'not allowed'} · Quantity tolerance ±${escapeHtml(order.terms.tolerancePct)}%${order.terms.latestShipment ? ` · Latest shipment ${escapeHtml(longDate(order.terms.latestShipment))}` : ''}</p>
       ${order.terms.inspection ? `<p><span class="label">Inspection</span> ${escapeHtml(order.terms.inspection)}</p>` : ''}` : ''}

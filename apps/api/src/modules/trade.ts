@@ -105,7 +105,7 @@ export class TradeService {
       proforma: fulfilment ? { number: fulfilment.proforma.number, createdAt: fulfilment.proforma.created_at.toISOString() } : null,
       order: fulfilment?.order ? await this.orderView(fulfilment.order, fulfilment.proforma.quote_revision_id) : null,
       shipment: shipping ? {
-        number: shipping.number, version: shipping.version, packing: shipping.packing, reason: shipping.packing_reason,
+        number: shipping.number, version: shipping.version, packing: shipping.packing, reason: shipping.packing_reason, marks: shipping.marks,
         defaults: shipping.packing ?? await this.packingDefaults(quote!.current.snapshot),
         issueJob: issueJob ? { status: issueJob.status, error: issueJob.error ? 'PDF generation failed. Try issuing the documents again.' : null } : null,
       } : null,
@@ -313,13 +313,15 @@ export class TradeService {
       ...line, netKg: new Dec(line.netKg).toFixed(6), grossKg: new Dec(line.grossKg).toFixed(6), cbm: new Dec(line.cbm).toFixed(6),
     }));
     if (lines.some((line) => new Dec(line.grossKg).lt(line.netKg))) throw badRequest('Gross weight must be at least the net weight');
-    if (shipping.packing && !packingChanges(shipping.packing, lines).length) return { version: shipping.version };
+    const marks = packed.marks || null;
+    if (shipping.packing && !packingChanges(shipping.packing, lines).length && marks === shipping.marks) return { version: shipping.version };
     const defaults = shipping.packing ?? await this.packingDefaults(quote.current.snapshot);
-    if ((!defaults.length || defaults.length !== lines.length || packingChanges(defaults, lines).length) && !packed.reason) {
+    const measured = !shipping.packing || packingChanges(shipping.packing, lines).length > 0;
+    if (measured && (!defaults.length || defaults.length !== lines.length || packingChanges(defaults, lines).length) && !packed.reason) {
       throw badRequest('Enter a reason for packing measurements that differ from the defaults or previous version');
     }
     const next = modified(shipping.version);
-    await db().update(shipment).set({ packing: lines, packing_reason: packed.reason || null, issue_job_id: null, ...next }).where(eq(shipment.id, shipping.id));
+    await db().update(shipment).set({ packing: lines, marks, packing_reason: packed.reason || (measured ? null : 'Shipping marks changed'), issue_job_id: null, ...next }).where(eq(shipment.id, shipping.id));
     await emit({ type: 'lgx.shipment.packing_updated', aggregateType: 'lgx.shipment', aggregateId: shipping.id, payload: { version: next.version } });
     return { version: next.version };
   }

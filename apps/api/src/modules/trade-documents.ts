@@ -14,7 +14,7 @@ import { renderExportPdfs, renderOfferPdf } from './trade-pdf';
 
 export const ISSUE_EXPORT_PDFS = 'documents.issue';
 const KINDS: ExportDocumentKind[] = ['commercial_invoice', 'packing_list'];
-const TEMPLATE_VERSION = 4; // 4: signatory and bank details.
+const TEMPLATE_VERSION = 5; // 4: signatory and bank details. 5: shipping marks and package numbers.
  // 2: GSTIN and LUT/IGST declaration. 3: ports, destination, origin and shipment terms
 const Issue = z.object({ expectedVersion: z.number().int().positive() });
 const Payload = Issue.extend({ enquiryId: z.uuid(), runId: z.uuid(), userId: z.uuid() });
@@ -126,7 +126,7 @@ export class TradeDocumentsService {
     const snapshot = ExportDocumentSnapshotSchema.parse({
       commercial: quote.current.snapshot, quoteRevisionId: quote.current.id, packing: shipping.packing,
       order: { id: chain.order.id, number: chain.order.number, buyerPo: chain.order.buyer_po, terms: await this.sales.printedTerms(chain.order.terms) },
-      shipment: { id: shipping.id, number: shipping.number, version: shipping.version, reason: shipping.packing_reason },
+      shipment: { id: shipping.id, number: shipping.number, version: shipping.version, reason: shipping.packing_reason, marks: shipping.marks },
       tax: await this.tax(shipping.entity_id, quote.current.pricing, quote.current.snapshot.total, issuedOn),
       issuer: await issuerOf(shipping.entity_id),
     });
