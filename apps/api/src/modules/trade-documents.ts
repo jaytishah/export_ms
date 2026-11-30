@@ -10,7 +10,7 @@ import { fyOf, sha256, uuidv7 } from '../core/util';
 import { bank_account, documentRevision, gst_registration, jobRun, lut, quoteRevision, revisionPdf, shipment, signatory, tenant, tradeDocument } from '../db/schema';
 import { enqueue, type BackgroundJob } from '../jobs/queues';
 import { indiaDate, TradeService } from './trade';
-import { renderCombinedPdf, renderExportPdfs, renderOfferPdf } from './trade-pdf';
+import { renderCombinedPdf, renderContractPdf, renderExportPdfs, renderOfferPdf } from './trade-pdf';
 
 export const ISSUE_EXPORT_PDFS = 'documents.issue';
 const KINDS: ExportDocumentKind[] = ['commercial_invoice', 'packing_list'];
@@ -176,6 +176,13 @@ export class TradeDocumentsService {
     }, await issuerOf(quote.head.entity_id), await isSampleWorkspace(ctx().tenantId!));
     const suffix = kind === 'quotation' ? `-r${source!.revision}` : '';
     return { bytes: pdf, filename: `${number.replace(/[^a-z0-9_-]/gi, '-')}${suffix}.pdf` };
+  }
+
+  /** Sales contract for the order, rendered on demand from the order and the quotation revision it follows. */
+  async contractPdf(enquiryId: string) {
+    const { entityId, ...data } = await this.sales.contract(enquiryId);
+    const bytes = await renderContractPdf(data, await issuerOf(entityId), indiaDate(), await isSampleWorkspace(ctx().tenantId!));
+    return { bytes, filename: `${data.number.replace(/[^a-z0-9_-]/gi, '-')}-sales-contract.pdf` };
   }
 
   /** Invoice-cum-packing list for an issued commercial invoice revision, rendered from its frozen snapshot. */

@@ -70,6 +70,8 @@ export const OrderTermsSchema = z.object({
   transhipment: z.boolean(),
   tolerancePct: z.string().trim().regex(/^\d{1,2}(\.\d{1,2})?$/, 'Enter a tolerance below 100%'),
   inspection: z.string().trim().max(160).optional(),
+  /** Clause library entries (terms of kind `clause`) printed on the sales contract, in this order. */
+  clauseIds: z.array(z.uuid()).max(20),
 });
 export type OrderTermsInput = z.infer<typeof OrderTermsSchema>;
 export type OrderTerms = Omit<OrderTermsInput, 'expectedVersion' | 'latestShipment' | 'inspection'> & { latestShipment: string | null; inspection: string | null };

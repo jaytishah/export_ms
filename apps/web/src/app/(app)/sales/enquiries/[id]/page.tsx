@@ -192,6 +192,9 @@ function Workflow({ id, tenantId, permissions }: { id: string; tenantId: string;
                   <DocField label="Order number" value={order.number} />
                   <DocField label="Buyer PO reference" value={order.buyerPo} />
                 </div>
+                {order.terms && (
+                  <a className="text-[13px] font-medium text-teal-700 hover:underline" href={`/api${endpoint}/order/contract.pdf`}>Download sales contract</a>
+                )}
                 <ErrorNote error={errorAt('order/terms')} />
                 <OrderTerms key={`terms-${order.version}`} order={order} canWrite={canWrite} defaultDestination={quote ? `${quote.snapshot.namedPlace}, ${quote.snapshot.buyer.country}` : ''}
                   onSave={(terms) => command({ path: 'order/terms', method: 'PATCH', body: terms })} />

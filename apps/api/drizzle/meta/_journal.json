@@ -78,6 +78,13 @@
       "when": 1796025464418,
       "tag": "0010_tasks",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1796026733586,
+      "tag": "0011_contract_clauses",
+      "breakpoints": true
     }
   ]
 }

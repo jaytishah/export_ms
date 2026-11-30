@@ -56,7 +56,7 @@ async function fetchPdf(agent: Agent, url: string): Promise<Buffer> {
 
 async function orderTerms(agent: Agent, version: number) {
   const [loadingPortId, dischargePortId] = await Promise.all([masterId(agent, 'port', 'Mundra'), masterId(agent, 'port', 'Jebel Ali')]);
-  return { expectedVersion: version, loadingPortId, dischargePortId, finalDestination: 'Dubai, UAE', partialShipment: false, transhipment: true, tolerancePct: '5' };
+  return { expectedVersion: version, loadingPortId, dischargePortId, finalDestination: 'Dubai, UAE', partialShipment: false, transhipment: true, tolerancePct: '5', clauseIds: [] as string[] };
 }
 
 async function setTerms(agent: Agent, path: string, read: () => Promise<TradeWorkspace>) {
@@ -286,7 +286,12 @@ describe('Stage 2 sales to documents', () => {
     const refused = await owner.post(`${path}/documents`).send({ expectedVersion: packed.shipment!.version }).expect(409);
     expect(refused.body.message).toMatch(/order terms/);
 
+    await owner.get(`${path}/order/contract.pdf`).expect(409);
     const terms = await orderTerms(owner, packed.order!.version);
+    const clauses = (await owner.get('/v1/masters/term').query({ 'f.kind': 'clause' }).expect(200)).body.rows as { id: string; code: string }[];
+    expect(clauses.map((c) => c.code)).toEqual(expect.arrayContaining(['LAW-ARB-IN', 'FORCE-MAJ', 'QUALITY-CLAIM']));
+    await owner.patch(`${path}/order/terms`).send({ ...terms, clauseIds: [terms.loadingPortId] }).expect(400);
+    terms.clauseIds = clauses.slice(0, 3).map((c) => c.id);
     await owner.patch(`${path}/order/terms`).send({ ...terms, loadingPortId: terms.dischargePortId }).expect(400);
     await owner.patch(`${path}/order/terms`).send({ ...terms, latestShipment: '2020-01-01' }).expect(400);
     await owner.patch(`${path}/order/terms`).send(terms).expect(200);
@@ -308,6 +313,9 @@ describe('Stage 2 sales to documents', () => {
     const [stored] = await sysDb().select().from(documentRevision).where(eq(documentRevision.id, invoice.id));
     expect(stored?.snapshot.order.terms).toMatchObject({ loadingPort: 'Mundra (INMUN1)', countryOfOrigin: 'India' });
     expect(stored?.snapshot.shipment.marks).toBe(marks);
+    const contract = await fetchPdf(owner, `${path}/order/contract.pdf`);
+    expect(contract.length).toBeGreaterThan(10_000);
+    for (const other of [await login(A_SALES), await login(B_OWNER)]) await other.get(`${path}/order/contract.pdf`).expect(404);
 
     await owner.patch(`${path}/order/terms`).send({ ...terms, expectedVersion: withTerms.order!.version, inspection: 'SGS pre-shipment' }).expect(200);
     const changed = await read();

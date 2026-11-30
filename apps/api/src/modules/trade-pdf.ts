@@ -1,5 +1,5 @@
 import { chromium } from 'playwright';
-import { Dec, EXPORT_DOCUMENT_LABELS, formatAmount, packageRanges, type CommercialSnapshot, type ExportDocumentKind, type Issuer, type ExportDocumentSnapshot } from '@jahaaz/shared';
+import { Dec, EXPORT_DOCUMENT_LABELS, formatAmount, packageRanges, type CommercialSnapshot, type ExportDocumentKind, type Issuer, type Milestone, type TermsSnapshot, MILESTONE_KINDS, MILESTONE_TRIGGERS, type ExportDocumentSnapshot } from '@jahaaz/shared';
 
 type DocumentLabel = { kind: ExportDocumentKind; number: string; revision: number };
 
@@ -43,6 +43,8 @@ const styles = `
   .invoice-total strong { display: block; font-size: 16pt; }
   .declaration { border-left: 2pt solid #195455; padding: 4pt 8pt; margin: 0 0 12pt; font-size: 9pt; break-inside: avoid; }
   caption { caption-side: top; text-align: left; font-size: 11pt; font-weight: bold; padding-bottom: 7pt; break-after: avoid; }
+  .clauses { margin: 0; padding-left: 16pt; font-size: 9pt; }
+  .clauses li { margin-bottom: 5pt; break-inside: avoid; }
   .closing-block { margin-top: 15pt; align-items: flex-end; }
   .signature { width: 50%; margin-left: auto; text-align: right; }
   .sign-space { height: 34pt; }
@@ -217,6 +219,58 @@ export function renderExportPdfs(snapshot: ExportDocumentSnapshot, documents: Do
 /** Invoice-cum-packing list: the issued commercial invoice revision re-laid out with packing details (same number and data). */
 export async function renderCombinedPdf(snapshot: ExportDocumentSnapshot, document: DocumentLabel, issuedOn: string, isSample = false) {
   const [pdf] = await renderPdfs([{ html: documentHtml(snapshot, document, issuedOn, isSample, true), footer: `${document.number} · Revision ${document.revision}` }]);
+  return pdf!;
+}
+
+export interface ContractData {
+  number: string; buyerPo: string | null; quoteNumber: string; revision: number; commercial: CommercialSnapshot; terms: TermsSnapshot;
+  milestones: (Milestone & { amount: string })[]; clauses: { name: string; text: string }[];
+}
+
+/** Sales contract: order, payment schedule, shipment terms and selected clauses, signed by both parties. */
+function contractHtml(c: ContractData, issuer: Issuer, date: string, isSample: boolean) {
+  const { commercial, terms } = c;
+  const currency = escapeHtml(commercial.currency.code);
+  const lines = commercial.lines.map((line) => `<tr><td>${escapeHtml(line.description)}<span class="sub">${escapeHtml(line.sku)}</span></td>
+    <td>${escapeHtml(line.hsCode)}</td><td class="num">${decimal(line.quantity, 6, true)}<span class="sub">${escapeHtml(line.unit)}</span></td>
+    <td class="num">${decimal(line.unitPrice, 4, true)}</td><td class="num">${decimal(line.amount, commercial.currency.decimals)}</td></tr>`).join('');
+  const schedule = c.milestones.length ? `<table style="margin-top:12pt"><caption>Payment schedule</caption>
+    <thead><tr><th>Milestone</th><th>Due</th><th class="num">Share</th><th class="num">Amount (${currency})</th></tr></thead><tbody>
+    ${c.milestones.map((m) => `<tr><td>${escapeHtml(MILESTONE_KINDS[m.kind])}</td><td>${m.days ? `${m.days} days ` : 'On '}${escapeHtml(MILESTONE_TRIGGERS[m.trigger].replace('after ', m.days ? 'after ' : ''))}</td>
+      <td class="num">${escapeHtml(m.pct)}%</td><td class="num">${decimal(m.amount, commercial.currency.decimals)}</td></tr>`).join('')}</tbody></table>` : '';
+  const clauses = c.clauses.length ? `<section style="margin-top:14pt"><h2>Terms and conditions</h2><ol class="clauses">
+    ${c.clauses.map((clause) => `<li><strong>${escapeHtml(clause.name)}.</strong> ${escapeHtml(clause.text)}</li>`).join('')}</ol></section>` : '';
+  const person = issuer.signatory;
+  return page('Sales contract', `${c.number} · Quotation ${c.quoteNumber} revision ${c.revision} · ${longDate(date)}`, isSample, `
+    ${parties(commercial).replace('<span class="label">Exporter</span>', '<span class="label">Seller</span>')}
+    <section class="info">
+      ${c.buyerPo ? `<div><span class="label">Buyer PO</span><p>${escapeHtml(c.buyerPo)}</p></div>` : ''}
+      <div><span class="label">Port of loading</span><p>${escapeHtml(terms.loadingPort)}</p></div>
+      <div><span class="label">Port of discharge</span><p>${escapeHtml(terms.dischargePort)}</p></div>
+      <div><span class="label">Final destination</span><p>${escapeHtml(terms.finalDestination)}</p></div>
+      <div><span class="label">Country of origin</span><p>${escapeHtml(terms.countryOfOrigin)}</p></div>
+    </section>
+    <section class="terms">
+      <p><span class="label">Incoterm</span> ${escapeHtml(commercial.incoterm.code)} ${escapeHtml(commercial.namedPlace)} (Incoterms® 2020)</p>
+      <p><span class="label">Payment terms</span> ${escapeHtml(commercial.paymentTerms)}</p>
+      <p><span class="label">Shipment</span> Partial shipment ${terms.partialShipment ? 'allowed' : 'not allowed'} · Transhipment ${terms.transhipment ? 'allowed' : 'not allowed'} · Quantity tolerance ±${escapeHtml(terms.tolerancePct)}%${terms.latestShipment ? ` · Latest shipment ${escapeHtml(longDate(terms.latestShipment))}` : ''}</p>
+      ${terms.inspection ? `<p><span class="label">Inspection</span> ${escapeHtml(terms.inspection)}</p>` : ''}
+    </section>
+    <table><colgroup><col style="width:36%"><col style="width:13%"><col style="width:14%"><col style="width:18%"><col style="width:19%"></colgroup>
+      <thead><tr><th>Product description</th><th>HS code</th><th class="num">Quantity</th><th class="num">Unit price<br>(${currency})</th><th class="num">Amount<br>(${currency})</th></tr></thead>
+      <tbody>${lines}</tbody></table>
+    <div class="invoice-total" style="margin-top:12pt"><span class="label">Contract value</span><strong>${currency} ${decimal(commercial.total, commercial.currency.decimals)}</strong></div>
+    ${schedule}${clauses}
+    <section class="parties closing-block">
+      <div class="signature" style="margin-left:0;text-align:left"><p>For <strong>${escapeHtml(commercial.exporter.name)}</strong> (Seller)</p><div class="sign-space"></div>
+        <p>${person ? `${escapeHtml(person.name)}${person.designation ? `, ${escapeHtml(person.designation)}` : ''}` : ''}</p><p class="label">Authorised signatory</p></div>
+      <div class="signature"><p>For <strong>${escapeHtml(commercial.buyer.name)}</strong> (Buyer)</p><div class="sign-space"></div>
+        <p>Name, title and date</p><p class="label">Authorised signatory</p></div>
+    </section>`);
+}
+
+export async function renderContractPdf(c: ContractData, issuer: Issuer, date: string, isSample = false) {
+  const [pdf] = await renderPdfs([{ html: contractHtml(c, issuer, date, isSample), footer: `${c.number} · Sales contract` }]);
   return pdf!;
 }
 

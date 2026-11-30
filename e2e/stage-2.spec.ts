@@ -62,7 +62,9 @@ test('Stage 2 gate: priced Dubai enquiry to issued export documents with a packi
     await expect(page.getByLabel('Final destination')).toHaveValue('Jebel Ali, United Arab Emirates');
     await page.getByLabel('Port of loading').selectOption({ label: 'Mundra (INMUN1)' });
     await page.getByLabel('Port of discharge').selectOption({ label: 'Jebel Ali (AEJEA)' });
+    await page.getByRole('checkbox', { name: 'Governing law and arbitration' }).check();
     await page.getByRole('button', { name: 'Save terms' }).click();
+    await pdf(page, 'Download sales contract', testInfo.outputPath('sales-contract.pdf'));
     await expect(page.getByText('Mundra (INMUN1)')).toBeVisible();
     await expect(page.getByText('±5%')).toBeVisible();
   });

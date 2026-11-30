@@ -73,6 +73,11 @@ export class TradeController {
     return send(res, await this.documents.offerPdf(id, 'quotation', revision));
   }
 
+  @Get('order/contract.pdf')
+  async contract(@Param('id') id: string, @Res({ passthrough: true }) res: Response) {
+    return send(res, await this.documents.contractPdf(id));
+  }
+
   @Get('proforma/pdf')
   async proformaPdf(@Param('id') id: string, @Res({ passthrough: true }) res: Response) {
     return send(res, await this.documents.offerPdf(id, 'proforma_invoice'));

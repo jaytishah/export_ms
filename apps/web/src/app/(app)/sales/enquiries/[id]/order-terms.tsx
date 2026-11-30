@@ -49,6 +49,10 @@ function TermsForm({ order, defaultDestination, onSave, onCancel }: {
     queryKey: ['order-term-ports'],
     queryFn: () => api<ListResponse<Row>>(`/v1/masters/port${qs({ pageSize: 500 })}`),
   });
+  const clauses = useQuery({
+    queryKey: ['order-term-clauses'],
+    queryFn: () => api<ListResponse<Row>>(`/v1/masters/term${qs({ 'f.kind': 'clause', pageSize: 200 })}`),
+  });
   const current = order.terms;
   const { register, handleSubmit, formState: { errors, isSubmitting } } = useForm<OrderTermsInput>({
     resolver: zodResolver(OrderTermsSchema),
@@ -57,7 +61,7 @@ function TermsForm({ order, defaultDestination, onSave, onCancel }: {
       loadingPortId: current?.loadingPortId ?? '', dischargePortId: current?.dischargePortId ?? '',
       finalDestination: current?.finalDestination ?? defaultDestination, latestShipment: current?.latestShipment ?? '',
       partialShipment: current?.partialShipment ?? false, transhipment: current?.transhipment ?? true,
-      tolerancePct: current?.tolerancePct ?? '5', inspection: current?.inspection ?? '',
+      tolerancePct: current?.tolerancePct ?? '5', inspection: current?.inspection ?? '', clauseIds: current?.clauseIds ?? [],
     },
   });
   if (ports.isPending) return <Spinner label="Loading ports" />;
@@ -96,6 +100,16 @@ function TermsForm({ order, defaultDestination, onSave, onCancel }: {
         <label className="flex items-center gap-2"><input type="checkbox" {...register('partialShipment')} /> Partial shipment allowed</label>
         <label className="flex items-center gap-2"><input type="checkbox" {...register('transhipment')} /> Transhipment allowed</label>
       </div>
+      {!!clauses.data?.rows.length && (
+        <fieldset className="space-y-1.5">
+          <legend className="text-xs font-medium text-muted">Contract clauses (printed on the sales contract)</legend>
+          {clauses.data.rows.map((row) => (
+            <label key={row.id} className="flex items-start gap-2 text-[13px]">
+              <input type="checkbox" className="mt-0.5" value={row.id} {...register('clauseIds')} /> {String(row.name)}
+            </label>
+          ))}
+        </fieldset>
+      )}
       <p className="text-xs text-muted">Changing terms marks issued export documents out of date.</p>
       <div className="flex gap-2">
         <Button type="submit" variant="primary" busy={isSubmitting}>Save terms</Button>

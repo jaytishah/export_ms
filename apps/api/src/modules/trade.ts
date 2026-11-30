@@ -12,7 +12,7 @@ import { nextNumber } from '../core/numbering';
 import { emit } from '../core/platform';
 import { fyOf, uuidv7 } from '../core/util';
 import {
-  buyer, country, hs_code, jobRun, port, tenant, opportunity, opportunityLine, pack_config, product, proforma, quotation,
+  buyer, country, hs_code, jobRun, port, tenant, term, opportunity, opportunityLine, pack_config, product, proforma, quotation,
   quoteRevision, salesOrder, shipment, uom,
 } from '../db/schema';
 import { MastersService } from './masters';
@@ -239,6 +239,26 @@ export class TradeService {
     };
   }
 
+  /** Everything the sales contract prints, from the order and the quotation revision it follows. */
+  async contract(id: string) {
+    await this.enquiry(id);
+    const quote = await this.currentQuote(id);
+    const chain = quote ? await this.fulfilment(quote.head.id) : undefined;
+    if (!chain?.order) throw notFound('Sales order');
+    if (!chain.order.terms) throw conflict('Set the order terms before printing the sales contract');
+    const [followed] = await db().select({ snapshot: quoteRevision.snapshot, revision: quoteRevision.revision })
+      .from(quoteRevision).where(eq(quoteRevision.id, chain.proforma.quote_revision_id));
+    const ids = chain.order.terms.clauseIds ?? [];
+    const rows = ids.length ? await db().select({ id: sql<string>`${term.id}`, name: sql<string>`${term.name}`, text: sql<string | null>`${term.printed_text}` })
+      .from(term).where(inArray(term.id, ids)) : [];
+    const view = await this.orderView(chain.order, chain.proforma.quote_revision_id);
+    return {
+      entityId: quote!.head.entity_id, number: chain.order.number, buyerPo: chain.order.buyer_po, quoteNumber: quote!.head.number,
+      revision: followed!.revision, commercial: followed!.snapshot, terms: view.printedTerms!, milestones: view.milestones,
+      clauses: ids.map((clauseId) => rows.find((r) => r.id === clauseId)).filter((r) => !!r).map((r) => ({ name: r.name, text: r.text ?? '' })),
+    };
+  }
+
   async saveTerms(id: string, input: unknown) {
     const { expectedVersion, ...terms } = OrderTermsSchema.parse(input);
     await this.enquiry(id, true);
@@ -252,6 +272,12 @@ export class TradeService {
     if (!loading || loading.archived || !ports.some((p) => p.id === terms.dischargePortId)) throw badRequest('Choose active ports');
     if (loading.country !== 'IN') throw badRequest('The port of loading must be in India', { loadingPortId: 'Choose an Indian port or ICD' });
     if (terms.latestShipment && terms.latestShipment < indiaDate()) throw badRequest('The latest shipment date has passed', { latestShipment: 'Choose today or later' });
+    terms.clauseIds = [...new Set(terms.clauseIds)];
+    if (terms.clauseIds.length) {
+      const found = await db().select({ id: sql<string>`${term.id}` }).from(term)
+        .where(and(inArray(term.id, terms.clauseIds), eq(term.kind, 'clause'), isNull(term.archived_at)));
+      if (found.length !== terms.clauseIds.length) throw badRequest('Choose active clauses from the clause library', { clauseIds: 'Unknown clause' });
+    }
     const stored: OrderTerms = { ...terms, latestShipment: terms.latestShipment || null, inspection: terms.inspection || null };
     await db().update(salesOrder).set({ terms: stored, ...modified(chain.order.version) }).where(eq(salesOrder.id, chain.order.id));
     // Terms print on the invoice and packing list, so a change makes issued documents stale.

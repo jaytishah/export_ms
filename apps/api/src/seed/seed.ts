@@ -98,6 +98,7 @@ export async function seedReference() {
     for (const [code, description] of HS) await make('hs_code', { code, description, export_policy: 'Free' });
     for (const [code, name] of INCOTERMS) await make('term', { kind: 'incoterm', code, name, printed_text: `${code} (Incoterms® 2020) ${name}` });
     for (const [code, name, printed_text] of PAYMENT_TERMS) await make('term', { kind: 'payment', code, name, printed_text });
+    // Contract clauses are reference data loaded by migration 0011, which runs before every seed.
     for (const [code, name, length_cm, width_cm, height_cm, max_payload_kg, cbm] of CONTAINERS) {
       await make('container_type', { code, name, length_cm, width_cm, height_cm, max_payload_kg, cbm });
     }
