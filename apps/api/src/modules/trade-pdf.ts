@@ -41,13 +41,21 @@ const styles = `
   .num { text-align: right; font-variant-numeric: tabular-nums; }
   .invoice-total { border-bottom: 1.4pt solid #195455; margin: 0 0 15pt auto; min-width: 44%; max-width: 65%; padding: 5pt 0 7pt; text-align: right; break-inside: avoid; }
   .invoice-total strong { display: block; font-size: 16pt; }
+  .declaration { border-left: 2pt solid #195455; padding: 4pt 8pt; margin: 0 0 12pt; font-size: 9pt; break-inside: avoid; }
   .packing { background: #f4f8f8; border: 0.6pt solid #d4dedf; padding: 10pt; break-inside: avoid; }
   .totals { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 7pt; }
   .totals p { font-weight: bold; font-variant-numeric: tabular-nums; }
 `;
 
+function declaration(tax: ExportDocumentSnapshot['tax']) {
+  const inr = (value: string) => `INR ${decimal(value, 2)}`;
+  return tax.treatment === 'lut'
+    ? `<p class="declaration">Supply meant for export under LUT without payment of IGST. LUT ARN ${escapeHtml(tax.lutArn)} (FY ${escapeHtml(tax.lutFy)}).</p>`
+    : `<p class="declaration">Supply meant for export on payment of IGST. Taxable value ${inr(tax.taxableInr)} at ${escapeHtml(tax.fxRate)} INR per unit; IGST ${escapeHtml(tax.ratePct)}% ${inr(tax.igstInr)}.</p>`;
+}
+
 function documentHtml(snapshot: ExportDocumentSnapshot, document: DocumentLabel, issuedOn: string, isSample: boolean) {
-  const { commercial, order, shipment, packing } = snapshot;
+  const { commercial, order, shipment, packing, tax } = snapshot;
   const invoice = document.kind === 'commercial_invoice';
   const title = EXPORT_DOCUMENT_LABELS[document.kind];
   const currency = escapeHtml(commercial.currency.code);
@@ -87,7 +95,7 @@ function documentHtml(snapshot: ExportDocumentSnapshot, document: DocumentLabel,
       ${isSample ? '<p class="sample">SAMPLE • Verify before go-live</p>' : ''}</header>
     <section class="parties">
       <div class="party"><span class="label">Exporter</span><strong>${escapeHtml(commercial.exporter.name)}</strong>
-        <p class="address">${escapeHtml(commercial.exporter.address)}</p><p>IEC ${escapeHtml(commercial.exporter.iec)}</p></div>
+        <p class="address">${escapeHtml(commercial.exporter.address)}</p><p>IEC ${escapeHtml(commercial.exporter.iec)} · GSTIN ${escapeHtml(tax.gstin)}</p></div>
       <div class="party"><span class="label">Consignee</span><strong>${escapeHtml(commercial.buyer.name)}</strong>
         <p class="address">${escapeHtml(commercial.buyer.address)}</p><p>${escapeHtml(commercial.buyer.country)}</p></div>
     </section>
@@ -103,6 +111,7 @@ function documentHtml(snapshot: ExportDocumentSnapshot, document: DocumentLabel,
     <table><colgroup>${columns}</colgroup><thead><tr>${headings}</tr></thead>
       <tbody>${rows.slice(0, -1).join('')}</tbody>
       <tbody class="closing">${rows.at(-1)}<tr class="summary-row"><td colspan="${invoice ? 5 : 6}">
+        ${invoice ? declaration(tax) : ''}
         ${invoice ? `<div class="invoice-total"><span class="label">Invoice total</span><strong>${currency} ${decimal(commercial.total, commercial.currency.decimals)}</strong></div>` : ''}
         <section class="packing"><h2>Packing totals</h2><div class="totals">
           ${summary.map(([label, value]) => `<div><span class="label">${label}</span><p>${value}</p></div>`).join('')}

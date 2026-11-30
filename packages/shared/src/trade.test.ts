@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { defaultPacking, priceQuote } from './trade';
+import { checkExportDocuments, defaultPacking, igstAmounts, priceQuote, type ExportDocumentSnapshot } from './trade';
 
 describe('Stage 2 calculations', () => {
   it('allocates charges by goods value and rounds each selling amount before summing', () => {
@@ -20,5 +20,36 @@ describe('Stage 2 calculations', () => {
       packageType: 'carton', unitsPerPack: '6', netPerPack: '12', tarePerPack: '0.25',
       lengthCm: '30', widthCm: '20', heightCm: '10',
     })).toEqual({ lineId, packageType: 'carton', packages: 2, netKg: '21.000000', grossKg: '21.500000', cbm: '0.012000' });
+  });
+
+  it('computes IGST on the INR value of the invoice, rounded to paise', () => {
+    expect(igstAmounts('6776.30', '80', '18')).toEqual({ taxableInr: '542104.00', igstInr: '97578.72' });
+    expect(igstAmounts('0.07', '83.333', '12')).toEqual({ taxableInr: '5.83', igstInr: '0.70' });
+  });
+
+  it('cross-checks invoice against packing list and reports each mismatch', () => {
+    const id = (n: number) => `0195f2a0-0000-7000-8000-00000000000${n}`;
+    const snapshot = {
+      commercial: {
+        currency: { id: id(9), code: 'USD', decimals: 2 }, total: '13.00',
+        lines: [
+          { lineId: id(1), sku: 'A', hsCode: '69072100', quantity: '2', unitPrice: '3.5', amount: '7.00' },
+          { lineId: id(2), sku: 'B', hsCode: '6907', quantity: '1', unitPrice: '5', amount: '6.00' },
+        ],
+      },
+      packing: [
+        { lineId: id(1), packageType: 'box', packages: 1, netKg: '10', grossKg: '9', cbm: '1' },
+        { lineId: id(3), packageType: 'box', packages: 1, netKg: '1', grossKg: '1', cbm: '1' },
+      ],
+      tax: { treatment: 'igst', gstin: 'X', ratePct: '18', fxRate: '80', taxableInr: '1040.00', igstInr: '1.00' },
+    } as unknown as ExportDocumentSnapshot;
+    expect(checkExportDocuments(snapshot)).toEqual([
+      'A gross weight is less than its net weight',
+      'B is on the invoice but not on the packing list',
+      'B needs an 8-digit ITC-HS code',
+      'B amount does not equal quantity × unit price',
+      'The packing list has a line that is not on the invoice',
+      'The IGST amount does not match the invoice value',
+    ]);
   });
 });

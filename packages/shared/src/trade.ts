@@ -15,6 +15,9 @@ export const QuoteDraftSchema = z.object({
   validUntil: z.iso.date(),
   fxRate: positive(6), fxBufferPct: percent, marginPct: percent,
   freightInr: unsigned(4), insuranceInr: unsigned(4),
+  /** GST treatment of the export supply: under LUT (zero-rated, no IGST) or on payment of IGST. */
+  taxTreatment: z.enum(['lut', 'igst']),
+  igstPct: percent.optional(),
   lines: z.array(z.object({ lineId: z.uuid(), unitCostInr: positive(4) })).min(1).max(20),
 });
 export type QuoteDraft = z.infer<typeof QuoteDraftSchema>;
@@ -54,11 +57,24 @@ export const CommercialSnapshotSchema = z.object({
 });
 export type CommercialSnapshot = z.infer<typeof CommercialSnapshotSchema>;
 
+export const TaxSnapshotSchema = z.discriminatedUnion('treatment', [
+  z.object({ treatment: z.literal('lut'), gstin: z.string(), lutArn: z.string(), lutFy: z.string() }),
+  z.object({ treatment: z.literal('igst'), gstin: z.string(), ratePct: z.string(), fxRate: z.string(), taxableInr: z.string(), igstInr: z.string() }),
+]);
+export type TaxSnapshot = z.infer<typeof TaxSnapshotSchema>;
+
+/** IGST on an export paid with tax: INR taxable value at the quote's exchange rate, rounded to paise. */
+export function igstAmounts(total: string, fxRate: string, ratePct: string) {
+  const taxable = new Dec(total).times(fxRate).toFixed(2);
+  return { taxableInr: taxable, igstInr: new Dec(taxable).times(ratePct).div(100).toFixed(2) };
+}
+
 export const ExportDocumentSnapshotSchema = z.object({
   commercial: CommercialSnapshotSchema,
   order: z.object({ id: z.uuid(), number: z.string(), buyerPo: z.string().nullable() }),
   shipment: z.object({ id: z.uuid(), number: z.string(), version: z.number().int(), reason: z.string().nullable() }),
   quoteRevisionId: z.uuid(), packing: z.array(PackingLineSchema),
+  tax: TaxSnapshotSchema,
 });
 export type ExportDocumentSnapshot = z.infer<typeof ExportDocumentSnapshotSchema>;
 export type ExportDocumentKind = 'commercial_invoice' | 'packing_list';
@@ -142,4 +158,31 @@ export interface TradeWorkspace {
     issuedAt: string; changes: PackingChange[]; sha256: string;
   }[];
   pendingPackingChanges: PackingChange[];
+}
+
+/**
+ * Cross-checks the commercial invoice against the packing list before issue (validator v1).
+ * Returns plain-language problems; an empty list means the pair is consistent.
+ */
+export function checkExportDocuments(snapshot: ExportDocumentSnapshot): string[] {
+  const { commercial, packing, tax } = snapshot;
+  const issues: string[] = [];
+  const packed = new Map(packing.map((line) => [line.lineId, line]));
+  const invoiced = new Set(commercial.lines.map((line) => line.lineId));
+  for (const line of commercial.lines) {
+    const pack = packed.get(line.lineId);
+    if (!pack) issues.push(`${line.sku} is on the invoice but not on the packing list`);
+    else if (new Dec(pack.grossKg).lt(pack.netKg)) issues.push(`${line.sku} gross weight is less than its net weight`);
+    if (!/^\d{8}$/.test(line.hsCode)) issues.push(`${line.sku} needs an 8-digit ITC-HS code`);
+    const amount = new Dec(line.unitPrice).times(line.quantity).toFixed(commercial.currency.decimals);
+    if (amount !== new Dec(line.amount).toFixed(commercial.currency.decimals)) issues.push(`${line.sku} amount does not equal quantity × unit price`);
+  }
+  for (const line of packing) if (!invoiced.has(line.lineId)) issues.push('The packing list has a line that is not on the invoice');
+  const sum = Dec.sum(...commercial.lines.map((line) => line.amount)).toFixed(commercial.currency.decimals);
+  if (sum !== new Dec(commercial.total).toFixed(commercial.currency.decimals)) issues.push('The invoice total does not equal the sum of its lines');
+  if (tax.treatment === 'igst') {
+    const expected = igstAmounts(commercial.total, tax.fxRate, tax.ratePct);
+    if (expected.igstInr !== tax.igstInr || expected.taxableInr !== tax.taxableInr) issues.push('The IGST amount does not match the invoice value');
+  }
+  return issues;
 }

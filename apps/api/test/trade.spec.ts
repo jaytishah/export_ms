@@ -36,7 +36,7 @@ async function prepare(agent: Agent, buyerId: string, title: string) {
   const draft: QuoteDraft = {
     expectedRevision: 0, entityId, currencyId, incotermId, namedPlace: 'Jebel Ali',
     paymentTerms: '30% advance TT, 70% CAD', validUntil: new Date(Date.now() + 14 * 86_400_000).toISOString().slice(0, 10),
-    fxRate: '80', fxBufferPct: '5', marginPct: '20', freightInr: '10000', insuranceInr: '2000',
+    fxRate: '80', fxBufferPct: '5', marginPct: '20', freightInr: '10000', insuranceInr: '2000', taxTreatment: 'lut',
     lines: [{ lineId, unitCostInr: '400' }],
   };
   return { id: created.body.id as string, path, read, draft };
@@ -118,7 +118,10 @@ describe('Stage 2 sales to documents', () => {
     expect(await download(owner, path, packingListV1.id)).toEqual(originalPdf);
 
     const [stored] = await sysDb().select().from(documentRevision).where(eq(documentRevision.id, packingListV1.id));
-    expect(stored?.snapshot).toMatchObject({ commercial: { total: '6940.80' }, packing: [{ grossKg: '14000.000000' }] });
+    expect(stored?.snapshot).toMatchObject({
+      commercial: { total: '6940.80' }, packing: [{ grossKg: '14000.000000' }],
+      tax: { treatment: 'lut', lutArn: 'AD240000000000X', gstin: expect.stringMatching(/^24/) },
+    });
     const context = { ...systemCtx(await tenantIdOf('Demo Ceramica')), userId: await userIdOf(A_OWNER) };
     await expect(runInTenant(context, () => db().update(quoteRevision).set({ revision: 99 }).where(eq(quoteRevision.id, stored!.snapshot.quoteRevisionId))))
       .rejects.toMatchObject({ cause: { code: '42501' } });
@@ -145,5 +148,44 @@ describe('Stage 2 sales to documents', () => {
     const owner = await login(A_OWNER);
     await owner.post(`${path}/quote/status`).send({ action: 'approve', revision: 1 }).expect(201);
     expect((await read()).quote?.status).toBe('approved');
+  });
+
+  it('issues with IGST when quoted that way, and refuses LUT issue without a valid LUT', async () => {
+    const owner = await login(A_OWNER);
+    const buyerId = await masterId(owner, 'buyer', 'Gulf Demo');
+    const handler = (await getApp()).get(TradeDocumentsService);
+    const toPacking = async (title: string, tax: Partial<QuoteDraft>) => {
+      const { path, read, draft } = await prepare(owner, buyerId, title);
+      await owner.post(`${path}/quote`).send({ ...draft, ...tax }).expect(201);
+      for (const action of ['approve', 'mark_sent'] as const) await owner.post(`${path}/quote/status`).send({ action, revision: 1 }).expect(201);
+      await owner.post(`${path}/quote/status`).send({ action: 'accept', revision: 1, reference: 'Email' }).expect(201);
+      await owner.post(`${path}/proforma`).send({}).expect(201);
+      await owner.post(`${path}/order`).send({}).expect(201);
+      const shipment = (await read()).shipment!;
+      await owner.patch(`${path}/packing`).send({ expectedVersion: shipment.version, lines: shipment.defaults }).expect(200);
+      return { path, read, version: (await read()).shipment!.version };
+    };
+
+    const missingRate = await prepare(owner, buyerId, 'IGST without rate');
+    await owner.post(`${missingRate.path}/quote`).send({ ...missingRate.draft, taxTreatment: 'igst' }).expect(400);
+
+    const igst = await toPacking('IGST paid export', { taxTreatment: 'igst', igstPct: '18' });
+    await owner.post(`${igst.path}/documents`).send({ expectedVersion: igst.version }).expect(201);
+    expect(await processNextJob('jobs', (job) => handler.process(job))).toBe(true);
+    const invoice = (await igst.read()).documents.find(({ kind }) => kind === 'commercial_invoice')!;
+    const [stored] = await sysDb().select().from(documentRevision).where(eq(documentRevision.id, invoice.id));
+    expect(stored?.snapshot.tax).toEqual({
+      treatment: 'igst', gstin: expect.stringMatching(/^24/), ratePct: '18', fxRate: '80', taxableInr: '542104.00', igstInr: '97578.72',
+    });
+
+    const lutId = await masterId(owner, 'lut', 'AD240000000000X');
+    const lutOnly = await toPacking('LUT export without bond', {});
+    await owner.post(`/v1/masters/lut/${lutId}/archive`).send({ reason: 'Test: lapsed LUT' }).expect(201);
+    try {
+      const refused = await owner.post(`${lutOnly.path}/documents`).send({ expectedVersion: lutOnly.version }).expect(409);
+      expect(refused.body.message).toMatch(/No LUT is valid on .* for GSTIN/);
+    } finally {
+      await owner.post(`/v1/masters/lut/${lutId}/restore`).send({}).expect(201);
+    }
   });
 });

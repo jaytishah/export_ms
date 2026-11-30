@@ -45,13 +45,13 @@ export function QuoteForm(props: Props) {
 
 function QuoteFields({ workspace, busy, onSave, onCancel, masters: [exporters, currencies, incoterms] }: Props & { masters: Row[][] }) {
   const { enquiry, quote } = workspace;
-  const initial = quote ? { ...quote.pricing, expectedRevision: quote.revision } : {
+  const initial: QuoteDraft = quote ? { ...quote.pricing, taxTreatment: quote.pricing.taxTreatment ?? 'lut', expectedRevision: quote.revision } : {
     expectedRevision: 0,
     entityId: exporters.length === 1 ? exporters[0]!.id : '',
     currencyId: enquiry.currencyId ?? '',
     incotermId: enquiry.incotermId ?? '',
     namedPlace: '', paymentTerms: enquiry.paymentTerms ?? '', validUntil: '',
-    fxRate: '', fxBufferPct: '0', marginPct: '0', freightInr: '0', insuranceInr: '0',
+    fxRate: '', fxBufferPct: '0', marginPct: '0', freightInr: '0', insuranceInr: '0', taxTreatment: 'lut',
     lines: enquiry.lines.map(({ lineId }) => ({ lineId, unitCostInr: '' })),
   };
   const form = useForm<QuoteDraft>({ resolver: zodResolver(QuoteDraftSchema), defaultValues: initial });
@@ -101,6 +101,17 @@ function QuoteFields({ workspace, busy, onSave, onCancel, masters: [exporters, c
         <Field label="Valid until" htmlFor="quote-expiry" error={errors.validUntil?.message} required>
           <Input type="date" id="quote-expiry" aria-invalid={!!errors.validUntil} aria-describedby={errors.validUntil ? 'quote-expiry-err' : undefined} {...register('validUntil')} />
         </Field>
+        <Field label="GST treatment" htmlFor="quote-tax" required>
+          <Select id="quote-tax" {...register('taxTreatment')}>
+            <option value="lut">Under LUT, without IGST</option>
+            <option value="igst">On payment of IGST</option>
+          </Select>
+        </Field>
+        {values.taxTreatment === 'igst' && (
+          <Field label="IGST rate (%)" htmlFor="quote-igst" error={errors.igstPct?.message} required>
+            <Input id="quote-igst" inputMode="decimal" aria-invalid={!!errors.igstPct} aria-describedby={errors.igstPct ? 'quote-igst-err' : undefined} {...register('igstPct')} />
+          </Field>
+        )}
       </div>
 
       <fieldset className="space-y-3 border-t border-line pt-3">

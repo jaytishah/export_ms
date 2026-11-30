@@ -118,6 +118,8 @@ export class TradeService {
     if (quote && quote.head.entity_id !== draft.entityId) throw badRequest('Use the exporter associated with this quotation number');
     const today = indiaDate();
     if (draft.validUntil < today) throw badRequest('Choose today or a future date for quotation validity');
+    if (draft.taxTreatment === 'lut') delete draft.igstPct;
+    else if (!draft.igstPct || new Dec(draft.igstPct).lte(0)) throw badRequest('Enter the IGST rate for an export on payment of IGST', { igstPct: 'Enter a rate above 0' });
 
     const exporter = await this.masters.get('legal_entity', draft.entityId);
     const currency = await this.masters.get('currency', draft.currencyId);

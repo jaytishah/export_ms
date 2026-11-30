@@ -1,20 +1,20 @@
 import { Injectable } from '@nestjs/common';
-import { and, asc, desc, eq } from 'drizzle-orm';
+import { and, asc, desc, eq, gte, isNull, lte } from 'drizzle-orm';
 import { z } from 'zod';
-import { ExportDocumentSnapshotSchema, packingChanges, type ExportDocumentKind, type PackingLine } from '@jahaaz/shared';
+import { checkExportDocuments, ExportDocumentSnapshotSchema, igstAmounts, packingChanges, type ExportDocumentKind, type PackingLine, type TaxSnapshot } from '@jahaaz/shared';
 import { ctx, db, runInTenant, systemCtx } from '../core/context';
 import { conflict, notFound } from '../core/errors';
 import { nextNumber } from '../core/numbering';
 import { emit } from '../core/platform';
 import { fyOf, sha256, uuidv7 } from '../core/util';
-import { documentRevision, jobRun, revisionPdf, shipment, tenant, tradeDocument } from '../db/schema';
+import { documentRevision, gst_registration, jobRun, lut, revisionPdf, shipment, tenant, tradeDocument } from '../db/schema';
 import { enqueue, type BackgroundJob } from '../jobs/queues';
 import { indiaDate, TradeService } from './trade';
 import { renderExportPdfs } from './trade-pdf';
 
 export const ISSUE_EXPORT_PDFS = 'documents.issue';
 const KINDS: ExportDocumentKind[] = ['commercial_invoice', 'packing_list'];
-const TEMPLATE_VERSION = 1;
+const TEMPLATE_VERSION = 2; // 2: GSTIN and LUT/IGST declaration
 const Issue = z.object({ expectedVersion: z.number().int().positive() });
 const Payload = Issue.extend({ enquiryId: z.uuid(), runId: z.uuid(), userId: z.uuid() });
 
@@ -45,6 +45,7 @@ export class TradeDocumentsService {
     const shipping = quote ? (await this.sales.fulfilment(quote.head.id))?.shipment : undefined;
     if (!shipping?.packing) throw conflict('Save packing before issuing export documents');
     if (shipping.version !== expectedVersion) throw conflict('Packing changed. Review the latest version before issuing.');
+    await this.prepare(enquiryId, expectedVersion, indiaDate());
     if (shipping.issue_job_id) {
       const [job] = await db().select({ status: jobRun.status }).from(jobRun).where(eq(jobRun.id, shipping.issue_job_id));
       if (job && ['queued', 'running', 'done'].includes(job.status)) return { runId: shipping.issue_job_id, status: job.status };
@@ -65,22 +66,16 @@ export class TradeDocumentsService {
       await this.sales.enquiry(enquiryId, true);
       const [run] = await db().select({ status: jobRun.status }).from(jobRun).where(eq(jobRun.id, runId));
       if (!run || run.status === 'done' || run.status === 'superseded') return;
-      const quote = await this.sales.currentQuote(enquiryId);
-      const chain = quote ? await this.sales.fulfilment(quote.head.id) : undefined;
-      const shipping = chain?.shipment;
-      if (!shipping || shipping.version !== expectedVersion || shipping.issue_job_id !== runId) {
+      const issuedOn = indiaDate();
+      const prepared = await this.prepare(enquiryId, expectedVersion, issuedOn).catch((error: unknown) => {
+        if (error instanceof Superseded) return null;
+        throw error;
+      });
+      if (!prepared || prepared.shipping.issue_job_id !== runId) {
         await db().update(jobRun).set({ status: 'superseded', finished_at: new Date() }).where(eq(jobRun.id, runId));
         return;
       }
-      if (!chain.order || !quote || !shipping.packing || chain.proforma.quote_revision_id !== quote.current.id) {
-        throw conflict('The accepted quotation, order and packing must agree before issuing documents');
-      }
-      const snapshot = ExportDocumentSnapshotSchema.parse({
-        commercial: quote.current.snapshot, quoteRevisionId: quote.current.id, packing: shipping.packing,
-        order: { id: chain.order.id, number: chain.order.number, buyerPo: chain.order.buyer_po },
-        shipment: { id: shipping.id, number: shipping.number, version: shipping.version, reason: shipping.packing_reason },
-      });
-      const issuedOn = indiaDate();
+      const { shipping, snapshot } = prepared;
       const fy = fyOf(issuedOn);
       const drafts = [];
       for (const kind of KINDS) {
@@ -120,6 +115,42 @@ export class TradeDocumentsService {
     });
   }
 
+  /** Builds the issue snapshot (with GST treatment) and cross-checks invoice against packing list. */
+  private async prepare(enquiryId: string, expectedVersion: number, issuedOn: string) {
+    const quote = await this.sales.currentQuote(enquiryId);
+    const chain = quote ? await this.sales.fulfilment(quote.head.id) : undefined;
+    const shipping = chain?.shipment;
+    if (!quote || !chain || !shipping || shipping.version !== expectedVersion) throw new Superseded();
+    if (!chain.order || !shipping.packing || chain.proforma.quote_revision_id !== quote.current.id) {
+      throw conflict('The accepted quotation, order and packing must agree before issuing documents');
+    }
+    const snapshot = ExportDocumentSnapshotSchema.parse({
+      commercial: quote.current.snapshot, quoteRevisionId: quote.current.id, packing: shipping.packing,
+      order: { id: chain.order.id, number: chain.order.number, buyerPo: chain.order.buyer_po },
+      shipment: { id: shipping.id, number: shipping.number, version: shipping.version, reason: shipping.packing_reason },
+      tax: await this.tax(shipping.entity_id, quote.current.pricing, quote.current.snapshot.total, issuedOn),
+    });
+    const issues = checkExportDocuments(snapshot);
+    if (issues.length) throw conflict(`Fix these before issuing: ${issues.join('; ')}`);
+    return { shipping, snapshot };
+  }
+
+  private async tax(entityId: string, pricing: { taxTreatment?: 'lut' | 'igst'; igstPct?: string; fxRate: string }, total: string, issuedOn: string): Promise<TaxSnapshot> {
+    const [gst] = await db().select({ id: gst_registration.id, gstin: gst_registration.gstin }).from(gst_registration)
+      .where(and(eq(gst_registration.legal_entity_id, entityId), isNull(gst_registration.archived_at)))
+      .orderBy(desc(gst_registration.is_primary)).limit(1);
+    if (!gst) throw conflict('Add a GST registration for this exporter before issuing documents');
+    if (pricing.taxTreatment === 'igst') {
+      const ratePct = pricing.igstPct ?? '0';
+      return { treatment: 'igst', gstin: gst.gstin, ratePct, fxRate: pricing.fxRate, ...igstAmounts(total, pricing.fxRate, ratePct) };
+    }
+    const [bond] = await db().select({ arn: lut.arn, fy: lut.fy }).from(lut).where(and(
+      eq(lut.gst_registration_id, gst.id), isNull(lut.archived_at), lte(lut.valid_from, issuedOn), gte(lut.valid_to, issuedOn),
+    )).limit(1);
+    if (!bond) throw conflict(`No LUT is valid on ${issuedOn} for GSTIN ${gst.gstin}. Add the LUT, or quote with IGST.`);
+    return { treatment: 'lut', gstin: gst.gstin, lutArn: bond.arn, lutFy: bond.fy };
+  }
+
   async pdf(enquiryId: string, revisionId: string) {
     await this.sales.enquiry(enquiryId);
     const quote = await this.sales.currentQuote(enquiryId);
@@ -134,3 +165,5 @@ export class TradeDocumentsService {
     return { bytes: row.bytes, filename: `${row.number.replace(/[^a-z0-9_-]/gi, '-')}-r${row.revision}.pdf` };
   }
 }
+
+class Superseded extends Error {}

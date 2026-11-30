@@ -176,7 +176,7 @@ Source of truth: `tmp/export-feature-map/feature_map.json` (9 domains, 36 cards,
 | 4.1.4 | Immutable issued snapshots, revision diffs and stale-document alerts | 2 | S·A·J | Partial | For the commercial invoice and packing list, the shipment version identifies stale PDFs in the workflow. Packing changes show before/after values. The issued source snapshot and PDF bytes are append-only (`trade.spec.ts`, `e2e/stage-2.spec.ts`). |
 | 4.1.5 | Automatically organised invoice and shipment folders, OCR search and retention | 2→7 | S·A·J | Planned | St2: auto folders per shipment. St4: OCR text search. St7: retention enforcement |
 | 4.1.6 | Bulk PDF, Excel or ZIP, print, e-sign or DSC, and secure email or portal sharing | 4→7 | S·A·J | Planned | St4: bulk PDF/XLSX/ZIP, print, email, expiring share links. St7: e-sign + portal sharing. DSC signing deferred (local signer utility) |
-| 4.1.7 | Cross-check HS, quantity, weights, values, ports, currency and party details | 2→4 | S·A | Planned | St2: validator v1 (CI vs PL). St4: full DV rule set across SB/BL/COO/LC |
+| 4.1.7 | Cross-check HS, quantity, weights, values, ports, currency and party details | 2→4 | S·A | Partial | Validator v1 blocks issue when invoice and packing list lines, weights, HS codes, line amounts, totals or IGST disagree (`trade.test.ts`). Full DV rules across SB/BL/COO/LC in St4. |
 
 ### Export document packs
 
@@ -195,7 +195,7 @@ Source of truth: `tmp/export-feature-map/feature_map.json` (9 domains, 36 cards,
 
 | ID | Feature | Stage | Delivered as | Status | Notes |
 |---|---|---|---|---|---|
-| 4.3.1 | LUT and with-IGST exports, SEZ and deemed export tax treatment | 2 | S·A | Planned | Tax treatment on invoice; LUT validity check on invoice date |
+| 4.3.1 | LUT and with-IGST exports, SEZ and deemed export tax treatment | 2 | S·A | Partial | Quotes choose LUT or IGST. Issue requires an LUT valid on the invoice date for the primary GSTIN, and the invoice prints the declaration, ARN or IGST amount (`trade.spec.ts`). SEZ and deemed exports are planned. |
 | 4.3.2 | IRN and signed QR, e-way bill generation, updates, extension and cancellation | 4 | S·A·J | Planned | EInvoice/EWayBill adapters: mock + NIC JSON file exchange |
 | 4.3.3 | GSTR-1 and 3B workings, HSN summary, GSTR-2B input-credit match and RFD-01 | 5 | S·A·J | Planned | Return workings + reconciliation jobs |
 | 4.3.4 | Portal-ready JSON or authorised GSP integration for eligible filings | 4→5 | A·J | Planned | Portal JSON (file fallback) St4; GSP live adapter when credentials exist |
