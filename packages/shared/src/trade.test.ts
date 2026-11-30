@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { checkExportDocuments, packageRanges, milestoneAmounts, SaveMilestonesSchema, defaultPacking, igstAmounts, priceQuote, type ExportDocumentSnapshot } from './trade';
+import { approvalExceptions, checkExportDocuments, packageRanges, milestoneAmounts, SaveMilestonesSchema, defaultPacking, igstAmounts, priceQuote, type ExportDocumentSnapshot } from './trade';
 
 describe('Stage 2 calculations', () => {
   it('allocates charges by goods value and rounds each selling amount before summing', () => {
@@ -67,5 +67,15 @@ describe('Stage 2 calculations', () => {
     expect(packageRanges([{ lineId: 'a', packages: 1000 }, { lineId: 'b', packages: 200 }, { lineId: 'c', packages: 1 }])).toEqual([
       { lineId: 'a', from: 1, to: 1000 }, { lineId: 'b', from: 1001, to: 1200 }, { lineId: 'c', from: 1201, to: 1201 },
     ]);
+  });
+
+  it('flags margin below the floor and INR value above the limit, and nothing without rules', () => {
+    const pricing = { marginPct: '8', fxRate: '80' };
+    expect(approvalExceptions(pricing, '6776.30', undefined)).toEqual([]);
+    expect(approvalExceptions(pricing, '6776.30', { marginFloorPct: '10', valueLimitInr: '500000' })).toEqual([
+      'Margin 8% is below the 10% floor',
+      'Value INR 542104.00 is above the INR 500000.00 limit',
+    ]);
+    expect(approvalExceptions({ marginPct: '10', fxRate: '80' }, '6250', { marginFloorPct: '10', valueLimitInr: '500000' })).toEqual([]);
   });
 });

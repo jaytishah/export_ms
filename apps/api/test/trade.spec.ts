@@ -343,4 +343,34 @@ describe('Stage 2 sales to documents', () => {
       expect((await other.get('/v1/sales/quotations').query({ q: 'Register listing order' }).expect(200)).body.total).toBe(0);
     }
   });
+
+  it('requires exception approval for quotes below the margin floor or above the value limit', async () => {
+    const owner = await login(A_OWNER);
+    const buyerId = await masterId(owner, 'buyer', 'Gulf Demo');
+    const settings = (await owner.get('/v1/settings').expect(200)).body;
+    const roles: { id: string; key: string | null }[] = (await owner.get('/v1/admin/roles').expect(200)).body;
+    const members: { email: string; membershipId: string; roleIds: string[] }[] = (await owner.get('/v1/admin/users').expect(200)).body;
+    const salesMember = members.find((m) => m.email === A_SALES)!;
+    const manager = roles.find((r) => r.key === 'sales_manager')!;
+    await owner.patch('/v1/settings').send({ version: settings.version, settings: { ...settings.settings, approvals: { marginFloorPct: '10', valueLimitInr: '' } } }).expect(200);
+    await owner.patch(`/v1/admin/users/${salesMember.membershipId}`).send({ roleIds: [manager.id] }).expect(200);
+    try {
+      const { path, read, draft } = await prepare(owner, buyerId, 'Thin margin quote');
+      await owner.post(`${path}/quote`).send({ ...draft, marginPct: '8' }).expect(201);
+      expect((await read()).quote?.approvalExceptions).toEqual(['Margin 8% is below the 10% floor']);
+      const managerAgent = await login(A_SALES);
+      const refused = await managerAgent.post(`${path}/quote/status`).send({ action: 'approve', revision: 1 }).expect(403);
+      expect(refused.body.message).toMatch(/needs exception approval: Margin 8% is below the 10% floor/);
+      await owner.post(`${path}/quote/status`).send({ action: 'approve', revision: 1 }).expect(201);
+
+      const healthy = await prepare(owner, buyerId, 'Healthy margin quote');
+      await owner.post(`${healthy.path}/quote`).send(healthy.draft).expect(201);
+      expect((await healthy.read()).quote?.approvalExceptions).toEqual([]);
+      await managerAgent.post(`${healthy.path}/quote/status`).send({ action: 'approve', revision: 1 }).expect(201);
+    } finally {
+      await owner.patch(`/v1/admin/users/${salesMember.membershipId}`).send({ roleIds: salesMember.roleIds }).expect(200);
+      const latest = (await owner.get('/v1/settings').expect(200)).body;
+      await owner.patch('/v1/settings').send({ version: latest.version, settings: settings.settings }).expect(200);
+    }
+  });
 });

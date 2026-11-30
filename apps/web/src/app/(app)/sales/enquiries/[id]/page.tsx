@@ -118,7 +118,14 @@ function Workflow({ id, tenantId, permissions }: { id: string; tenantId: string;
                 </form>
               )}
               <div className="flex flex-wrap gap-2 empty:hidden">
-                {quote.status === 'draft' && permissions.includes('sales.approve') && (
+                {quote.status === 'draft' && quote.approvalExceptions.length > 0 && (
+                  <p className="basis-full rounded-md border border-warn/40 bg-[#fff3d8] px-3 py-2 text-[13px]" role="status">
+                    Needs exception approval: {quote.approvalExceptions.join('; ')}.
+                    {!permissions.includes('sales.approve_exception') && ' An owner or admin must approve it.'}
+                  </p>
+                )}
+                {quote.status === 'draft' && permissions.includes('sales.approve')
+                  && (quote.approvalExceptions.length === 0 || permissions.includes('sales.approve_exception')) && (
                   <Button type="button" variant="primary" busy={busy} onClick={() => void command({ path: 'quote/status', body: { action: 'approve', revision: quote.revision } })}>Approve quotation</Button>
                 )}
                 {quote.status === 'approved' && canWrite && (

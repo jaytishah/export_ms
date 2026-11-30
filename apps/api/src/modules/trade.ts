@@ -2,7 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { and, desc, eq, exists, inArray, isNull, sql } from 'drizzle-orm';
 import {
   CommercialSnapshotSchema, ConfirmOrderSchema, Dec, QuoteCommandSchema, QuoteDraftSchema, SaveMilestonesSchema, SavePackingSchema,
-  milestoneAmounts, MILESTONE_KINDS, OrderTermsSchema, type OrderTerms, type TermsSnapshot,
+  approvalExceptions, milestoneAmounts, MILESTONE_KINDS, OrderTermsSchema, type OrderTerms, type TermsSnapshot,
   defaultPacking, packingChanges, priceQuote, type CommercialSnapshot, type PackingLine, type QuoteStatus,
 } from '@jahaaz/shared';
 import { upsertExpiryClock } from '../core/clocks';
@@ -12,7 +12,7 @@ import { nextNumber } from '../core/numbering';
 import { emit } from '../core/platform';
 import { fyOf, uuidv7 } from '../core/util';
 import {
-  buyer, country, hs_code, jobRun, port, opportunity, opportunityLine, pack_config, product, proforma, quotation,
+  buyer, country, hs_code, jobRun, port, tenant, opportunity, opportunityLine, pack_config, product, proforma, quotation,
   quoteRevision, salesOrder, shipment, uom,
 } from '../db/schema';
 import { MastersService } from './masters';
@@ -99,6 +99,7 @@ export class TradeService {
       quote: quote ? {
         number: quote.head.number, revision: quote.head.revision, status: quote.head.status,
         reference: quote.head.acceptance_reference, snapshot: quote.current.snapshot, pricing: quote.current.pricing,
+        approvalExceptions: approvalExceptions(quote.current.pricing, quote.current.snapshot.total, await this.approvalRules()),
         history: history.map(({ id: _id, ...h }) => ({ ...h, createdAt: h.createdAt.toISOString() })),
         orderRevision: history.find((h) => h.id === fulfilment?.proforma.quote_revision_id)?.revision ?? null,
       } : null,
@@ -176,6 +177,12 @@ export class TradeService {
     if (quote.head.status === to) return { status: to };
     if (quote.head.status !== from) throw conflict('Complete the previous quotation step first');
     if (quote.current.snapshot.validUntil < indiaDate()) throw conflict('This quotation has expired. Save a new revision with a current validity date.');
+    if (command.action === 'approve') {
+      const exceptions = approvalExceptions(quote.current.pricing, quote.current.snapshot.total, await this.approvalRules());
+      if (exceptions.length && !can('sales.approve_exception')) {
+        throw forbidden(`This quotation needs exception approval: ${exceptions.join('; ')}.`);
+      }
+    }
     const acceptance_reference = command.action === 'accept' ? command.reference : null;
     await db().update(quotation).set({ status: to, acceptance_reference, ...modified(quote.head.version) }).where(eq(quotation.id, quote.head.id));
     if (to === 'accepted') await this.applyAmendment(quote.head.id, quote.current.id);
@@ -193,6 +200,11 @@ export class TradeService {
       await db().update(shipment).set({ ...modified(chain.shipment.version), packing_reason: 'Order amended', issue_job_id: null }).where(eq(shipment.id, chain.shipment.id));
     }
     await emit({ type: 'ord.sales_order.amended', aggregateType: 'ord.proforma_invoice', aggregateId: chain.proforma.id, payload: { revisionId } });
+  }
+
+  private async approvalRules() {
+    const [row] = await db().select({ settings: tenant.settings }).from(tenant).where(eq(tenant.id, ctx().tenantId!));
+    return (row?.settings as { approvals?: { marginFloorPct?: string; valueLimitInr?: string } } | undefined)?.approvals;
   }
 
   private quoteExpiry(enquiry: { id: string; ownerId: string }, number: string, dueDate: string | null) {

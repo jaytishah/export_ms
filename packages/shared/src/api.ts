@@ -49,6 +49,11 @@ export const SettingsSchema = z.object({
   modes: z.array(z.enum(['export', 'import', 'domestic', 'merchant', 'services'])).min(1),
   numberStyle: z.enum(['indian', 'intl']),
   timezone: z.string().min(3).max(60),
+  /** Quotation approval rules (8.3.2). Breaching either needs `sales.approve_exception`. */
+  approvals: z.object({
+    marginFloorPct: z.string().trim().regex(/^\d{1,2}(\.\d{1,2})?$/, 'Enter a percentage below 100').optional().or(z.literal('')),
+    valueLimitInr: z.string().trim().regex(/^\d{1,14}(\.\d{1,2})?$/, 'Enter an amount in rupees').optional().or(z.literal('')),
+  }).optional(),
 });
 
 export interface MeResponse {

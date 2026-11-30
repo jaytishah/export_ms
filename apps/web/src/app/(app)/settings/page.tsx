@@ -38,7 +38,7 @@ export default function SettingsPage() {
 function Workspace() {
   const qc = useQueryClient();
   const can = useCan();
-  const s = useQuery({ queryKey: ['settings'], queryFn: () => api<{ name: string; version: number; settings: { modes: string[]; numberStyle: string; timezone: string } }>('/v1/settings') });
+  const s = useQuery({ queryKey: ['settings'], queryFn: () => api<{ name: string; version: number; settings: { modes: string[]; numberStyle: string; timezone: string; approvals?: { marginFloorPct?: string; valueLimitInr?: string } } }>('/v1/settings') });
   const save = useMutation({
     mutationFn: (b: unknown) => api('/v1/settings', { method: 'PATCH', json: b }),
     onSuccess: () => { qc.invalidateQueries({ queryKey: ['settings'] }); qc.invalidateQueries({ queryKey: ['me'] }); },
@@ -50,7 +50,7 @@ function Workspace() {
       <form className="grid max-w-xl gap-3" onSubmit={(e) => {
         e.preventDefault();
         const f = new FormData(e.currentTarget);
-        save.mutate({ version: d.version, name: f.get('name'), settings: { modes: f.getAll('modes'), numberStyle: f.get('numberStyle'), timezone: f.get('timezone') } });
+        save.mutate({ version: d.version, name: f.get('name'), settings: { modes: f.getAll('modes'), numberStyle: f.get('numberStyle'), timezone: f.get('timezone'), approvals: { marginFloorPct: String(f.get('marginFloorPct') ?? '').trim(), valueLimitInr: String(f.get('valueLimitInr') ?? '').trim() } } });
       }}>
         <Field label="Workspace name" htmlFor="ws-name"><Input id="ws-name" name="name" defaultValue={d.name} disabled={!can('admin.settings')} /></Field>
         <fieldset>
@@ -70,6 +70,12 @@ function Workspace() {
           </Select>
         </Field>
         <Field label="Time zone" htmlFor="ws-tz"><Input id="ws-tz" name="timezone" defaultValue={d.settings.timezone} disabled={!can('admin.settings')} /></Field>
+        <Field label="Quotation margin floor (%)" htmlFor="ws-floor" help="Quotes below it need exception approval. Leave empty for no floor.">
+          <Input id="ws-floor" name="marginFloorPct" inputMode="decimal" defaultValue={d.settings.approvals?.marginFloorPct ?? ''} disabled={!can('admin.settings')} />
+        </Field>
+        <Field label="Quotation value limit (INR)" htmlFor="ws-limit" help="Quotes worth more need exception approval. Leave empty for no limit.">
+          <Input id="ws-limit" name="valueLimitInr" inputMode="decimal" defaultValue={d.settings.approvals?.valueLimitInr ?? ''} disabled={!can('admin.settings')} />
+        </Field>
         <ErrorNote error={save.error} />
         {can('admin.settings') && <div><Button type="submit" variant="primary" busy={save.isPending}>Save settings</Button></div>}
         {save.isSuccess && <p className="text-xs text-ok" role="status">Settings saved.</p>}

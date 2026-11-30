@@ -220,6 +220,8 @@ export interface TradeWorkspace {
     /** Revision the pro forma and order currently follow; differs from `revision` while an amendment is pending. */
     orderRevision: number | null;
     pricing: QuoteDraft; snapshot: CommercialSnapshot;
+    /** Rules this revision breaches; approving it needs `sales.approve_exception`. */
+    approvalExceptions: string[];
   } | null;
   proforma: { number: string; createdAt: string } | null;
   order: {
@@ -279,4 +281,20 @@ export interface OrderListRow {
 export interface BuyerTradeSummary {
   enquiries: number; openQuotes: number; orders: number; lastOrderAt: string | null;
   orderValue: { currency: string; total: string }[];
+}
+
+/** Why a quotation revision needs exception approval under the workspace rules; empty means normal approval. */
+export function approvalExceptions(
+  pricing: Pick<QuoteDraft, 'marginPct' | 'fxRate'>, total: string,
+  rules: { marginFloorPct?: string; valueLimitInr?: string } | undefined,
+): string[] {
+  const reasons: string[] = [];
+  if (rules?.marginFloorPct && new Dec(pricing.marginPct).lt(rules.marginFloorPct)) {
+    reasons.push(`Margin ${pricing.marginPct}% is below the ${rules.marginFloorPct}% floor`);
+  }
+  const valueInr = new Dec(total).times(pricing.fxRate);
+  if (rules?.valueLimitInr && valueInr.gt(rules.valueLimitInr)) {
+    reasons.push(`Value INR ${valueInr.toFixed(2)} is above the INR ${new Dec(rules.valueLimitInr).toFixed(2)} limit`);
+  }
+  return reasons;
 }

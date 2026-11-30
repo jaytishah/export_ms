@@ -12,6 +12,7 @@ export const PERMISSIONS = [
   { key: 'export.csv', label: 'Export lists to CSV' },
   { key: 'imports.run', label: 'Run data imports and rollbacks' },
   { key: 'sales.approve', label: 'Approve quotations' },
+  { key: 'sales.approve_exception', label: 'Approve quotations below the margin floor or above the value limit' },
   { key: 'documents.issue', label: 'Issue export documents' },
   { key: 'audit.read', label: 'View the tenant-wide audit log' },
   { key: 'custom_fields.manage', label: 'Manage custom fields' },

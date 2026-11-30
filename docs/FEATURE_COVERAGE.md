@@ -53,7 +53,7 @@ Source of truth: `tmp/export-feature-map/feature_map.json` (9 domains, 36 cards,
 |---|---|---|---|---|---|
 | 1.3.1 | Line-level material, labour, packing, freight, fees, insurance, finance and overhead | 2 | S·A | Partial | Line costs plus seller freight and insurance, margin and decimal quote totals (`trade.test.ts`). |
 | 1.3.2 | EXW to DDP Incoterm calculator, container loadability and FX buffers | 2 | S·A | Partial | A quotation captures the chosen Incoterm and named place. The commercial FX buffer feeds its pricing calculation (`trade.test.ts`). |
-| 1.3.3 | Incentive scenarios, price tiers, MOQ, validity and margin floors | 2 | S·A | Planned | Incentive scenarios use effective-dated SAMPLE rates; margin-floor breach → approval |
+| 1.3.3 | Incentive scenarios, price tiers, MOQ, validity and margin floors | 2 | S·A | Partial | Margin floor enforced through exception approval (`trade.spec.ts`). Price tiers, MOQ and incentive scenarios are planned. |
 | 1.3.4 | RFQs and tenders, quote revisions, discounts and price approvals | 2 | S·A | Partial | Numbered quote, immutable revisions, approval permission and a validity clock on sending (`trade.spec.ts`). |
 | 1.3.5 | Tracked PDF or Excel quotes, buyer acceptance and e-signature | 2→7 | S·A·J | Partial | Staff record buyer acceptance with a reference on the sent revision, and each revision downloads as a PDF (`trade.spec.ts`). Excel export, tracked share link and e-signature are planned. |
 | 1.3.6 | Sample request, production, courier tracking, cost and buyer feedback | 2 | S·A | Planned | Courier tracking adapter arrives St4 |
@@ -389,7 +389,7 @@ Source of truth: `tmp/export-feature-map/feature_map.json` (9 domains, 36 cards,
 | ID | Feature | Stage | Delivered as | Status | Notes |
 |---|---|---|---|---|---|
 | 8.3.1 | No-code triggers, branches, waits, actions, retries, versions and simulation | 6 | S·A·J | Planned |  |
-| 8.3.2 | Sequential or parallel approvals by value, margin, risk, entity or document | 2 | S·A | Planned | Approval engine v1 (rules by value/margin/risk/entity/document) |
+| 8.3.2 | Sequential or parallel approvals by value, margin, risk, entity or document | 2 | S·A | Partial | Workspace rules: quotation margin floor and INR value limit. A breaching revision shows why, and only roles with `sales.approve_exception` (owner, admin) can approve it; others keep normal approval (`trade.test.ts`, `trade.spec.ts`). Sequential or parallel chains and rules for other documents are planned. |
 | 8.3.3 | Delegation, escalation, re-approval after changes and reasoned overrides | 2 | S·A·J | Planned | Version-bound approvals; delegation; escalation via clocks |
 | 8.3.4 | Task boards, recurring tasks, dependencies, checklists and timelines | 2→6 | S·A·J | Planned | Record tasks + checklists St2; boards, recurring, dependencies St6 |
 | 8.3.5 | Record comments, mentions, one-to-one and team chat, presence and file sharing | 1→6 | S·A | Partial | St1 built: comments with mention notifications, attachments on every record. Team chat/presence St6. |
