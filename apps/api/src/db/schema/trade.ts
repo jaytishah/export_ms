@@ -1,4 +1,4 @@
-import type { ExportDocumentKind, ExportDocumentSnapshot, PackingChange, PackingLine } from '@jahaaz/shared';
+import type { ExportDocumentKind, ExportDocumentSnapshot, Milestone, PackingChange, PackingLine } from '@jahaaz/shared';
 import { customType, integer, jsonb, pgSchema, text, unique, uuid } from 'drizzle-orm/pg-core';
 import { auditCols, jobRun } from './core';
 import { legal_entity } from './masters';
@@ -29,6 +29,8 @@ export const salesOrder = ord.table('sales_order', {
   fy: text('fy').notNull(),
   number: text('number').notNull(),
   buyer_po: text('buyer_po'),
+  /** Payment plan: shares of the order total with their trigger and days (amounts are derived, D-47). */
+  payment_milestones: jsonb('payment_milestones').$type<Milestone[]>(),
   ...auditCols(),
 }, (t) => [unique('sales_order_number_uq').on(t.tenant_id, t.entity_id, t.fy, t.number)]);
 

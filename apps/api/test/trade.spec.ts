@@ -233,4 +233,26 @@ describe('Stage 2 sales to documents', () => {
     const [stored] = await sysDb().select().from(documentRevision).where(eq(documentRevision.id, invoice.id));
     expect(Number(stored!.snapshot.commercial.total)).toBeGreaterThan(6776.30);
   });
+
+  it('sets payment milestones on the order, prices them from the followed revision and starts a collection clock', async () => {
+    const owner = await login(A_OWNER);
+    const buyerId = await masterId(owner, 'buyer', 'Gulf Demo');
+    const order = await toPacking(owner, buyerId, 'Milestone order', {});
+    const path = `${order.path}/order/milestones`;
+    const before = (await order.read()).order!;
+    expect(before.milestones).toEqual([]);
+    const plan = [{ kind: 'advance', pct: '30', trigger: 'order', days: 7 }, { kind: 'cad', pct: '70', trigger: 'bl', days: 0 }];
+    await owner.patch(path).send({ expectedVersion: before.version, milestones: [{ ...plan[0], pct: '40' }, plan[1]] }).expect(400);
+    await owner.patch(path).send({ expectedVersion: before.version, milestones: plan }).expect(200);
+    await owner.patch(path).send({ expectedVersion: before.version, milestones: plan }).expect(409);
+    expect((await order.read()).order).toMatchObject({
+      currency: 'USD', milestones: [{ kind: 'advance', amount: '2032.89' }, { kind: 'cad', amount: '4743.41' }],
+    });
+    const orderId = (await sysDb().select().from(clock).where(eq(clock.subject_type, 'ord.sales_order.payment')))
+      .find((c) => c.title.includes('Advance (TT) USD 2032.89'));
+    expect(orderId).toMatchObject({ status: 'running', next_action: 'Collect payment from the buyer' });
+
+    const sales = await login(A_SALES);
+    await sales.patch(path).send({ expectedVersion: before.version + 1, milestones: plan }).expect(404);
+  });
 });

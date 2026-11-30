@@ -34,6 +34,31 @@ export type QuoteStatus = 'draft' | 'approved' | 'sent' | 'accepted';
 
 export const ConfirmOrderSchema = z.object({ buyerPo: z.string().trim().max(120).optional() });
 
+export const MILESTONE_KINDS = { advance: 'Advance (TT)', tt: 'Balance by TT', cad: 'Cash against documents', lc: 'Letter of credit', da: 'Documents against acceptance' } as const;
+export const MILESTONE_TRIGGERS = { order: 'after order', dispatch: 'after dispatch', bl: 'after bill of lading' } as const;
+export const MilestoneSchema = z.object({
+  kind: z.enum(Object.keys(MILESTONE_KINDS) as [keyof typeof MILESTONE_KINDS, ...(keyof typeof MILESTONE_KINDS)[]]),
+  pct: z.string().trim().regex(/^(100(\.0{1,2})?|\d{1,2}(\.\d{1,2})?)$/, 'Enter a share from 0.01 to 100').refine((v) => /[1-9]/.test(v), 'Enter a share above 0'),
+  trigger: z.enum(Object.keys(MILESTONE_TRIGGERS) as [keyof typeof MILESTONE_TRIGGERS, ...(keyof typeof MILESTONE_TRIGGERS)[]]),
+  days: z.number().int().min(0).max(365),
+});
+export type Milestone = z.infer<typeof MilestoneSchema>;
+export const SaveMilestonesSchema = z.object({
+  expectedVersion: z.number().int().positive(),
+  milestones: z.array(MilestoneSchema).min(1).max(6),
+}).refine((v) => Dec.sum(...v.milestones.map((m) => m.pct)).eq(100), { message: 'Milestone shares must add up to 100%', path: ['milestones'] });
+export const DEFAULT_MILESTONES: Milestone[] = [
+  { kind: 'advance', pct: '30', trigger: 'order', days: 7 },
+  { kind: 'cad', pct: '70', trigger: 'bl', days: 0 },
+];
+
+/** Splits the order total by share; the last milestone takes the rounding difference so amounts sum exactly. */
+export function milestoneAmounts(total: string, decimals: number, milestones: Pick<Milestone, 'pct'>[]): string[] {
+  const amounts = milestones.map((m) => new Dec(total).times(m.pct).div(100).toFixed(decimals));
+  if (amounts.length) amounts[amounts.length - 1] = new Dec(total).minus(Dec.sum(...amounts.slice(0, -1))).toFixed(decimals);
+  return amounts;
+}
+
 export const PackingLineSchema = z.object({
   lineId: z.uuid(), packageType: z.string().trim().min(1).max(40), packages: z.number().int().min(1).max(1_000_000_000),
   netKg: positive(6), grossKg: positive(6), cbm: positive(6),
@@ -151,7 +176,7 @@ export interface TradeWorkspace {
     pricing: QuoteDraft; snapshot: CommercialSnapshot;
   } | null;
   proforma: { number: string; createdAt: string } | null;
-  order: { number: string; buyerPo: string | null } | null;
+  order: { number: string; buyerPo: string | null; version: number; currency: string; milestones: (Milestone & { amount: string })[] } | null;
   shipment: {
     number: string; version: number; packing: PackingLine[] | null; reason: string | null;
     defaults: PackingLine[];

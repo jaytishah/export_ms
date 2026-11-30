@@ -12,6 +12,7 @@ import { fmtAmount, fmtDate, fmtQuantity } from '@/lib/format';
 import { useMe } from '@/lib/providers';
 import { documentJobPending, ExportDocuments } from './export-documents';
 import { PackingForm } from './packing-form';
+import { PaymentMilestones } from './payment-milestones';
 import { QuoteForm } from './quote-form';
 import { CommercialLines } from './commercial-lines';
 
@@ -174,10 +175,18 @@ function Workflow({ id, tenantId, permissions }: { id: string; tenantId: string;
           <div className="space-y-3">
             <ErrorNote error={errorAt('order')} />
             {order ? (
-              <div className="grid gap-3 pt-2 sm:grid-cols-2 lg:grid-cols-3">
-                <DocField label="Order number" value={order.number} />
-                <DocField label="Buyer PO reference" value={order.buyerPo} />
-              </div>
+              <>
+                <div className="grid gap-3 pt-2 sm:grid-cols-2 lg:grid-cols-3">
+                  <DocField label="Order number" value={order.number} />
+                  <DocField label="Buyer PO reference" value={order.buyerPo} />
+                </div>
+                <ErrorNote error={errorAt('order/milestones')} />
+                {quote && (
+                  <PaymentMilestones key={order.version} order={order} canWrite={canWrite} decimals={quote.snapshot.currency.decimals}
+                    total={quote.history.find((h) => h.revision === (quote.orderRevision ?? quote.revision))?.total ?? quote.snapshot.total}
+                    onSave={(plan) => command({ path: 'order/milestones', method: 'PATCH', body: plan })} />
+                )}
+              </>
             ) : canWrite ? (
               <form className="flex flex-wrap items-end gap-2" onSubmit={(event) => {
                 event.preventDefault();

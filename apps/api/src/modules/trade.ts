@@ -1,7 +1,8 @@
 import { Injectable } from '@nestjs/common';
 import { and, desc, eq, exists, inArray, isNull, sql } from 'drizzle-orm';
 import {
-  CommercialSnapshotSchema, ConfirmOrderSchema, Dec, QuoteCommandSchema, QuoteDraftSchema, SavePackingSchema,
+  CommercialSnapshotSchema, ConfirmOrderSchema, Dec, QuoteCommandSchema, QuoteDraftSchema, SaveMilestonesSchema, SavePackingSchema,
+  milestoneAmounts, MILESTONE_KINDS,
   defaultPacking, packingChanges, priceQuote, type CommercialSnapshot, type PackingLine, type QuoteStatus,
 } from '@jahaaz/shared';
 import { upsertExpiryClock } from '../core/clocks';
@@ -102,7 +103,7 @@ export class TradeService {
         orderRevision: history.find((h) => h.id === fulfilment?.proforma.quote_revision_id)?.revision ?? null,
       } : null,
       proforma: fulfilment ? { number: fulfilment.proforma.number, createdAt: fulfilment.proforma.created_at.toISOString() } : null,
-      order: fulfilment?.order ? { number: fulfilment.order.number, buyerPo: fulfilment.order.buyer_po } : null,
+      order: fulfilment?.order ? await this.orderView(fulfilment.order, fulfilment.proforma.quote_revision_id) : null,
       shipment: shipping ? {
         number: shipping.number, version: shipping.version, packing: shipping.packing, reason: shipping.packing_reason,
         defaults: shipping.packing ?? await this.packingDefaults(quote!.current.snapshot),
@@ -199,6 +200,40 @@ export class TradeService {
       subjectType: 'sales.opportunity', subjectId: enquiry.id, title: `Quotation ${number}`, dueDate, ownerId: enquiry.ownerId,
       warnDays: [7, 3, 1], nextAction: 'Follow up on quotation',
     });
+  }
+
+  /** Order with its payment plan priced from the quotation revision the order follows. */
+  private async orderView(order: typeof salesOrder.$inferSelect, revisionId: string) {
+    const [followed] = await db().select({ snapshot: quoteRevision.snapshot }).from(quoteRevision).where(eq(quoteRevision.id, revisionId));
+    const { total, currency } = followed!.snapshot;
+    const plan = order.payment_milestones ?? [];
+    const amounts = milestoneAmounts(total, currency.decimals, plan);
+    return {
+      number: order.number, buyerPo: order.buyer_po, version: order.version, currency: currency.code,
+      milestones: plan.map((milestone, i) => ({ ...milestone, amount: amounts[i]! })),
+    };
+  }
+
+  async saveMilestones(id: string, input: unknown) {
+    const { expectedVersion, milestones } = SaveMilestonesSchema.parse(input);
+    const enquiry = await this.enquiry(id, true);
+    const quote = await this.currentQuote(id);
+    const chain = quote ? await this.fulfilment(quote.head.id) : undefined;
+    if (!chain?.order) throw conflict('Confirm the sales order before setting payment milestones');
+    if (chain.order.version !== expectedVersion) throw conflict('The order changed. Reload it before saving.');
+    await db().update(salesOrder).set({ payment_milestones: milestones, ...modified(chain.order.version) }).where(eq(salesOrder.id, chain.order.id));
+    // The first milestone due a fixed number of days after the order gets a collection clock; receipts close it (Stage 5).
+    const view = await this.orderView({ ...chain.order, payment_milestones: milestones }, chain.proforma.quote_revision_id);
+    const first = view.milestones.find((m) => m.trigger === 'order');
+    const ordered = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }).format(chain.order.created_at);
+    const due = first ? new Date(Date.parse(`${ordered}T00:00:00Z`) + first.days * 86_400_000).toISOString().slice(0, 10) : null;
+    await upsertExpiryClock({
+      subjectType: 'ord.sales_order.payment', subjectId: chain.order.id, dueDate: due, ownerId: enquiry.ownerId, warnDays: [3, 1],
+      title: `${chain.order.number}: ${first ? `${MILESTONE_KINDS[first.kind]} ${view.currency} ${first.amount}` : 'payment'}`,
+      nextAction: 'Collect payment from the buyer',
+    });
+    await emit({ type: 'ord.sales_order.milestones_set', aggregateType: 'ord.sales_order', aggregateId: chain.order.id });
+    return { version: chain.order.version + 1 };
   }
 
   async makeProforma(id: string) {

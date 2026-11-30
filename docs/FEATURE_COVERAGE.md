@@ -81,7 +81,7 @@ Source of truth: `tmp/export-feature-map/feature_map.json` (9 domains, 36 cards,
 | 2.1.4 | Order changes with buyer confirmation, approval and downstream checks | 2 | S·A·J | Partial | Amending an order revises the accepted quote with a required reason, then re-approval and buyer acceptance. Only then do the PI and order follow it, and issued documents go out of date. Issuing is blocked while an amendment is pending (`trade.spec.ts`, `e2e/stage-2`). Quantity changes and a field-level diff view are planned. |
 | 2.1.5 | Stock reservation and availability, credit holds and make-or-buy shortage queues | 3 | S·A·J | Planned | Reservation + shortage queue St3; credit hold St2 (limit vs open orders), AR-based St5 |
 | 2.1.6 | Recurring orders, split or merged orders, backorders and partial shipments | 4 | S·A | Planned | Split/merge, backorder, partial shipments via shipment lines (BR-12) |
-| 2.1.7 | Advance, LC, CAD and TT payment milestones, plus quantity closeout | 2→5 | S·A·J | Planned | St2: milestones defined on order. St5: receipts close them; qty closeout |
+| 2.1.7 | Advance, LC, CAD and TT payment milestones, plus quantity closeout | 2→5 | S·A·J | Partial | St2 built: the order carries a payment plan (advance, TT, CAD, LC, DA shares totalling 100%, each due days after order, dispatch or BL). Amounts follow the revision the order follows, and the first post-order milestone runs a collection clock (`trade.spec.ts`, `e2e/stage-2`). St5: receipts close milestones; quantity closeout. |
 
 ### Purchasing & suppliers
 

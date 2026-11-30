@@ -57,6 +57,18 @@ test('Stage 2 gate: priced Dubai enquiry to issued export documents with a packi
     await page.getByRole('button', { name: 'Confirm sales order' }).click();
   });
 
+  await test.step('Set the payment plan: 30% advance after order, 70% CAD at bill of lading', async () => {
+    await page.getByRole('button', { name: 'Set milestones' }).click();
+    await page.getByLabel('Share (%)').first().fill('40');
+    await page.getByRole('button', { name: 'Save milestones' }).click();
+    await expect(page.getByRole('alert').filter({ hasText: 'add up to 100%' })).toBeVisible();
+    await page.getByLabel('Share (%)').first().fill('30');
+    await page.getByRole('button', { name: 'Save milestones' }).click();
+    await expect(page.getByText('30% Advance (TT) · 7 days after order')).toBeVisible();
+    await expect(page.getByText('USD 2,032.89')).toBeVisible();
+    await expect(page.getByText('USD 4,743.41')).toBeVisible();
+  });
+
   await test.step('Download the quotation and pro forma invoice PDFs', async () => {
     await pdf(page, 'Download quotation revision 1', testInfo.outputPath('quotation-revision-1.pdf'));
     await pdf(page, 'Download PI PDF', testInfo.outputPath('proforma-invoice.pdf'));

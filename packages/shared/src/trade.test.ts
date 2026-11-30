@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { checkExportDocuments, defaultPacking, igstAmounts, priceQuote, type ExportDocumentSnapshot } from './trade';
+import { checkExportDocuments, milestoneAmounts, SaveMilestonesSchema, defaultPacking, igstAmounts, priceQuote, type ExportDocumentSnapshot } from './trade';
 
 describe('Stage 2 calculations', () => {
   it('allocates charges by goods value and rounds each selling amount before summing', () => {
@@ -51,5 +51,15 @@ describe('Stage 2 calculations', () => {
       'The packing list has a line that is not on the invoice',
       'The IGST amount does not match the invoice value',
     ]);
+  });
+
+  it('splits an order total into milestones that sum exactly, and requires shares totalling 100%', () => {
+    expect(milestoneAmounts('6776.30', 2, [{ pct: '30' }, { pct: '70' }])).toEqual(['2032.89', '4743.41']);
+    expect(milestoneAmounts('100.00', 2, [{ pct: '33.33' }, { pct: '33.33' }, { pct: '33.34' }])).toEqual(['33.33', '33.33', '33.34']);
+    expect(milestoneAmounts('10', 0, [{ pct: '33.33' }, { pct: '66.67' }])).toEqual(['3', '7']);
+    const plan = (pcts: string[]) => SaveMilestonesSchema.safeParse({ expectedVersion: 1, milestones: pcts.map((pct) => ({ kind: 'tt', pct, trigger: 'order', days: 0 })) }).success;
+    expect(plan(['30', '70'])).toBe(true);
+    expect(plan(['30', '60'])).toBe(false);
+    expect(plan(['100.01'])).toBe(false);
   });
 });

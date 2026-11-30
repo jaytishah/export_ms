@@ -172,7 +172,7 @@ erDiagram
 
 | Table | Key columns |
 |---|---|
-| `ord.sales_order` | number, buyer_id, buyer_po_no/date, currency, incoterm_id + named_place, payment_term_id, pol_id, pod_id, final_destination, mode, partial_allowed, transhipment_allowed, tolerance_pct, inspection_agency, doc_requirements jsonb (inherited from buyer, editable), tax_treatment (`EXPWOP`\|`EXPWP`\|`SEZWOP`\|`SEZWP`\|`DEEMED`\|`DOMESTIC`), status, current_rev |
+| `ord.sales_order` | number, buyer_id, buyer_po_no/date, currency, incoterm_id + named_place, payment_term_id, pol_id, pod_id, final_destination, mode, partial_allowed, transhipment_allowed, tolerance_pct, inspection_agency, doc_requirements jsonb (inherited from buyer, editable), tax_treatment (`EXPWOP`\|`EXPWP`\|`SEZWOP`\|`SEZWP`\|`DEEMED`\|`DOMESTIC`), status, current_rev. **Built so far:** proforma_id, number, buyer_po, payment_milestones jsonb (kind, pct, trigger, days; amounts derived per D-47). The order follows the PI's quote_revision_id, which an accepted amendment moves. |
 | `ord.so_line` | product_id, buyer_code, description, qty, uom_id, unit_price, discount, pack_config_id, required_certs[], delivery_date, qty_reserved/produced/packed/shipped/cancelled (maintained by events) |
 | `ord.sales_order_revision` | rev, snapshot jsonb, diff jsonb, reason, buyer_confirmed_at, approval_request_id |
 | `ord.payment_milestone` | kind (`advance`\|`lc`\|`cad`\|`da`\|`tt`), pct or amount, due_basis (`order`\|`bl_date`\|`invoice_date`\|`fixed`), days, status |
