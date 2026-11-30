@@ -12,6 +12,7 @@ import { fmtAmount, fmtDate, fmtQuantity } from '@/lib/format';
 import { useMe } from '@/lib/providers';
 import { documentJobPending, ExportDocuments } from './export-documents';
 import { PackingForm } from './packing-form';
+import { LinkedPurchases } from './linked-purchases';
 import { OrderTerms } from './order-terms';
 import { PaymentMilestones } from './payment-milestones';
 import { Samples } from './samples';
@@ -198,6 +199,7 @@ function Workflow({ id, tenantId, permissions }: { id: string; tenantId: string;
                 <ErrorNote error={errorAt('order/terms')} />
                 <OrderTerms key={`terms-${order.version}`} order={order} canWrite={canWrite} defaultDestination={quote ? `${quote.snapshot.namedPlace}, ${quote.snapshot.buyer.country}` : ''}
                   onSave={(terms) => command({ path: 'order/terms', method: 'PATCH', body: terms })} />
+                {permissions.includes('purchase.read') && <LinkedPurchases salesOrderId={order.id} canRaise={permissions.includes('purchase.write')} />}
                 <ErrorNote error={errorAt('order/milestones')} />
                 {quote && (
                   <PaymentMilestones key={order.version} order={order} canWrite={canWrite} decimals={quote.snapshot.currency.decimals}

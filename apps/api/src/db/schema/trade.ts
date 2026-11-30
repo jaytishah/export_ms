@@ -1,7 +1,8 @@
-import type { ExportDocumentKind, ExportDocumentSnapshot, Milestone, OrderTerms, PackingChange, PackingLine } from '@jahaaz/shared';
-import { customType, integer, jsonb, pgSchema, text, unique, uuid } from 'drizzle-orm/pg-core';
+import type { ExportDocumentKind, ExportDocumentSnapshot, Milestone, OrderTerms, PackingChange, PackingLine, PurchaseStatus } from '@jahaaz/shared';
+import { sql } from 'drizzle-orm';
+import { check, customType, date, index, integer, jsonb, numeric, pgSchema, text, unique, uuid } from 'drizzle-orm/pg-core';
 import { auditCols, jobRun } from './core';
-import { legal_entity } from './masters';
+import { legal_entity, location, party, product, uom } from './masters';
 import { quotation, quoteRevision } from './sales';
 
 export const ord = pgSchema('ord');
@@ -86,3 +87,40 @@ export const revisionPdf = doc.table('revision_pdf', {
   tenant_id: uuid('tenant_id').notNull(),
   bytes: bytea('bytes').notNull(),
 });
+
+/** Purchase order to a supplier (2.2.3), optionally back-to-back with a sales order. */
+export const purchaseOrder = ord.table('purchase_order', {
+  id: uuid('id').primaryKey(),
+  tenant_id: uuid('tenant_id').notNull(),
+  entity_id: uuid('entity_id').notNull().references(() => legal_entity.id),
+  supplier_id: uuid('supplier_id').notNull().references(() => party.id),
+  sales_order_id: uuid('sales_order_id').references(() => salesOrder.id),
+  delivery_location_id: uuid('delivery_location_id').notNull().references(() => location.id),
+  fy: text('fy').notNull(),
+  number: text('number').notNull(),
+  status: text('status').$type<PurchaseStatus>().notNull(),
+  expected_date: date('expected_date', { mode: 'string' }).notNull(),
+  terms: text('terms'),
+  cancel_reason: text('cancel_reason'),
+  ...auditCols(),
+}, (t) => [
+  unique('purchase_order_number_uq').on(t.tenant_id, t.entity_id, t.fy, t.number),
+  index('purchase_order_sales_order_idx').on(t.sales_order_id),
+]);
+
+export const purchaseOrderLine = ord.table('purchase_order_line', {
+  id: uuid('id').primaryKey(),
+  tenant_id: uuid('tenant_id').notNull(),
+  purchase_order_id: uuid('purchase_order_id').notNull().references(() => purchaseOrder.id),
+  line_no: integer('line_no').notNull(),
+  product_id: uuid('product_id').notNull().references(() => product.id),
+  uom_id: uuid('uom_id').notNull().references(() => uom.id),
+  quantity: numeric('quantity', { precision: 18, scale: 6 }).notNull(),
+  unit_price: numeric('unit_price', { precision: 18, scale: 4 }).notNull(),
+  gst_pct: numeric('gst_pct', { precision: 5, scale: 2 }).notNull(),
+  ...auditCols(),
+}, (t) => [
+  unique('purchase_order_line_uq').on(t.purchase_order_id, t.line_no),
+  check('purchase_order_line_quantity_positive', sql`${t.quantity} > 0`),
+  check('purchase_order_line_price_nonnegative', sql`${t.unit_price} >= 0`),
+]);

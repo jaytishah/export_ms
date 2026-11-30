@@ -26,7 +26,7 @@ export const NAV: NavGroup[] = [
   { label: 'Orders & procurement', items: [
     { label: 'Sales orders', href: '/sales/orders', stage: 2, perm: ['buyers.read', 'products.read'] },
     { label: 'Suppliers & partners', href: '/masters/party', stage: 1, perm: 'partners.read' },
-    { label: 'Purchasing', stage: 3 },
+    { label: 'Purchasing', href: '/purchasing', stage: 3, perm: 'purchase.read' },
   ] },
   { label: 'Inventory & manufacturing', items: [
     { label: 'Products', href: '/masters/product', stage: 1, perm: 'products.read' },

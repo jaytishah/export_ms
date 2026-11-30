@@ -89,7 +89,7 @@ Source of truth: `tmp/export-feature-map/feature_map.json` (9 domains, 36 cards,
 |---|---|---|---|---|---|
 | 2.2.1 | Purchase requests from orders, stock shortages or material planning | 3 | S·A·J | Planned | From SO shortage, reorder level or MRP |
 | 2.2.2 | Multi-vendor RFQs and comparisons by price, lead time, quality and terms | 3 | S·A | Planned | Comparison matrix price/lead time/quality/terms |
-| 2.2.3 | POs, back-to-back SO links, drop-ship, approvals and delivery commitments | 3 | S·A | Planned |  |
+| 2.2.3 | POs, back-to-back SO links, drop-ship, approvals and delivery commitments | 3 | S·A | Partial | Purchase orders to suppliers or job workers with INR lines, GST slabs and totals; optional back-to-back link to a sales order with line copy; draft edits with version checks, approval (`purchase.approve`), sent, closed or cancelled with reason; supplier PDF; register and links from the sales order (`purchasing.test.ts`, `purchasing.spec.ts`, `e2e/stage-3-purchasing`). Drop-ship and delivery commitment tracking are planned. |
 | 2.2.4 | Goods receipt (GRN), supplier dispatch notices, rejects and receipt evidence | 3 | S·A | Planned | GRN with photos/evidence, rejects, batch capture |
 | 2.2.5 | PO–invoice and PO–GRN–invoice matching, duplicate and variance review | 3 | S·A | Planned | Match logic + tolerance routing St3; AP posting St5 |
 | 2.2.6 | Purchase returns, vendor credits, service or job-work POs and advances | 3 | S·A | Planned | Advance postings St5 |

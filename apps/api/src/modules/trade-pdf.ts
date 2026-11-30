@@ -1,5 +1,5 @@
 import { chromium } from 'playwright';
-import { Dec, EXPORT_DOCUMENT_LABELS, formatAmount, packageRanges, type CommercialSnapshot, type ExportDocumentKind, type Issuer, type Milestone, type TermsSnapshot, MILESTONE_KINDS, MILESTONE_TRIGGERS, type ExportDocumentSnapshot } from '@jahaaz/shared';
+import { Dec, EXPORT_DOCUMENT_LABELS, formatAmount, packageRanges, type CommercialSnapshot, type ExportDocumentKind, type Issuer, type Milestone, type PurchaseOrderView, type TermsSnapshot, MILESTONE_KINDS, MILESTONE_TRIGGERS, type ExportDocumentSnapshot } from '@jahaaz/shared';
 
 type DocumentLabel = { kind: ExportDocumentKind; number: string; revision: number };
 
@@ -111,7 +111,7 @@ function closing(exporter: string, issuer: Issuer, withBank: boolean) {
 }
 
 function declaration(tax: ExportDocumentSnapshot['tax']) {
-  const inr = (value: string) => `INR ${decimal(value, 2)}`;
+  const inr = (value: string) => `INR ${formatAmount(value, { scale: 2, style: 'indian' })}`;
   return tax.treatment === 'lut'
     ? `<p class="declaration">Supply meant for export under LUT without payment of IGST. LUT ARN ${escapeHtml(tax.lutArn)} (FY ${escapeHtml(tax.lutFy)}).</p>`
     : `<p class="declaration">Supply meant for export on payment of IGST. Taxable value ${inr(tax.taxableInr)} at ${escapeHtml(tax.fxRate)} INR per unit; IGST ${escapeHtml(tax.ratePct)}% ${inr(tax.igstInr)}.</p>`;
@@ -271,6 +271,37 @@ function contractHtml(c: ContractData, issuer: Issuer, date: string, isSample: b
 
 export async function renderContractPdf(c: ContractData, issuer: Issuer, date: string, isSample = false) {
   const [pdf] = await renderPdfs([{ html: contractHtml(c, issuer, date, isSample), footer: `${c.number} · Sales contract` }]);
+  return pdf!;
+}
+
+/** Purchase order sent to a supplier: buyer and supplier, delivery point and date, priced lines with GST, totals. */
+export async function renderPurchaseOrderPdf(
+  po: PurchaseOrderView, addresses: { buyerAddress: string; iec: string; supplierAddress: string; deliveryAddress: string }, issuer: Issuer,
+) {
+  const inr = (value: string) => formatAmount(value, { scale: 2, style: 'indian' });
+  const rows = po.lines.map((line) => `<tr><td>${escapeHtml(line.description)}<span class="sub">${escapeHtml(line.sku)}</span></td>
+    <td class="num">${decimal(line.quantity, 6, true)}<span class="sub">${escapeHtml(line.unit)}</span></td>
+    <td class="num">${decimal(line.unitPrice, 4, true)}</td><td class="num">${inr(line.taxable)}</td>
+    <td class="num">${escapeHtml(line.gstPct)}%<span class="sub">${inr(line.gst)}</span></td><td class="num">${inr(line.total)}</td></tr>`).join('');
+  const html = page('Purchase order', `${po.number} · ${longDate(po.createdAt.slice(0, 10))}`, false, `
+    <section class="parties">
+      <div class="party"><span class="label">Buyer</span><strong>${escapeHtml(po.entityName)}</strong>
+        <p class="address">${escapeHtml(addresses.buyerAddress)}</p><p>IEC ${escapeHtml(addresses.iec)}</p></div>
+      <div class="party"><span class="label">Supplier</span><strong>${escapeHtml(po.supplierName)}</strong>
+        <p class="address">${escapeHtml(addresses.supplierAddress)}</p>${po.supplierGstin ? `<p>GSTIN ${escapeHtml(po.supplierGstin)}</p>` : ''}</div>
+    </section>
+    <section class="info">
+      <div><span class="label">Deliver to</span><p>${escapeHtml(po.deliveryLocation)}</p><p class="sub">${escapeHtml(addresses.deliveryAddress)}</p></div>
+      <div><span class="label">Delivery by</span><p>${escapeHtml(longDate(po.expectedDate))}</p></div>
+      ${po.salesOrder ? `<div><span class="label">Against export order</span><p>${escapeHtml(po.salesOrder.number)}</p></div>` : ''}
+    </section>
+    <table><colgroup><col style="width:32%"><col style="width:13%"><col style="width:13%"><col style="width:14%"><col style="width:13%"><col style="width:15%"></colgroup>
+      <thead><tr><th>Item</th><th class="num">Quantity</th><th class="num">Rate (INR)</th><th class="num">Taxable (INR)</th><th class="num">GST</th><th class="num">Total (INR)</th></tr></thead>
+      <tbody>${rows}</tbody></table>
+    <div class="invoice-total" style="margin-top:12pt"><span class="label">Taxable INR ${inr(po.taxable)} · GST INR ${inr(po.gst)}</span><strong>INR ${inr(po.total)}</strong></div>
+    ${po.terms ? `<section class="terms"><p><span class="label">Terms</span> <span class="address">${escapeHtml(po.terms)}</span></p></section>` : ''}
+    ${closing(po.entityName, { ...issuer, bank: null }, false)}`);
+  const [pdf] = await renderPdfs([{ html, footer: po.number }]);
   return pdf!;
 }
 

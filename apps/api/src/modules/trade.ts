@@ -221,7 +221,7 @@ export class TradeService {
     const plan = order.payment_milestones ?? [];
     const amounts = milestoneAmounts(total, currency.decimals, plan);
     return {
-      number: order.number, buyerPo: order.buyer_po, version: order.version, currency: currency.code,
+      id: order.id, number: order.number, buyerPo: order.buyer_po, version: order.version, currency: currency.code,
       milestones: plan.map((milestone, i) => ({ ...milestone, amount: amounts[i]! })),
       terms: order.terms, printedTerms: order.terms ? await this.printedTerms(order.terms) : null,
     };

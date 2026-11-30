@@ -227,7 +227,7 @@ export interface TradeWorkspace {
   } | null;
   proforma: { number: string; createdAt: string } | null;
   order: {
-    number: string; buyerPo: string | null; version: number; currency: string; milestones: (Milestone & { amount: string })[];
+    id: string; number: string; buyerPo: string | null; version: number; currency: string; milestones: (Milestone & { amount: string })[];
     terms: OrderTerms | null; printedTerms: TermsSnapshot | null;
   } | null;
   shipment: {

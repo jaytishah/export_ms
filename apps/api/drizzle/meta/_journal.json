@@ -85,6 +85,20 @@
       "when": 1796026733586,
       "tag": "0011_contract_clauses",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1796028372471,
+      "tag": "0012_purchase_orders",
+      "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1796028374494,
+      "tag": "0013_purchasing_grants_and_series",
+      "breakpoints": true
     }
   ]
 }
