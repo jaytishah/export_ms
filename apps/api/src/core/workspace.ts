@@ -44,7 +44,8 @@ export class SearchController {
       c.scope === 'own' && ownKinds.length
         ? or(sql`${searchDoc.entity_type} not in ${ownKinds}`, eq(searchDoc.owner_id, c.userId!))
         : undefined,
-    )).orderBy(sql`similarity(${searchDoc.title}, ${term}) desc`).limit(20);
+    // Ties go to the newest record: entity ids are UUIDv7, so they sort by creation time.
+    )).orderBy(sql`similarity(${searchDoc.title}, ${term}) desc`, desc(searchDoc.entity_id)).limit(20);
     return { results: rows };
   }
 }
