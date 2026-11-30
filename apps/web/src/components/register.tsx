@@ -1,0 +1,60 @@
+'use client';
+
+import { useQuery } from '@tanstack/react-query';
+import { useState } from 'react';
+import { Button, Card, Empty, ErrorNote, Input, PageHeader, Spinner } from '@/components/ui';
+import { api, qs, type ListResponse } from '@/lib/api';
+import { useMe } from '@/lib/providers';
+
+export interface Column<T> { header: string; cell: (row: T) => React.ReactNode; numeric?: boolean }
+
+/** Searchable, paged read-only register (quotations, orders). Rows link into the enquiry workflow. */
+export function Register<T>({ title, intro, endpoint, searchLabel, placeholder, empty, columns, rowKey }: {
+  title: string; intro: string; endpoint: string; searchLabel: string; placeholder: string; empty: string;
+  columns: Column<T>[]; rowKey: (row: T) => string;
+}) {
+  const { data: me, isPending: mePending, error: meError } = useMe();
+  const [search, setSearch] = useState('');
+  const [page, setPage] = useState(1);
+  const allowed = !!me?.tenant && me.permissions.includes('buyers.read') && me.permissions.includes('products.read');
+  const list = useQuery({
+    queryKey: [endpoint, me?.tenant?.id, search, page],
+    queryFn: () => api<ListResponse<T>>(`${endpoint}${qs({ q: search, page })}`),
+    enabled: allowed,
+  });
+  if (mePending) return <Spinner />;
+  if (meError) return <ErrorNote error={meError} />;
+  if (!allowed) return <ErrorNote error={new Error(`You do not have permission to view ${title.toLowerCase()} in this workspace.`)} />;
+
+  return (
+    <div className="max-w-6xl space-y-4">
+      <PageHeader title={title}><p className="mt-0.5 text-[13px] text-muted">{intro}</p></PageHeader>
+      <Input className="max-w-xs" aria-label={searchLabel} placeholder={placeholder} maxLength={160} value={search}
+        onChange={(event) => { setSearch(event.target.value); setPage(1); }} />
+      <ErrorNote error={list.error} />
+      {list.isPending ? <Spinner /> : list.data && (list.data.rows.length === 0 ? <Empty title={empty} /> : (
+        <Card className="overflow-x-auto p-0">
+          <table className="w-full text-left text-[13px]">
+            <thead className="bg-paper text-xs text-muted">
+              <tr>{columns.map((column) => <th key={column.header} scope="col" className={`px-4 py-2 ${column.numeric ? 'text-right' : ''}`}>{column.header}</th>)}</tr>
+            </thead>
+            <tbody className="divide-y divide-line">
+              {list.data.rows.map((row) => (
+                <tr key={rowKey(row)}>
+                  {columns.map((column) => <td key={column.header} className={`px-4 py-2.5 align-top ${column.numeric ? 'tnum text-right whitespace-nowrap' : ''}`}>{column.cell(row)}</td>)}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </Card>
+      ))}
+      {list.data && list.data.total > list.data.pageSize && (
+        <div className="flex items-center gap-2 text-[13px] text-muted">
+          Page {list.data.page} of {Math.ceil(list.data.total / list.data.pageSize)}
+          <Button type="button" size="sm" disabled={page === 1} onClick={() => setPage(page - 1)}>Previous</Button>
+          <Button type="button" size="sm" disabled={page * list.data.pageSize >= list.data.total} onClick={() => setPage(page + 1)}>Next</Button>
+        </div>
+      )}
+    </div>
+  );
+}

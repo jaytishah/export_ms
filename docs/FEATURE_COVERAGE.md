@@ -378,7 +378,7 @@ Source of truth: `tmp/export-feature-map/feature_map.json` (9 domains, 36 cards,
 | 8.2.1 | Role dashboards for owners, sales, export ops, finance, warehouse, QC and compliance | 1→6 | S·A | Partial | St1 built: home with setup checklist, deadlines, notifications (`e2e/stage-1`). Role widgets land per stage. |
 | 8.2.2 | Pipeline, margins, cash, claims, shipment risk, loading and procurement queues | 2→5 | S·A | Planned | Pipeline St2, procurement/loading St3, shipment risk St4, cash/margin/claims St5 |
 | 8.2.3 | Buyer, rep, product, country and source KPIs, LTV, conversion and target variance | 6 | S·A | Planned |  |
-| 8.2.4 | Sales, contract, stock, purchase, brokerage, freight, licence and realisation registers | 2→5 | S·A | Planned | Each register ships with its stage |
+| 8.2.4 | Sales, contract, stock, purchase, brokerage, freight, licence and realisation registers | 2→5 | S·A | Partial | St2 built: quotation and sales order registers with search, status, value and export document status (issued, out of date, not issued), scoped to visible buyers (`trade.spec.ts`, `e2e/stage-2`). Stock, purchase, freight, licence and realisation registers arrive with their stages. |
 | 8.2.5 | Quote vs actual shipment P&L, inventory ageing and compliance exceptions | 5 | S·A | Planned |  |
 | 8.2.6 | Report builder, pivots, scheduled delivery, Excel/CSV, embedded BI and natural-language queries | 1→6 | S·A·J | Partial | St1 built: CSV export on every master list, formula-injection safe (`masters.spec`). Builder/pivots/schedules St6. |
 | 8.2.7 | Market intelligence by HS code, with demand, price and seasonality trends | — | — | Deferred | Needs a licensed trade-data provider |

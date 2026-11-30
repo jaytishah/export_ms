@@ -130,6 +130,15 @@ test('Stage 2 gate: priced Dubai enquiry to issued export documents with a packi
     await page.getByRole('button', { name: 'Record acceptance' }).click();
     await expect(page.getByText('The order was amended since issuance')).toBeVisible();
     await page.getByRole('button', { name: 'Reissue documents' }).click();
-    await pdf(page, 'Download commercial invoice revision 2', testInfo.outputPath('commercial-invoice-revision-2.pdf'));
+    await pdf(page, 'Download commercial invoice revision 3', testInfo.outputPath('commercial-invoice-revision-3-amended.pdf'));
+  });
+
+  await test.step('Find the order in the Sales orders register', async () => {
+    await page.getByRole('link', { name: 'Sales orders' }).click();
+    await page.getByLabel('Search sales orders').fill('DUBAI-BOX-1000');
+    const newest = page.getByRole('row').nth(1);
+    await expect(newest).toContainText('PO DUBAI-BOX-1000');
+    await expect(newest).toContainText('Issued');
+    await expect(newest).not.toContainText('Terms missing');
   });
 });

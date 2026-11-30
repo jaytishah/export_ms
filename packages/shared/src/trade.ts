@@ -252,3 +252,14 @@ export function checkExportDocuments(snapshot: ExportDocumentSnapshot): string[]
   }
   return issues;
 }
+
+export interface QuoteListRow {
+  enquiryId: string; enquiryTitle: string; number: string; revision: number; status: QuoteStatus; buyerName: string;
+  total: string; currency: string; validUntil: string; updatedAt: string;
+}
+
+export interface OrderListRow {
+  enquiryId: string; number: string; buyerName: string; buyerPo: string | null; proformaNumber: string;
+  total: string; currency: string; shipmentNumber: string | null; termsSet: boolean; milestones: number;
+  amendmentPending: boolean; createdAt: string; documents: 'not_issued' | 'current' | 'stale';
+}

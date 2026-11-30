@@ -305,4 +305,29 @@ describe('Stage 2 sales to documents', () => {
     const changed = await read();
     expect(changed.documents.every(({ sourceVersion }) => sourceVersion < changed.shipment!.version)).toBe(true);
   });
+
+  it('lists quotations and orders with document status, scoped to what the user may see', async () => {
+    const owner = await login(A_OWNER);
+    const buyerId = await masterId(owner, 'buyer', 'Gulf Demo');
+    const order = await toPacking(owner, buyerId, 'Register listing order', {});
+    const workspace = await order.read();
+    const orderRow = async () => (await owner.get('/v1/sales/orders').query({ q: workspace.order!.number }).expect(200)).body.rows[0];
+    expect(await orderRow()).toMatchObject({
+      enquiryId: order.id, buyerName: 'Gulf Demo Building Materials LLC', total: '6776.30', currency: 'USD',
+      termsSet: true, milestones: 0, amendmentPending: false, documents: 'not_issued',
+    });
+    const handler = (await getApp()).get(TradeDocumentsService);
+    await owner.post(`${order.path}/documents`).send({ expectedVersion: order.version }).expect(201);
+    expect(await processNextJob('jobs', (job) => handler.process(job))).toBe(true);
+    expect((await orderRow()).documents).toBe('current');
+    await owner.patch(`${order.path}/order/terms`).send({ ...(await orderTerms(owner, (await order.read()).order!.version)), inspection: 'Buyer QC' }).expect(200);
+    expect((await orderRow()).documents).toBe('stale');
+
+    const quotes = (await owner.get('/v1/sales/quotations').query({ q: 'Register listing order' }).expect(200)).body;
+    expect(quotes).toMatchObject({ total: 1, rows: [{ enquiryId: order.id, revision: 1, status: 'accepted', total: '6776.30' }] });
+    for (const other of [await login(A_SALES), await login(B_OWNER)]) {
+      expect((await other.get('/v1/sales/orders').query({ q: workspace.order!.number }).expect(200)).body.total).toBe(0);
+      expect((await other.get('/v1/sales/quotations').query({ q: 'Register listing order' }).expect(200)).body.total).toBe(0);
+    }
+  });
 });
