@@ -2,9 +2,12 @@
 import { useQueries, useQuery } from '@tanstack/react-query';
 import { Check } from 'lucide-react';
 import Link from 'next/link';
+import { useState } from 'react';
+import { MASTER_KINDS } from '@jahaaz/shared';
 import { api, qs, type ListResponse, type Row } from '@/lib/api';
 import { daysUntil, fmtDate, fmtDateTime } from '@/lib/format';
 import { useMe } from '@/lib/providers';
+import { SalesOverview } from '@/components/sales-overview';
 import { MyTasks } from '@/components/tasks';
 import { Badge, Card, Empty, PageHeader, Spinner, cx } from '@/components/ui';
 
@@ -23,6 +26,14 @@ const SETUP = [
 
 const STATUS_TONE: Record<string, 'warn' | 'bad' | 'neutral'> = { warning: 'warn', critical: 'bad', breached: 'bad', running: 'neutral' };
 
+/** Where a deadline's subject lives in the app; tasks have no page of their own yet. */
+function clockLink(subjectType: string, subjectId: string): string | null {
+  if (subjectType.startsWith('sales.opportunity')) return `/sales/enquiries/${subjectId}`;
+  if (subjectType.startsWith('ord.sales_order')) return '/sales/orders';
+  const kind = subjectType.split('.')[1];
+  return (MASTER_KINDS as readonly string[]).includes(kind ?? '') && subjectType.split('.').length === 2 ? `/masters/${kind}/${subjectId}` : null;
+}
+
 export default function HomePage() {
   const me = useMe();
   const counts = useQueries({
@@ -33,6 +44,7 @@ export default function HomePage() {
     })),
   });
   const clocks = useQuery({ queryKey: ['clocks'], queryFn: () => api<Clock[]>('/v1/clocks') });
+  const [showAll, setShowAll] = useState(false);
   const notes = useQuery({ queryKey: ['notifications'], queryFn: () => api<Notification[]>('/v1/notifications') });
   const doneCount = counts.filter((c) => (c.data?.total ?? 0) > 0).length;
   const hour = new Date().getHours();
@@ -49,12 +61,14 @@ export default function HomePage() {
             <Empty title="No open deadlines">Add expiry dates to licences and LUTs to track them here.</Empty>
           ) : (
             <ul className="divide-y divide-line">
-              {clocks.data.map((c) => {
+              {(showAll ? clocks.data : clocks.data.slice(0, 8)).map((c) => {
                 const d = daysUntil(c.due_at);
+                const href = clockLink(c.subject_type, c.subject_id);
                 return (
                   <li key={c.id} className="flex items-center gap-3 py-2">
                     <Badge tone={STATUS_TONE[c.status] ?? 'neutral'} className="w-20 justify-center capitalize">{c.status}</Badge>
-                    <Link href={c.subject_type === 'sales.opportunity' ? `/sales/enquiries/${c.subject_id}` : `/masters/${c.subject_type.split('.')[1]}/${c.subject_id}`} className="min-w-0 flex-1 truncate text-[13px] hover:underline">{c.title}</Link>
+                    {href ? <Link href={href} className="min-w-0 flex-1 truncate text-[13px] hover:underline">{c.title}</Link>
+                      : <span className="min-w-0 flex-1 truncate text-[13px]">{c.title}</span>}
                     <span className={cx('tnum font-mono text-xs', d <= 7 ? 'text-bad' : d <= 60 ? 'text-warn' : 'text-muted')}>
                       {d < 0 ? `${-d} days overdue` : `${d} days`}
                     </span>
@@ -63,6 +77,11 @@ export default function HomePage() {
                 );
               })}
             </ul>
+          )}
+          {(clocks.data?.length ?? 0) > 8 && (
+            <button type="button" className="mt-2 text-[13px] font-medium text-teal-700 hover:underline" onClick={() => setShowAll(!showAll)}>
+              {showAll ? 'Show the 8 most urgent' : `Show all ${clocks.data!.length}`}
+            </button>
           )}
         </Card>
         <Card title={counts.some((c) => c.isLoading) ? 'Setup' : `Setup · ${doneCount} of ${SETUP.length}`}>
@@ -81,7 +100,8 @@ export default function HomePage() {
             })}
           </ul>}
         </Card>
-        <MyTasks className="lg:col-span-3" />
+        {me.data?.permissions.includes('buyers.read') && me.data.permissions.includes('products.read') && <SalesOverview className="lg:col-span-2" />}
+        <MyTasks />
         <Card title="Recent notifications" className="lg:col-span-2">
           {!notes.data?.length ? <Empty title="You are all caught up" /> : (
             <ul className="divide-y divide-line">
@@ -96,7 +116,7 @@ export default function HomePage() {
         </Card>
         <Card title="Coming in the next stages">
           <p className="text-[13px] text-muted">
-            Enquiries, costing, quotes, proforma invoices, orders and the first document pack arrive in Stage 2. The left menu shows when each module lands.
+            Purchasing, inventory, production and quality arrive in Stage 3, then shipping and customs, finance and realisation, growth and AI, and partner access. The left menu shows when each module lands.
           </p>
         </Card>
       </div>

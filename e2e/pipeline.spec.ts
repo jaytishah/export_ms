@@ -36,6 +36,7 @@ test('moves an enquiry through the pipeline, with a next step and a loss reason'
     await page.getByRole('button', { name: 'Add task' }).click();
     await expect(page.getByRole('checkbox', { name: `Complete task ${task}` })).toBeVisible();
     await page.getByRole('link', { name: 'Home' }).click();
+    await expect(page.getByText('Quotes awaiting approval')).toBeVisible();
     const mine = page.getByRole('listitem').filter({ hasText: task });
     await expect(mine.getByRole('link', { name: title })).toBeVisible();
     await mine.getByRole('checkbox').click();

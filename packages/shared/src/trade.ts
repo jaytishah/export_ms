@@ -298,3 +298,9 @@ export function approvalExceptions(
   }
   return reasons;
 }
+
+export interface SalesOverview {
+  pipeline: { currency: string; open: string; weighted: string }[];
+  quotes: { awaitingApproval: number; expiringSoon: number; expired: number };
+  orders: { termsMissing: number; noPaymentPlan: number; documentsNotIssued: number; documentsStale: number; amendmentsPending: number };
+}

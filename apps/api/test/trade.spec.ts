@@ -328,6 +328,15 @@ describe('Stage 2 sales to documents', () => {
     await owner.patch(`${order.path}/order/terms`).send({ ...(await orderTerms(owner, (await order.read()).order!.version)), inspection: 'Buyer QC' }).expect(200);
     expect((await orderRow()).documents).toBe('stale');
 
+    const overview = (await owner.get('/v1/sales/overview').expect(200)).body;
+    expect(overview.orders.documentsStale).toBeGreaterThanOrEqual(1);
+    expect(overview.orders.noPaymentPlan).toBeGreaterThanOrEqual(1);
+    expect(overview.pipeline).toEqual(expect.arrayContaining([expect.objectContaining({ currency: 'USD' })]));
+    const scoped = (await (await login(A_SALES)).get('/v1/sales/overview').expect(200)).body;
+    expect(scoped.orders.documentsStale).toBeLessThan(overview.orders.documentsStale);
+    expect((await (await login(B_OWNER)).get('/v1/sales/overview').expect(200)).body.orders).toEqual({
+      termsMissing: 0, noPaymentPlan: 0, documentsNotIssued: 0, documentsStale: 0, amendmentsPending: 0,
+    });
     const quotes = (await owner.get('/v1/sales/quotations').query({ q: 'Register listing order' }).expect(200)).body;
     expect(quotes).toMatchObject({ total: 1, rows: [{ enquiryId: order.id, revision: 1, status: 'accepted', total: '6776.30' }] });
     const byBuyer = (await owner.get('/v1/sales/orders').query({ buyerId, q: workspace.order!.number }).expect(200)).body;

@@ -1,7 +1,7 @@
 import { Controller, Get, Param, ParseUUIDPipe, Query } from '@nestjs/common';
 import { and, count, desc, eq, ilike, or, sql, type SQL } from 'drizzle-orm';
 import { z } from 'zod';
-import type { BuyerTradeSummary, OrderListRow, QuoteListRow } from '@jahaaz/shared';
+import type { BuyerTradeSummary, OrderListRow, QuoteListRow, SalesOverview } from '@jahaaz/shared';
 import { ctx, db } from '../core/context';
 import { notFound } from '../core/errors';
 import { Can } from '../core/http';
@@ -106,6 +106,58 @@ export class SalesListsController {
     return {
       enquiries: row.enquiries, openQuotes: row.open_quotes, orders: row.orders, lastOrderAt: row.last_order,
       orderValue: values.rows.map((v) => ({ currency: v.currency, total: v.total })),
+    };
+  }
+
+  /** Home overview: what needs attention across visible quotes and orders, plus the weighted open pipeline. */
+  @Get('overview')
+  async overview(): Promise<SalesOverview> {
+    const c = ctx();
+    const own = c.scope === 'own' ? sql`and b.owner_id = ${c.userId}` : sql``;
+    const pipeline = await db().execute<{ currency: string; open: string; weighted: string }>(sql`
+      with deal as (
+        select coalesce(r.snapshot->'currency'->>'code', cur.code) as currency,
+               coalesce((r.snapshot->>'total')::numeric, o.estimate_value) as value,
+               coalesce(st.probability_pct, first_open.probability_pct) as pct,
+               coalesce(st.outcome, case when q.status = 'accepted' then 'won' else 'open' end) as outcome
+        from sales.opportunity o
+        join mdm.buyer b on b.id = o.buyer_id
+        left join core.pipeline_stage st on st.id = o.stage_id and st.archived_at is null
+        left join lateral (select probability_pct from core.pipeline_stage s where s.outcome = 'open' and s.archived_at is null
+                           order by s.sort_order limit 1) first_open on true
+        left join mdm.currency cur on cur.id = o.estimate_currency_id
+        left join sales.quotation q on q.opportunity_id = o.id
+        left join sales.quotation_revision r on r.quotation_id = q.id and r.revision = q.revision
+        where true ${own})
+      select currency, sum(value)::numeric(18,2)::text as open, sum(value * pct / 100)::numeric(18,2)::text as weighted
+      from deal where outcome = 'open' and value is not null and currency is not null group by currency order by currency`);
+    const today = sql`(now() at time zone 'Asia/Kolkata')::date`;
+    const [quotes] = (await db().execute<{ awaiting: number; soon: number; expired: number }>(sql`
+      select count(*) filter (where q.status = 'draft')::int as awaiting,
+             count(*) filter (where q.status in ('approved', 'sent') and (r.snapshot->>'validUntil')::date between ${today} and ${today} + 7)::int as soon,
+             count(*) filter (where q.status <> 'accepted' and (r.snapshot->>'validUntil')::date < ${today})::int as expired
+      from sales.quotation q join sales.quotation_revision r on r.quotation_id = q.id and r.revision = q.revision
+      join sales.opportunity o on o.id = q.opportunity_id join mdm.buyer b on b.id = o.buyer_id where true ${own}`)).rows;
+    const [orders] = (await db().execute<{ terms: number; plan: number; not_issued: number; stale: number; amending: number }>(sql`
+      with o as (
+        select so.terms, so.payment_milestones, q.status, sh.version,
+               (select max(dr.source_version) from doc.document d join doc.document_revision dr on dr.document_id = d.id where d.shipment_id = sh.id) as issued
+        from ord.sales_order so join ord.proforma_invoice p on p.id = so.proforma_id join sales.quotation q on q.id = p.quotation_id
+        join sales.opportunity op on op.id = q.opportunity_id join mdm.buyer b on b.id = op.buyer_id
+        left join lgx.shipment sh on sh.sales_order_id = so.id where true ${own})
+      select count(*) filter (where terms is null)::int as terms,
+             count(*) filter (where coalesce(jsonb_array_length(payment_milestones), 0) = 0)::int as plan,
+             count(*) filter (where issued is null)::int as not_issued,
+             count(*) filter (where issued is not null and issued <> version)::int as stale,
+             count(*) filter (where status <> 'accepted')::int as amending
+      from o`)).rows;
+    return {
+      pipeline: pipeline.rows,
+      quotes: { awaitingApproval: quotes!.awaiting, expiringSoon: quotes!.soon, expired: quotes!.expired },
+      orders: {
+        termsMissing: orders!.terms, noPaymentPlan: orders!.plan, documentsNotIssued: orders!.not_issued,
+        documentsStale: orders!.stale, amendmentsPending: orders!.amending,
+      },
     };
   }
 }
