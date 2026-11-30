@@ -1,6 +1,6 @@
 import { sql } from 'drizzle-orm';
-import { check, date, index, integer, jsonb, numeric, pgSchema, text, unique, uuid } from 'drizzle-orm/pg-core';
-import type { CommercialSnapshot, QuoteDraft, QuoteStatus } from '@jahaaz/shared';
+import { boolean, check, date, index, integer, jsonb, numeric, pgSchema, text, unique, uuid } from 'drizzle-orm/pg-core';
+import type { CommercialSnapshot, QuoteDraft, QuoteStatus, SampleStatus } from '@jahaaz/shared';
 import { auditCols } from './core';
 import { buyer, currency, legal_entity, pipeline_stage, product, uom } from './masters';
 
@@ -64,3 +64,26 @@ export const quoteRevision = sales.table('quotation_revision', {
   snapshot: jsonb('snapshot').$type<CommercialSnapshot>().notNull(),
   ...auditCols(),
 }, (t) => [unique('quotation_revision_uq').on(t.quotation_id, t.revision)]);
+
+/** Product samples sent against an enquiry (1.3.6). */
+export const sample = sales.table('sample', {
+  id: uuid('id').primaryKey(),
+  tenant_id: uuid('tenant_id').notNull(),
+  opportunity_id: uuid('opportunity_id').notNull().references(() => opportunity.id),
+  product_id: uuid('product_id').notNull().references(() => product.id),
+  uom_id: uuid('uom_id').notNull().references(() => uom.id),
+  quantity: numeric('quantity', { precision: 12, scale: 3 }).notNull(),
+  purpose: text('purpose').notNull(),
+  cost_inr: numeric('cost_inr', { precision: 14, scale: 2 }),
+  status: text('status').$type<SampleStatus>().notNull(),
+  courier: text('courier'),
+  awb: text('awb'),
+  dispatched_on: date('dispatched_on', { mode: 'string' }),
+  delivered_on: date('delivered_on', { mode: 'string' }),
+  feedback: text('feedback'),
+  approved: boolean('approved'),
+  ...auditCols(),
+}, (t) => [
+  index('sample_opportunity_idx').on(t.opportunity_id),
+  check('sample_quantity_positive', sql`${t.quantity} > 0`),
+]);

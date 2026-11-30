@@ -66,3 +66,32 @@ export interface PipelineBoard {
   stages: { id: string; name: string; probabilityPct: number; outcome: StageOutcome; deals: Deal[];
     totals: { currency: string; value: string; weighted: string }[] }[];
 }
+
+export const SAMPLE_STATUSES = ['requested', 'in_production', 'dispatched', 'delivered', 'feedback'] as const;
+export type SampleStatus = (typeof SAMPLE_STATUSES)[number];
+export const SAMPLE_LABELS: Record<SampleStatus, string> = {
+  requested: 'Requested', in_production: 'In production', dispatched: 'Dispatched', delivered: 'Delivered', feedback: 'Feedback received',
+};
+
+export const CreateSampleSchema = z.object({
+  productId: z.uuid('Choose a product'),
+  quantity: z.string().trim().regex(/^\d{1,9}(\.\d{1,3})?$/, 'Enter a quantity').refine((v) => /[1-9]/.test(v), 'Enter a quantity above zero'),
+  purpose: z.string().trim().min(2, 'Say what the sample is for').max(240),
+  costInr: z.string().trim().regex(/^\d{1,12}(\.\d{1,2})?$/, 'Enter a cost in rupees').optional().or(z.literal('')),
+});
+export type CreateSample = z.infer<typeof CreateSampleSchema>;
+
+/** Moves a sample one step forward; dispatch needs courier and AWB, feedback needs the buyer's words. */
+export const AdvanceSampleSchema = z.discriminatedUnion('to', [
+  z.object({ to: z.literal('in_production'), version: z.number().int().positive() }),
+  z.object({ to: z.literal('dispatched'), version: z.number().int().positive(), courier: z.string().trim().min(2).max(80), awb: z.string().trim().min(3).max(60) }),
+  z.object({ to: z.literal('delivered'), version: z.number().int().positive() }),
+  z.object({ to: z.literal('feedback'), version: z.number().int().positive(), feedback: z.string().trim().min(2).max(1000), approved: z.boolean() }),
+]);
+export type AdvanceSample = z.infer<typeof AdvanceSampleSchema>;
+
+export interface Sample {
+  id: string; version: number; productName: string; sku: string; quantity: string; unit: string; purpose: string;
+  costInr: string | null; status: SampleStatus; courier: string | null; awb: string | null; dispatchedOn: string | null;
+  deliveredOn: string | null; feedback: string | null; approved: boolean | null; createdAt: string;
+}

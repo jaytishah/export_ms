@@ -56,7 +56,7 @@ Source of truth: `tmp/export-feature-map/feature_map.json` (9 domains, 36 cards,
 | 1.3.3 | Incentive scenarios, price tiers, MOQ, validity and margin floors | 2 | S·A | Partial | Margin floor enforced through exception approval (`trade.spec.ts`). Price tiers, MOQ and incentive scenarios are planned. |
 | 1.3.4 | RFQs and tenders, quote revisions, discounts and price approvals | 2 | S·A | Partial | Numbered quote, immutable revisions, approval permission and a validity clock on sending (`trade.spec.ts`). |
 | 1.3.5 | Tracked PDF or Excel quotes, buyer acceptance and e-signature | 2→7 | S·A·J | Partial | Staff record buyer acceptance with a reference on the sent revision, and each revision downloads as a PDF (`trade.spec.ts`). Excel export, tracked share link and e-signature are planned. |
-| 1.3.6 | Sample request, production, courier tracking, cost and buyer feedback | 2 | S·A | Planned | Courier tracking adapter arrives St4 |
+| 1.3.6 | Sample request, production, courier tracking, cost and buyer feedback | 2 | S·A | Partial | Samples per enquiry: product, quantity, purpose and cost; requested → in production → dispatched (courier + AWB) → delivered → buyer feedback with approval, in order, audited and scoped (`samples.spec.ts`, `e2e/pipeline`). Live courier tracking arrives with the St4 courier adapter. |
 
 ### Campaigns & automation
 

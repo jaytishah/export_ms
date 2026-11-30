@@ -14,6 +14,7 @@ import { documentJobPending, ExportDocuments } from './export-documents';
 import { PackingForm } from './packing-form';
 import { OrderTerms } from './order-terms';
 import { PaymentMilestones } from './payment-milestones';
+import { Samples } from './samples';
 import { QuoteForm } from './quote-form';
 import { CommercialLines } from './commercial-lines';
 
@@ -88,6 +89,7 @@ function Workflow({ id, tenantId, permissions }: { id: string; tenantId: string;
       </PageHeader>
       <ErrorNote error={query.error} />
       <DealCard id={id} canWrite={canWrite} />
+      <Samples enquiryId={id} lines={enquiry.lines} canWrite={canWrite} />
       <Card title="Quotation" actions={
         quote ? <Badge tone={quote.status === 'accepted' ? 'ok' : quote.status === 'sent' ? 'teal' : 'neutral'}>{quoteLabels[quote.status]}</Badge>
           : canDraft && !showQuoteForm && <Button type="button" variant="primary" size="sm" onClick={() => { mutation.reset(); setEditingQuote(true); }}>Create quotation</Button>

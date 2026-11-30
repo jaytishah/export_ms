@@ -212,7 +212,7 @@ export interface TradeWorkspace {
   enquiry: {
     id: string; title: string; buyerName: string; ownerId: string;
     currencyId: string | null; incotermId: string | null; paymentTerms: string | null;
-    lines: { lineId: string; sku: string; description: string; quantity: string; unit: string }[];
+    lines: { lineId: string; productId: string; sku: string; description: string; quantity: string; unit: string }[];
   };
   quote: {
     number: string; revision: number; status: QuoteStatus; reference: string | null;
