@@ -57,7 +57,7 @@ export default function PurchaseOrderPage() {
       ) : (
         <Card>
           <div className="space-y-4">
-            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
               <DocField label="Buying entity" value={o.entityName} />
               <DocField label="Deliver to" value={o.deliveryLocation} />
               <DocField label="Delivery by" value={fmtDate(o.expectedDate)} />

@@ -33,7 +33,7 @@ export default function MfaPage() {
   if (recovery) {
     return (
       <div className="space-y-4">
-        <h1 className="text-xl font-semibold">Save your recovery codes</h1>
+        <h1 className="font-display text-2xl font-semibold">Save your recovery codes</h1>
         <p className="text-[13px] text-muted">Each code works once if you lose your phone. Store them somewhere safe. They are not shown again.</p>
         <ul className="grid grid-cols-2 gap-2 rounded-md border border-line bg-white p-3 font-mono text-[13px]">
           {recovery.map((c) => <li key={c}>{c}</li>)}
@@ -68,7 +68,7 @@ export default function MfaPage() {
         }
       }}
     >
-      <h1 className="text-xl font-semibold">{verify ? 'Two-factor sign-in' : 'Set up two-factor sign-in'}</h1>
+      <h1 className="font-display text-2xl font-semibold">{verify ? 'Two-factor sign-in' : 'Set up two-factor sign-in'}</h1>
       {!verify && enrol && (
         <div className="space-y-2 text-[13px] text-muted">
           <p>Your role requires an authenticator app. Scan this code with Google Authenticator, Microsoft Authenticator or a similar app.</p>

@@ -75,7 +75,7 @@ function Fields({ entities, suppliers, locations, initial, productLabels, onSave
   return (
     <form className="space-y-5" noValidate onSubmit={save}>
       <ErrorNote error={error} />
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">
         <Field label="Buying entity" htmlFor="po-entityId" error={errors.entityId?.message} required>
           <Select {...a11y('entityId', errors.entityId)} {...register('entityId')} disabled={(initial?.expectedVersion ?? 0) > 0}>
             <option value="">Select entity</option>

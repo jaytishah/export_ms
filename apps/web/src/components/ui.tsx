@@ -160,7 +160,7 @@ export function PageHeader({ title, eyebrow, actions, children }: { title: React
     <div className="mb-5 flex flex-wrap items-end justify-between gap-3 border-b border-line pb-4">
       <div className="min-w-0">
         {eyebrow && <div className="mb-1 text-xs text-muted">{eyebrow}</div>}
-        <h1 className="font-display truncate text-[26px] leading-tight font-semibold tracking-tight">{title}</h1>
+        <h1 className="font-display text-[22px] leading-tight font-semibold tracking-tight break-words sm:text-[26px]">{title}</h1>
         {children}
       </div>
       {actions && <div className="flex flex-wrap gap-2">{actions}</div>}

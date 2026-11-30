@@ -53,7 +53,7 @@ export function DealForm({ deal, stages, stageId, onSaved, onCancel }: {
   return (
     <form className="space-y-3" noValidate onSubmit={save}>
       <ErrorNote error={error ?? currencies.error} />
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">
         <Field label="Stage" htmlFor={field('stageId').id} error={errors.stageId?.message} required>
           <Select {...field('stageId')} {...register('stageId')}>
             {stages.map((stage) => <option key={stage.id} value={stage.id}>{stage.name}</option>)}

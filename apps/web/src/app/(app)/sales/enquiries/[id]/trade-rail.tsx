@@ -55,9 +55,28 @@ const STATE_TEXT: Record<State, string> = { done: 'done', current: 'next step', 
 
 export function TradeRail({ workspace }: { workspace: TradeWorkspace }) {
   const list = steps(workspace);
+  // On phones: five marks in a row, then the step that needs doing next (or the last one when all are done).
+  const focus = list.find((step) => step.state === 'attention' || step.state === 'current') ?? list[list.length - 1]!;
   return (
     <nav aria-label="Order progress" className="rounded-lg border border-line bg-white px-4 py-3">
-      <ol className="grid gap-3 sm:grid-cols-5 sm:gap-0">
+      <div className="sm:hidden">
+        <ol className="flex items-center" aria-hidden>
+          {list.map((step, i) => (
+            <li key={step.key} className={cx('flex items-center', i < list.length - 1 && 'flex-1')}>
+              <span className={cx('flex size-6 shrink-0 items-center justify-center rounded-full border-2 text-[10px] font-semibold', MARK[step.state])}>
+                {step.state === 'done' ? <Check className="size-3" strokeWidth={3} /> : step.state === 'attention' ? '!' : i + 1}
+              </span>
+              {i < list.length - 1 && <span className={cx('mx-1 h-0.5 flex-1', step.state === 'done' ? 'bg-teal-700' : 'bg-line')} />}
+            </li>
+          ))}
+        </ol>
+        <a href={`#${focus.key}`} className="mt-2 block">
+          <span className="font-display text-[12px] font-semibold tracking-wide uppercase">{focus.label}</span>
+          <span className="ref ml-2 text-[12px] text-muted">{focus.ref ?? ''}</span>
+          <span className={cx('block text-[12px]', focus.state === 'attention' ? 'font-medium text-warn' : 'text-muted')}>{focus.note}</span>
+        </a>
+      </div>
+      <ol className="hidden sm:grid sm:grid-cols-5">
         {list.map((step, i) => (
           <li key={step.key} className="relative min-w-0">
             {/* Connector from this step's mark to the next one; filled once this step is done. */}

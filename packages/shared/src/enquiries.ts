@@ -22,6 +22,8 @@ export interface Enquiry {
   notes: string | null;
   createdAt: string;
   lines: { id: string; productName: string; quantity: string; unit: string }[];
+  quoteNumber: string | null; quoteStatus: string | null; hasProforma: boolean; orderNumber: string | null;
+  packed: boolean; documents: 'none' | 'current' | 'stale' | null;
 }
 
 export type StageOutcome = 'open' | 'won' | 'lost';

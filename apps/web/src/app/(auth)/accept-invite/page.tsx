@@ -27,7 +27,7 @@ function Accept() {
         }
       }}
     >
-      <h1 className="text-xl font-semibold">Join your team</h1>
+      <h1 className="font-display text-2xl font-semibold">Join your team</h1>
       <Field label="Your name" htmlFor="name"><Input id="name" name="name" required autoFocus /></Field>
       <Field label="Choose a password" htmlFor="password" help="At least 10 characters">
         <Input id="password" name="password" type="password" minLength={10} autoComplete="new-password" required />

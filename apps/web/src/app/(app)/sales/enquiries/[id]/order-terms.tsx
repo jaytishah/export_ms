@@ -28,7 +28,7 @@ export function OrderTerms({ order, canWrite, defaultDestination, onSave }: {
         {canWrite && <Button type="button" size="sm" onClick={() => setEditing(true)}>{printed ? 'Edit terms' : 'Set terms'}</Button>}
       </div>
       {printed ? (
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">
           <DocField label="Port of loading" value={printed.loadingPort} />
           <DocField label="Port of discharge" value={printed.dischargePort} />
           <DocField label="Final destination" value={printed.finalDestination} />
@@ -76,7 +76,7 @@ function TermsForm({ order, defaultDestination, onSave, onCancel }: {
   return (
     <form className="space-y-3 border-t border-line pt-3" noValidate onSubmit={handleSubmit(onSave)}>
       <h3 className="text-[13px] font-semibold">Order terms</h3>
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">
         <Field label="Port of loading" htmlFor="terms-loadingPortId" error={errors.loadingPortId?.message} required>
           <Select {...described('loadingPortId')} {...register('loadingPortId')}><option value="">Select port</option>{portOptions(true)}</Select>
         </Field>

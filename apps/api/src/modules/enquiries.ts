@@ -34,6 +34,20 @@ export class EnquiriesController {
       db().select({
         id: opportunity.id, title: opportunity.title, buyerId: opportunity.buyer_id, buyerName,
         notes: opportunity.notes, createdAt: opportunity.created_at,
+        // Progress along the trade chain, for the list's mini rail.
+        quoteNumber: sql<string | null>`(select q.number from sales.quotation q where q.opportunity_id = ${opportunity.id})`,
+        quoteStatus: sql<string | null>`(select q.status from sales.quotation q where q.opportunity_id = ${opportunity.id})`,
+        orderNumber: sql<string | null>`(select so.number from sales.quotation q join ord.proforma_invoice p on p.quotation_id = q.id
+          join ord.sales_order so on so.proforma_id = p.id where q.opportunity_id = ${opportunity.id})`,
+        hasProforma: sql<boolean>`exists (select 1 from sales.quotation q join ord.proforma_invoice p on p.quotation_id = q.id where q.opportunity_id = ${opportunity.id})`,
+        packed: sql<boolean>`exists (select 1 from sales.quotation q join ord.proforma_invoice p on p.quotation_id = q.id
+          join ord.sales_order so on so.proforma_id = p.id join lgx.shipment sh on sh.sales_order_id = so.id
+          where q.opportunity_id = ${opportunity.id} and sh.packing is not null)`,
+        documents: sql<'none' | 'current' | 'stale'>`(select case when max(r.source_version) is null then 'none'
+          when max(r.source_version) = max(sh.version) then 'current' else 'stale' end
+          from sales.quotation q join ord.proforma_invoice p on p.quotation_id = q.id join ord.sales_order so on so.proforma_id = p.id
+          join lgx.shipment sh on sh.sales_order_id = so.id left join doc.document d on d.shipment_id = sh.id
+          left join doc.document_revision r on r.document_id = d.id where q.opportunity_id = ${opportunity.id})`,
       }).from(opportunity).innerJoin(buyer, eq(buyer.id, opportunity.buyer_id)).where(visible)
         .orderBy(desc(opportunity.created_at), desc(opportunity.id)).limit(PAGE_SIZE).offset((page - 1) * PAGE_SIZE),
       db().select({ total: count() }).from(opportunity).innerJoin(buyer, eq(buyer.id, opportunity.buyer_id)).where(visible),

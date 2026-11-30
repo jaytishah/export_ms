@@ -28,7 +28,7 @@ export default function SignupPage() {
         }
       }}
     >
-      <h1 className="text-xl font-semibold">Create your workspace</h1>
+      <h1 className="font-display text-2xl font-semibold">Create your workspace</h1>
       <Field label="Company name" htmlFor="companyName" error={fields.companyName}><Input id="companyName" name="companyName" required autoFocus /></Field>
       <Field label="Your name" htmlFor="name" error={fields.name}><Input id="name" name="name" autoComplete="name" required /></Field>
       <Field label="Work email" htmlFor="email" error={fields.email}><Input id="email" name="email" type="email" autoComplete="email" required /></Field>

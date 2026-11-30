@@ -27,7 +27,7 @@ export default function LoginPage() {
         }
       }}
     >
-      <h1 className="text-xl font-semibold">Sign in</h1>
+      <h1 className="font-display text-2xl font-semibold">Sign in</h1>
       <Field label="Work email" htmlFor="email"><Input id="email" name="email" type="email" autoComplete="username" required autoFocus /></Field>
       <Field label="Password" htmlFor="password"><Input id="password" name="password" type="password" autoComplete="current-password" required /></Field>
       <ErrorNote error={error} />

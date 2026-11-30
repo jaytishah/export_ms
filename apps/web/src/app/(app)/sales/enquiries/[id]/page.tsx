@@ -27,7 +27,7 @@ function QuoteSummary({ quote, endpoint }: { quote: NonNullable<TradeWorkspace['
   const { snapshot } = quote;
   return (
     <div className="space-y-3">
-      <div className="grid gap-3 pt-2 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 pt-2 lg:grid-cols-4">
         <DocField label="Quotation" value={`${quote.number} · Rev ${quote.revision}`} />
         <DocField label="Seller" value={snapshot.exporter.name} />
         <DocField label="Incoterm" value={`${snapshot.incoterm.code} · ${snapshot.namedPlace}`} />
@@ -190,7 +190,7 @@ function Workflow({ id, tenantId, permissions }: { id: string; tenantId: string;
             <ErrorNote error={errorAt('order')} />
             {order ? (
               <>
-                <div className="grid gap-3 pt-2 sm:grid-cols-2 lg:grid-cols-3">
+                <div className="grid grid-cols-2 gap-3 pt-2 lg:grid-cols-3">
                   <DocField label="Order number" value={order.number} />
                   <DocField label="Buyer PO reference" value={order.buyerPo} />
                 </div>

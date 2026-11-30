@@ -8,7 +8,7 @@ import { useState } from 'react';
 import { Controller, useFieldArray, useForm } from 'react-hook-form';
 import { CreateEnquirySchema, type CreateEnquiry, type Enquiry } from '@jahaaz/shared';
 import { RefPicker } from '@/components/record-form';
-import { Button, Card, Empty, ErrorNote, Field, Input, Spinner, Textarea } from '@/components/ui';
+import { Button, Card, Empty, ErrorNote, Field, Input, PageHeader, Spinner, Textarea, cx } from '@/components/ui';
 import { api, qs, type ListResponse } from '@/lib/api';
 import { fmtDate, fmtQuantity } from '@/lib/format';
 import { useMe } from '@/lib/providers';
@@ -85,6 +85,35 @@ function EnquiryForm({ onSaved, onCancel }: { onSaved: () => void; onCancel: () 
   );
 }
 
+type DotState = 'done' | 'current' | 'attention' | 'pending';
+const DOT: Record<DotState, string> = {
+  done: 'bg-teal-700 border-teal-700', current: 'bg-white border-teal-700', attention: 'bg-warn border-warn', pending: 'bg-white border-line',
+};
+
+/** Mini trade-chain rail for a list row: quotation, pro forma, order, packing, documents, plus the next step in words. */
+function Progress({ enquiry: e }: { enquiry: Enquiry }) {
+  const accepted = e.quoteStatus === 'accepted';
+  const steps: [string, DotState, string][] = [
+    ['Quotation', accepted ? 'done' : 'current', !e.quoteStatus ? 'Price the quotation' : `Quotation ${e.quoteStatus}`],
+    ['Pro forma', e.hasProforma ? 'done' : accepted ? 'current' : 'pending', 'Create the pro forma'],
+    ['Order', e.orderNumber ? 'done' : e.hasProforma ? 'current' : 'pending', 'Confirm the order'],
+    ['Packing', e.packed ? 'done' : e.orderNumber ? 'current' : 'pending', 'Record packing'],
+    ['Documents', e.documents === 'current' ? 'done' : e.documents === 'stale' ? 'attention' : e.packed ? 'current' : 'pending',
+      e.documents === 'stale' ? 'Documents out of date' : 'Issue documents'],
+  ];
+  const next = steps.find(([, state]) => state !== 'done');
+  return (
+    <div>
+      <span className="flex items-center gap-1" aria-hidden>
+        {steps.map(([label, state]) => <span key={label} title={label} className={cx('size-2.5 rounded-full border-2', DOT[state])} />)}
+      </span>
+      <span className={cx('mt-1 block text-xs', next?.[1] === 'attention' ? 'font-medium text-warn' : 'text-muted')}>
+        {next ? next[2] : 'Documents issued'}{e.orderNumber ? <span className="ref"> · {e.orderNumber}</span> : e.quoteNumber ? <span className="ref"> · {e.quoteNumber}</span> : null}
+      </span>
+    </div>
+  );
+}
+
 export default function EnquiriesPage() {
   const { data: me } = useMe();
   const queryClient = useQueryClient();
@@ -98,12 +127,11 @@ export default function EnquiriesPage() {
   });
   return (
     <div className="space-y-4">
-      <header className="flex items-center justify-between gap-3">
-        <h1 className="text-xl font-semibold text-ink">Enquiries</h1>
-        {me?.permissions.includes('buyers.write') && !showForm && (
-          <Button type="button" variant="primary" onClick={() => setShowForm(true)}><Plus className="size-4" aria-hidden /> New enquiry</Button>
-        )}
-      </header>
+      <PageHeader title="Enquiries" actions={me?.permissions.includes('buyers.write') && !showForm && (
+        <Button type="button" variant="primary" onClick={() => setShowForm(true)}><Plus className="size-4" aria-hidden /> New enquiry</Button>
+      )}>
+        <p className="mt-0.5 text-[13px] text-muted">Every buyer request and how far it has moved from quote to issued documents.</p>
+      </PageHeader>
       {showForm && <EnquiryForm onCancel={() => setShowForm(false)} onSaved={() => {
         setShowForm(false);
         setSearch('');
@@ -120,9 +148,9 @@ export default function EnquiriesPage() {
         {data?.rows.length === 0 && <Empty title={search ? 'No matching enquiries' : 'No enquiries yet'} />}
         {!!data?.rows.length && (
           <div className="overflow-x-auto">
-            <table className="w-full text-left text-[13px]">
+            <table className="w-full min-w-[760px] text-left text-[13px]">
               <thead className="bg-paper text-xs text-muted">
-                <tr><th scope="col" className="px-4 py-2">Enquiry</th><th scope="col" className="px-4 py-2">Buyer</th><th scope="col" className="px-4 py-2">Received</th><th scope="col" className="sr-only">Workflow</th></tr>
+                <tr><th scope="col" className="px-4 py-2">Enquiry</th><th scope="col" className="px-4 py-2">Progress</th><th scope="col" className="px-4 py-2">Buyer</th><th scope="col" className="px-4 py-2">Received</th><th scope="col" className="sr-only">Workflow</th></tr>
               </thead>
               <tbody>
                 {data.rows.map((enquiry) => (
@@ -136,6 +164,7 @@ export default function EnquiriesPage() {
                         {enquiry.notes && <p className="mt-2 whitespace-pre-wrap pl-4">{enquiry.notes}</p>}
                       </details>
                     </td>
+                    <td className="min-w-48 px-4 py-2.5"><Progress enquiry={enquiry} /></td>
                     <td className="min-w-42 px-4 py-2.5"><Link className="text-teal-700 hover:underline" href={`/masters/buyer/${enquiry.buyerId}`}>{enquiry.buyerName}</Link></td>
                     <td className="whitespace-nowrap px-4 py-2.5 text-muted">{fmtDate(enquiry.createdAt)}</td>
                     <td className="whitespace-nowrap px-4 py-2.5 text-right"><Link className="font-medium text-teal-700 hover:underline" href={`/sales/enquiries/${enquiry.id}`}>Open workflow</Link></td>

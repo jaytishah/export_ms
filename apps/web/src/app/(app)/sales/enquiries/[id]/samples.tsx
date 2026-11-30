@@ -104,7 +104,7 @@ function SampleForm({ path, lines, onDone, onCancel }: { path: string; lines: Li
   return (
     <form className="space-y-3 rounded-md border border-line p-3" noValidate onSubmit={save}>
       <ErrorNote error={error} />
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Field label="Product" htmlFor="sample-productId" error={errors.productId?.message} required>
           <Select {...a11y('productId')} {...register('productId')}>
             {lines.map((line) => <option key={line.lineId} value={line.productId}>{line.sku}</option>)}

@@ -4,7 +4,7 @@ import { fmtAmount, fmtQuantity } from '@/lib/format';
 export function CommercialLines({ snapshot, totalLabel = 'Quote total' }: { snapshot: CommercialSnapshot; totalLabel?: string }) {
   return (
     <div className="overflow-x-auto rounded-md border border-line print:overflow-visible">
-      <table className="w-full text-left text-[13px]">
+      <table className="w-full min-w-[560px] text-left text-[13px]">
         <thead className="bg-paper text-xs text-muted">
           <tr>
             <th scope="col" className="px-3 py-2">Product</th>

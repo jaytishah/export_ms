@@ -15,7 +15,7 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
           <span aria-hidden className="inline-block size-3 rotate-45 bg-lime-400" /> {APP_NAME}
         </div>
         <div className="max-w-md space-y-5">
-          <p className="text-2xl leading-snug font-semibold text-white">From enquiry to realisation, every export on one record.</p>
+          <p className="font-display text-[34px] leading-tight font-semibold text-white">From enquiry to realisation, every export on one record.</p>
           <div className="grid grid-cols-2 gap-4" aria-hidden>
             {SAMPLE.map(([label, value]) => (
               <div key={label} className="docfield !border-navy-700 !bg-navy-800">
