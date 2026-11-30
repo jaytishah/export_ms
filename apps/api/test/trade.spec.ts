@@ -154,6 +154,7 @@ describe('Stage 2 sales to documents', () => {
     expect(stored?.snapshot).toMatchObject({
       commercial: { total: '6940.80' }, packing: [{ grossKg: '14000.000000' }],
       tax: { treatment: 'lut', lutArn: 'AD240000000000X', gstin: expect.stringMatching(/^24/) },
+      issuer: { signatory: { name: 'Demo Owner', designation: 'Director' }, bank: { bankName: 'Sample Bank Ltd', accountNo: '000123456789', swift: 'SAMPINBB' } },
     });
     const context = { ...systemCtx(await tenantIdOf('Demo Ceramica')), userId: await userIdOf(A_OWNER) };
     await expect(runInTenant(context, () => db().update(quoteRevision).set({ revision: 99 }).where(eq(quoteRevision.id, stored!.snapshot.quoteRevisionId))))

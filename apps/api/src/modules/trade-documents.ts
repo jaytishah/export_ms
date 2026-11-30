@@ -1,20 +1,21 @@
 import { Injectable } from '@nestjs/common';
 import { and, asc, desc, eq, gte, isNull, lte } from 'drizzle-orm';
 import { z } from 'zod';
-import { checkExportDocuments, ExportDocumentSnapshotSchema, igstAmounts, packingChanges, type ExportDocumentKind, type PackingLine, type TaxSnapshot } from '@jahaaz/shared';
+import { checkExportDocuments, ExportDocumentSnapshotSchema, igstAmounts, packingChanges, type ExportDocumentKind, type PackingLine, type Issuer, type TaxSnapshot } from '@jahaaz/shared';
 import { ctx, db, runInTenant, systemCtx } from '../core/context';
 import { conflict, notFound } from '../core/errors';
 import { nextNumber } from '../core/numbering';
 import { emit } from '../core/platform';
 import { fyOf, sha256, uuidv7 } from '../core/util';
-import { documentRevision, gst_registration, jobRun, lut, quoteRevision, revisionPdf, shipment, tenant, tradeDocument } from '../db/schema';
+import { bank_account, documentRevision, gst_registration, jobRun, lut, quoteRevision, revisionPdf, shipment, signatory, tenant, tradeDocument } from '../db/schema';
 import { enqueue, type BackgroundJob } from '../jobs/queues';
 import { indiaDate, TradeService } from './trade';
 import { renderExportPdfs, renderOfferPdf } from './trade-pdf';
 
 export const ISSUE_EXPORT_PDFS = 'documents.issue';
 const KINDS: ExportDocumentKind[] = ['commercial_invoice', 'packing_list'];
-const TEMPLATE_VERSION = 3; // 2: GSTIN and LUT/IGST declaration. 3: ports, destination, origin and shipment terms
+const TEMPLATE_VERSION = 4; // 4: signatory and bank details.
+ // 2: GSTIN and LUT/IGST declaration. 3: ports, destination, origin and shipment terms
 const Issue = z.object({ expectedVersion: z.number().int().positive() });
 const Payload = Issue.extend({ enquiryId: z.uuid(), runId: z.uuid(), userId: z.uuid() });
 
@@ -127,6 +128,7 @@ export class TradeDocumentsService {
       order: { id: chain.order.id, number: chain.order.number, buyerPo: chain.order.buyer_po, terms: await this.sales.printedTerms(chain.order.terms) },
       shipment: { id: shipping.id, number: shipping.number, version: shipping.version, reason: shipping.packing_reason },
       tax: await this.tax(shipping.entity_id, quote.current.pricing, quote.current.snapshot.total, issuedOn),
+      issuer: await issuerOf(shipping.entity_id),
     });
     const issues = checkExportDocuments(snapshot);
     if (issues.length) throw conflict(`Fix these before issuing: ${issues.join('; ')}`);
@@ -171,7 +173,7 @@ export class TradeDocumentsService {
     const date = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }).format(source!.created_at);
     const pdf = await renderOfferPdf(source!.snapshot, {
       kind, number, revision: kind === 'quotation' ? source!.revision : undefined, date,
-    }, await isSampleWorkspace(ctx().tenantId!));
+    }, await issuerOf(quote.head.entity_id), await isSampleWorkspace(ctx().tenantId!));
     const suffix = kind === 'quotation' ? `-r${source!.revision}` : '';
     return { bytes: pdf, filename: `${number.replace(/[^a-z0-9_-]/gi, '-')}${suffix}.pdf` };
   }
@@ -196,4 +198,22 @@ class Superseded extends Error {}
 async function isSampleWorkspace(tenantId: string) {
   const [workspace] = await db().select({ slug: tenant.slug }).from(tenant).where(eq(tenant.id, tenantId));
   return /^(demo-ceramica|isolation-tenant-b)-[a-z0-9_-]{4}$/.test(workspace?.slug ?? '');
+}
+
+/** First active signatory and the default (else first) active bank account of the exporting entity. */
+export async function issuerOf(entityId: string): Promise<Issuer> {
+  const [person] = await db().select({ name: signatory.name, designation: signatory.designation }).from(signatory)
+    .where(and(eq(signatory.legal_entity_id, entityId), isNull(signatory.archived_at))).orderBy(asc(signatory.created_at)).limit(1);
+  const [bank] = await db().select({
+    bankName: bank_account.bank_name, branch: bank_account.branch, accountNo: bank_account.account_no,
+    ifsc: bank_account.ifsc, swift: bank_account.swift, adCode: bank_account.ad_code,
+  }).from(bank_account).where(and(eq(bank_account.legal_entity_id, entityId), isNull(bank_account.archived_at)))
+    .orderBy(desc(bank_account.is_default), asc(bank_account.created_at)).limit(1);
+  return {
+    signatory: person ? { name: String(person.name), designation: (person.designation as string | null) ?? null } : null,
+    bank: bank ? {
+      bankName: String(bank.bankName), branch: (bank.branch as string | null) ?? null, accountNo: String(bank.accountNo),
+      ifsc: (bank.ifsc as string | null) ?? null, swift: (bank.swift as string | null) ?? null, adCode: (bank.adCode as string | null) ?? null,
+    } : null,
+  };
 }

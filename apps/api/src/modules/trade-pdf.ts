@@ -1,5 +1,5 @@
 import { chromium } from 'playwright';
-import { Dec, EXPORT_DOCUMENT_LABELS, formatAmount, type CommercialSnapshot, type ExportDocumentKind, type ExportDocumentSnapshot } from '@jahaaz/shared';
+import { Dec, EXPORT_DOCUMENT_LABELS, formatAmount, type CommercialSnapshot, type ExportDocumentKind, type Issuer, type ExportDocumentSnapshot } from '@jahaaz/shared';
 
 type DocumentLabel = { kind: ExportDocumentKind; number: string; revision: number };
 
@@ -42,6 +42,9 @@ const styles = `
   .invoice-total { border-bottom: 1.4pt solid #195455; margin: 0 0 15pt auto; min-width: 44%; max-width: 65%; padding: 5pt 0 7pt; text-align: right; break-inside: avoid; }
   .invoice-total strong { display: block; font-size: 16pt; }
   .declaration { border-left: 2pt solid #195455; padding: 4pt 8pt; margin: 0 0 12pt; font-size: 9pt; break-inside: avoid; }
+  .closing-block { margin-top: 15pt; align-items: flex-end; }
+  .signature { width: 50%; text-align: right; }
+  .sign-space { height: 34pt; }
   .packing { background: #f4f8f8; border: 0.6pt solid #d4dedf; padding: 10pt; break-inside: avoid; }
   .totals { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 7pt; }
   .totals p { font-weight: bold; font-variant-numeric: tabular-nums; }
@@ -71,7 +74,7 @@ export type OfferKind = 'quotation' | 'proforma_invoice';
 export type OfferLabel = { kind: OfferKind; number: string; revision?: number; date: string };
 
 /** Quotation or pro forma invoice: priced lines from an immutable quote revision, no packing. */
-function offerHtml(commercial: CommercialSnapshot, offer: OfferLabel, isSample: boolean) {
+function offerHtml(commercial: CommercialSnapshot, offer: OfferLabel, issuer: Issuer, isSample: boolean) {
   const title = offer.kind === 'quotation' ? 'Quotation' : 'Pro forma invoice';
   const currency = escapeHtml(commercial.currency.code);
   const meta = [offer.number, offer.revision ? `Revision ${offer.revision}` : '', longDate(offer.date)].filter(Boolean).join(' · ');
@@ -87,7 +90,21 @@ function offerHtml(commercial: CommercialSnapshot, offer: OfferLabel, isSample: 
     <table><colgroup><col style="width:36%"><col style="width:13%"><col style="width:14%"><col style="width:18%"><col style="width:19%"></colgroup>
       <thead><tr><th>Product description</th><th>HS code</th><th class="num">Quantity</th><th class="num">Unit price<br>(${currency})</th><th class="num">Amount<br>(${currency})</th></tr></thead>
       <tbody>${rows}</tbody></table>
-    <div class="invoice-total" style="margin-top:12pt"><span class="label">Total</span><strong>${currency} ${decimal(commercial.total, commercial.currency.decimals)}</strong></div>`);
+    <div class="invoice-total" style="margin-top:12pt"><span class="label">Total</span><strong>${currency} ${decimal(commercial.total, commercial.currency.decimals)}</strong></div>
+    ${closing(commercial.exporter.name, issuer, offer.kind === 'proforma_invoice')}`);
+}
+
+/** Bank details for payment (PI and invoice) and the signature block (every document). */
+function closing(exporter: string, issuer: Issuer, withBank: boolean) {
+  const b = issuer.bank;
+  const bank = withBank && b ? `<div class="party"><span class="label">Bank details for payment</span><strong>${escapeHtml(b.bankName)}</strong>
+    ${b.branch ? `<p>Branch ${escapeHtml(b.branch)}</p>` : ''}<p>Account ${escapeHtml(b.accountNo)}</p>
+    <p>${[b.ifsc && `IFSC ${b.ifsc}`, b.swift && `SWIFT ${b.swift}`, b.adCode && `AD code ${b.adCode}`].filter(Boolean).map((v) => escapeHtml(v as string)).join(' · ')}</p></div>` : '<div></div>';
+  const person = issuer.signatory;
+  return `<section class="parties closing-block">${bank}
+    <div class="signature"><p>For <strong>${escapeHtml(exporter)}</strong></p><div class="sign-space"></div>
+      <p>${person ? `${escapeHtml(person.name)}${person.designation ? `, ${escapeHtml(person.designation)}` : ''}` : ''}</p><p class="label">Authorised signatory</p></div>
+  </section>`;
 }
 
 function declaration(tax: ExportDocumentSnapshot['tax']) {
@@ -155,7 +172,8 @@ function documentHtml(snapshot: ExportDocumentSnapshot, document: DocumentLabel,
         <section class="packing"><h2>Packing totals</h2><div class="totals">
           ${summary.map(([label, value]) => `<div><span class="label">${label}</span><p>${value}</p></div>`).join('')}
         </div></section></td></tr></tbody>
-    </table>`);
+    </table>
+    ${closing(commercial.exporter.name, snapshot.issuer, invoice)}`);
 }
 
 async function renderPdfs(pages: { html: string; footer: string }[]): Promise<Buffer[]> {
@@ -188,7 +206,7 @@ export function renderExportPdfs(snapshot: ExportDocumentSnapshot, documents: Do
   })));
 }
 
-export async function renderOfferPdf(commercial: CommercialSnapshot, offer: OfferLabel, isSample = false) {
-  const [pdf] = await renderPdfs([{ html: offerHtml(commercial, offer, isSample), footer: offer.revision ? `${offer.number} · Revision ${offer.revision}` : offer.number }]);
+export async function renderOfferPdf(commercial: CommercialSnapshot, offer: OfferLabel, issuer: Issuer, isSample = false) {
+  const [pdf] = await renderPdfs([{ html: offerHtml(commercial, offer, issuer, isSample), footer: offer.revision ? `${offer.number} · Revision ${offer.revision}` : offer.number }]);
   return pdf!;
 }

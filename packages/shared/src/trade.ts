@@ -119,12 +119,23 @@ export function igstAmounts(total: string, fxRate: string, ratePct: string) {
   return { taxableInr: taxable, igstInr: new Dec(taxable).times(ratePct).div(100).toFixed(2) };
 }
 
+/** Who signs and where the buyer pays: the exporter's first signatory and default bank account (D-48). */
+export const IssuerSchema = z.object({
+  signatory: z.object({ name: z.string(), designation: z.string().nullable() }).nullable(),
+  bank: z.object({
+    bankName: z.string(), branch: z.string().nullable(), accountNo: z.string(), ifsc: z.string().nullable(),
+    swift: z.string().nullable(), adCode: z.string().nullable(),
+  }).nullable(),
+});
+export type Issuer = z.infer<typeof IssuerSchema>;
+
 export const ExportDocumentSnapshotSchema = z.object({
   commercial: CommercialSnapshotSchema,
   order: z.object({ id: z.uuid(), number: z.string(), buyerPo: z.string().nullable(), terms: TermsSnapshotSchema }),
   shipment: z.object({ id: z.uuid(), number: z.string(), version: z.number().int(), reason: z.string().nullable() }),
   quoteRevisionId: z.uuid(), packing: z.array(PackingLineSchema),
   tax: TaxSnapshotSchema,
+  issuer: IssuerSchema,
 });
 export type ExportDocumentSnapshot = z.infer<typeof ExportDocumentSnapshotSchema>;
 export type ExportDocumentKind = 'commercial_invoice' | 'packing_list';
