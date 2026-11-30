@@ -2,7 +2,7 @@
 
 Export management system for Indian exporters: enquiry to realisation, with compliance, finance and a growth engine on one record.
 
-**Stage 1 (Foundation) is complete.** Stage 2 has started with manual buyer enquiries under **Sales & growth → Enquiries**.
+**Stage 1 (Foundation) is complete.** The Stage 2 workflow is available under **Sales & growth → Enquiries**. Open an enquiry to price a quotation, record buyer acceptance, create the pro forma invoice and order, record packing, and issue the commercial invoice and packing list. You can print the quote and pro forma and download each issued export document revision.
 
 [Architecture](docs/ARCHITECTURE.md) · [Data model](docs/DATA_MODEL.md) · [Feature coverage](docs/FEATURE_COVERAGE.md) · [Decisions](docs/DECISIONS.md)
 
@@ -13,6 +13,7 @@ Install Node.js 22 or later and PostgreSQL 15 or later. In PowerShell, run the s
 ```powershell
 psql -h 127.0.0.1 -U postgres -d postgres -v ON_ERROR_STOP=1 -f infra/local/setup.sql
 npm install
+npx playwright install --only-shell chromium
 npm run build:shared
 npm run build -w @jahaaz/api
 npm run db:migrate
@@ -23,7 +24,7 @@ Start these commands in three terminals from the repository root.
 
 ```powershell
 npm run dev:api         # port 4000
-npm run dev:worker      # imports, outbox events and deadline clocks
+npm run dev:worker      # imports, deadline clocks and PDF generation
 npm run dev:web         # port 3100
 ```
 
@@ -59,9 +60,10 @@ npm run e2e            # Playwright stage gate against the running stack on port
 
 Set `JAHAAZ_TEST_DB_PORT` before `npm test` when PostgreSQL uses a different port, such as `5433` under Compose. API tests store their files and email in `.data/test`.
 
-Stage 1 gates:
+Stage gates
 - **Tenant isolation** (`apps/api/test/isolation.spec.ts`): every table has forced RLS; tenant A cannot read, change or insert tenant B rows in any table; every API surface returns 404 or empty for B's ids.
 - **Master CRUD with audit** (`apps/api/test/masters.spec.ts`, `e2e/stage-1.spec.ts`): create, edit, archive and restore leave an attributed before/after trail that cannot be edited.
+- **Sales to export documents** (`apps/api/test/trade.spec.ts`, `e2e/stage-2.spec.ts`) covers the enquiry to PDF workflow, including an audited packing change and new PDF revisions.
 
 ## Layout
 

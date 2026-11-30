@@ -5,12 +5,14 @@ import { AppModule } from './app';
 import { metrics } from './core/metrics';
 import { closeDb } from './db/client';
 import { ImportService } from './modules/imports';
+import { ISSUE_EXPORT_PDFS, TradeDocumentsService } from './modules/trade-documents';
 import { processNextJob } from './jobs/queues';
 import { relayOutbox, runQueuedEvent, sweepClocks } from './jobs/consumers';
 
 async function main() {
   const app = await NestFactory.createApplicationContext(AppModule, { logger: ['error', 'warn'] });
   const imports = app.get(ImportService);
+  const documents = app.get(TradeDocumentsService);
   const stop = new AbortController();
   process.once('SIGTERM', () => stop.abort());
   process.once('SIGINT', () => stop.abort());
@@ -32,7 +34,7 @@ async function main() {
   await Promise.all([
     poll('outbox relay', relayOutbox),
     poll('event jobs', () => processNextJob('events', runQueuedEvent)),
-    poll('background jobs', () => processNextJob('jobs', (job) => imports.runQueued(job))),
+    poll('background jobs', () => processNextJob('jobs', (job) => job.job_name === ISSUE_EXPORT_PDFS ? documents.process(job) : imports.runQueued(job))),
     poll('clock sweep', async () => { await sweepClocks(); return false; }, 60_000),
   ]);
   await app.close();

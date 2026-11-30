@@ -1,7 +1,8 @@
 import { sql } from 'drizzle-orm';
-import { check, index, integer, numeric, pgSchema, text, unique, uuid } from 'drizzle-orm/pg-core';
+import { check, index, integer, jsonb, numeric, pgSchema, text, unique, uuid } from 'drizzle-orm/pg-core';
+import type { CommercialSnapshot, QuoteDraft, QuoteStatus } from '@jahaaz/shared';
 import { auditCols } from './core';
-import { buyer, product, uom } from './masters';
+import { buyer, legal_entity, product, uom } from './masters';
 
 export const sales = pgSchema('sales');
 
@@ -28,3 +29,26 @@ export const opportunityLine = sales.table('opportunity_line', {
   unique('opportunity_line_number_uq').on(t.opportunity_id, t.line_no),
   check('opportunity_line_quantity_positive', sql`${t.quantity} > 0`),
 ]);
+
+export const quotation = sales.table('quotation', {
+  id: uuid('id').primaryKey(),
+  tenant_id: uuid('tenant_id').notNull(),
+  opportunity_id: uuid('opportunity_id').notNull().unique().references(() => opportunity.id),
+  entity_id: uuid('entity_id').notNull().references(() => legal_entity.id),
+  fy: text('fy').notNull(),
+  number: text('number').notNull(),
+  status: text('status').$type<QuoteStatus>().notNull(),
+  revision: integer('revision').notNull(),
+  acceptance_reference: text('acceptance_reference'),
+  ...auditCols(),
+}, (t) => [unique('quotation_number_uq').on(t.tenant_id, t.entity_id, t.fy, t.number)]);
+
+export const quoteRevision = sales.table('quotation_revision', {
+  id: uuid('id').primaryKey(),
+  tenant_id: uuid('tenant_id').notNull(),
+  quotation_id: uuid('quotation_id').notNull().references(() => quotation.id),
+  revision: integer('revision').notNull(),
+  pricing: jsonb('pricing').$type<QuoteDraft>().notNull(),
+  snapshot: jsonb('snapshot').$type<CommercialSnapshot>().notNull(),
+  ...auditCols(),
+}, (t) => [unique('quotation_revision_uq').on(t.quotation_id, t.revision)]);

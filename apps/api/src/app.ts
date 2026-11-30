@@ -16,6 +16,9 @@ import { MastersController, MastersService } from './modules/masters';
 import { AdminController } from './modules/admin';
 import { ImportService, ImportsController } from './modules/imports';
 import { EnquiriesController } from './modules/enquiries';
+import { TradeController } from './modules/trade-controller';
+import { TradeService } from './modules/trade';
+import { TradeDocumentsService } from './modules/trade-documents';
 import { metrics } from './core/metrics';
 
 @Controller()
@@ -41,10 +44,10 @@ class HealthController {
   controllers: [
     HealthController, AuthController, MastersController, AdminController, ImportsController, SearchController, AuditController,
     CommentsController, FilesController, AttachmentsController, NotificationsController, CustomFieldsController,
-    SavedViewsController, SettingsController, ClocksController, EnquiriesController,
+    SavedViewsController, SettingsController, ClocksController, EnquiriesController, TradeController,
   ],
   providers: [
-    AuthService, MastersService, ImportService,
+    AuthService, MastersService, ImportService, TradeService, TradeDocumentsService,
     { provide: APP_GUARD, useClass: AuthGuard },
     { provide: APP_INTERCEPTOR, useClass: TxInterceptor },
     { provide: APP_FILTER, useClass: ErrorFilter },

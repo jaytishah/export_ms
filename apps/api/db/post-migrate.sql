@@ -52,7 +52,7 @@ do $$
 declare
   r record;
   no_audit text[] := array['audit_log', 'outbox_event', 'processed_event', 'background_job', 'dead_letter', 'job_run',
-                           'notification', 'import_row', 'clock_event', 'search_doc'];
+                           'notification', 'import_row', 'clock_event', 'search_doc', 'revision_pdf'];
   custom_policy text[] := array['membership', 'audit_log', 'search_doc'];
 begin
   for r in
@@ -60,7 +60,7 @@ begin
     from information_schema.columns c
     join information_schema.tables t
       on t.table_schema = c.table_schema and t.table_name = c.table_name and t.table_type = 'BASE TABLE'
-    where c.table_schema in ('core', 'mdm', 'sales') and c.column_name = 'tenant_id'
+    where c.table_schema in ('core', 'mdm', 'sales', 'ord', 'lgx', 'doc') and c.column_name = 'tenant_id'
   loop
     execute format('alter table %I.%I enable row level security', r.table_schema, r.table_name);
     execute format('alter table %I.%I force row level security', r.table_schema, r.table_name);
@@ -116,10 +116,20 @@ create policy search_global on core.search_doc for select using (tenant_id is nu
 
 create index if not exists search_doc_title_trgm on core.search_doc using gin (title gin_trgm_ops);
 
+drop trigger if exists quotation_revision_immutable on sales.quotation_revision;
+create trigger quotation_revision_immutable before update or delete on sales.quotation_revision
+  for each row execute function core.reject_change();
+drop trigger if exists document_revision_immutable on doc.document_revision;
+create trigger document_revision_immutable before update or delete on doc.document_revision
+  for each row execute function core.reject_change();
+drop trigger if exists revision_pdf_immutable on doc.revision_pdf;
+create trigger revision_pdf_immutable before update or delete on doc.revision_pdf
+  for each row execute function core.reject_change();
+
 -- Grants for the app role (no BYPASSRLS).
-grant usage on schema core, mdm, sales to jahaaz_app;
-grant select, insert, update, delete on all tables in schema core, mdm, sales to jahaaz_app;
-grant usage, select on all sequences in schema core, mdm, sales to jahaaz_app;
+grant usage on schema core, mdm, sales, ord, lgx, doc to jahaaz_app;
+grant select, insert, update, delete on all tables in schema core, mdm, sales, ord, lgx, doc to jahaaz_app;
+grant usage, select on all sequences in schema core, mdm, sales, ord, lgx, doc to jahaaz_app;
 grant execute on all functions in schema core to jahaaz_app;
 revoke all on core.session, core.mfa_factor from jahaaz_app;
 revoke insert, update, delete on core.audit_log from jahaaz_app;

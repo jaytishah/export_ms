@@ -21,6 +21,10 @@ export default function AuditPage() {
       <Card actions={
         <Select aria-label="Record type" className="h-7 w-56" value={entity} onChange={(e) => setEntity(e.target.value)}>
           <option value="">All record types</option>
+          <option value="sales.opportunity">Buyer enquiries</option>
+          <option value="sales.quotation">Quotations</option>
+          <option value="ord.sales_order">Sales orders</option>
+          <option value="doc.document_revision">Export document revisions</option>
           {MASTER_KINDS.map((k) => { const s = MASTERS[k] as MasterSpec; return <option key={k} value={`${s.schema}.${s.table}`}>{s.plural}</option>; })}
         </Select>
       } title="Latest 100 changes">
@@ -30,6 +34,8 @@ export default function AuditPage() {
             <tbody>
               {log.data.map((e) => {
                 const kind = kindOfTable(e.entity);
+                const record = e.after ?? e.before;
+                const enquiryId = e.entity === 'sales.opportunity' ? e.entityId : e.entity === 'sales.quotation' ? record?.opportunity_id : null;
                 const changed = e.action === 'update' ? Object.keys({ ...e.before, ...e.after }).filter((k) => !SKIP.has(k) && JSON.stringify(e.before?.[k]) !== JSON.stringify(e.after?.[k])) : [];
                 const title = kind ? String((e.after ?? e.before)?.[(MASTERS[kind] as MasterSpec).title] ?? '') : '';
                 return (
@@ -37,7 +43,9 @@ export default function AuditPage() {
                     <td className="py-1.5 pr-3 whitespace-nowrap text-muted tnum">{fmtDateTime(e.at)}</td>
                     <td className="pr-3">{e.actorName ?? <span className="text-muted">{e.actorType}</span>}</td>
                     <td className="pr-3">
-                      {kind ? <Link href={`/masters/${kind}/${e.entityId}`} className="text-teal-700 hover:underline">{title || MASTERS[kind].label}</Link> : <span className="font-mono text-xs">{e.entity}</span>}
+                      {kind ? <Link href={`/masters/${kind}/${e.entityId}`} className="text-teal-700 hover:underline">{title || MASTERS[kind].label}</Link>
+                        : typeof enquiryId === 'string' ? <Link href={`/sales/enquiries/${enquiryId}`} className="text-teal-700 hover:underline">{String(record?.title ?? record?.number ?? e.entity)}</Link>
+                        : <span className="font-mono text-xs">{e.entity}</span>}
                     </td>
                     <td>
                       <Badge tone={e.action === 'insert' ? 'teal' : e.action === 'delete' ? 'bad' : 'neutral'}>{e.action}</Badge>{' '}

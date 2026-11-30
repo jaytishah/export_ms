@@ -25,3 +25,5 @@ export function daysUntil(v: string | Date): number {
 }
 
 export const fmtAmount = (v: unknown, scale = 2) => (typeof v === 'string' ? formatAmount(v, { scale }) : '');
+
+export const fmtQuantity = (value: string) => fmtAmount(value, 6).replace(/\.?0+$/, '');

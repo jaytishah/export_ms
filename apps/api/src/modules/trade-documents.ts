@@ -1,0 +1,136 @@
+import { Injectable } from '@nestjs/common';
+import { and, asc, desc, eq } from 'drizzle-orm';
+import { z } from 'zod';
+import { ExportDocumentSnapshotSchema, packingChanges, type ExportDocumentKind, type PackingLine } from '@jahaaz/shared';
+import { ctx, db, runInTenant, systemCtx } from '../core/context';
+import { conflict, notFound } from '../core/errors';
+import { nextNumber } from '../core/numbering';
+import { emit } from '../core/platform';
+import { fyOf, sha256, uuidv7 } from '../core/util';
+import { documentRevision, jobRun, revisionPdf, shipment, tenant, tradeDocument } from '../db/schema';
+import { enqueue, type BackgroundJob } from '../jobs/queues';
+import { indiaDate, TradeService } from './trade';
+import { renderExportPdfs } from './trade-pdf';
+
+export const ISSUE_EXPORT_PDFS = 'documents.issue';
+const KINDS: ExportDocumentKind[] = ['commercial_invoice', 'packing_list'];
+const TEMPLATE_VERSION = 1;
+const Issue = z.object({ expectedVersion: z.number().int().positive() });
+const Payload = Issue.extend({ enquiryId: z.uuid(), runId: z.uuid(), userId: z.uuid() });
+
+@Injectable()
+export class TradeDocumentsService {
+  constructor(private readonly sales: TradeService) {}
+
+  async history(shipmentId: string | undefined, packing?: PackingLine[] | null) {
+    const rows = shipmentId ? await db().select({
+      id: documentRevision.id, kind: tradeDocument.kind, number: tradeDocument.number, revision: documentRevision.revision,
+      sourceVersion: documentRevision.source_version, issuedAt: documentRevision.created_at,
+      changes: documentRevision.changes, sha256: documentRevision.pdf_sha256,
+    }).from(tradeDocument).innerJoin(documentRevision, eq(documentRevision.document_id, tradeDocument.id))
+      .where(eq(tradeDocument.shipment_id, shipmentId)).orderBy(asc(tradeDocument.kind), desc(documentRevision.revision)) : [];
+    const latest = rows.find((row) => row.kind === 'packing_list');
+    const [previous] = latest && packing ? await db().select({ snapshot: documentRevision.snapshot }).from(documentRevision)
+      .where(eq(documentRevision.id, latest.id)) : [];
+    return {
+      documents: rows.map((row) => ({ ...row, issuedAt: row.issuedAt.toISOString() })),
+      pendingPackingChanges: previous && packing ? packingChanges(previous.snapshot.packing, packing) : [],
+    };
+  }
+
+  async queue(enquiryId: string, input: unknown) {
+    const { expectedVersion } = Issue.parse(input);
+    await this.sales.enquiry(enquiryId, true);
+    const quote = await this.sales.currentQuote(enquiryId);
+    const shipping = quote ? (await this.sales.fulfilment(quote.head.id))?.shipment : undefined;
+    if (!shipping?.packing) throw conflict('Save packing before issuing export documents');
+    if (shipping.version !== expectedVersion) throw conflict('Packing changed. Review the latest version before issuing.');
+    if (shipping.issue_job_id) {
+      const [job] = await db().select({ status: jobRun.status }).from(jobRun).where(eq(jobRun.id, shipping.issue_job_id));
+      if (job && ['queued', 'running', 'done'].includes(job.status)) return { runId: shipping.issue_job_id, status: job.status };
+    }
+
+    const c = ctx();
+    const runId = uuidv7();
+    await db().insert(jobRun).values({ id: runId, tenant_id: c.tenantId!, created_by: c.userId, kind: ISSUE_EXPORT_PDFS, total: KINDS.length });
+    await db().update(shipment).set({ issue_job_id: runId }).where(eq(shipment.id, shipping.id));
+    await enqueue(db(), 'jobs', ISSUE_EXPORT_PDFS, { tenantId: c.tenantId!, runId, userId: c.userId!, enquiryId, expectedVersion }, runId);
+    return { runId, status: 'queued' };
+  }
+
+  async process(job: BackgroundJob) {
+    const { runId, userId, enquiryId, expectedVersion } = Payload.parse(job.payload);
+    const tenantId = job.tenant_id;
+    await runInTenant({ ...systemCtx(tenantId, `pdf:${runId}`), actorType: 'user', userId }, async () => {
+      await this.sales.enquiry(enquiryId, true);
+      const [run] = await db().select({ status: jobRun.status }).from(jobRun).where(eq(jobRun.id, runId));
+      if (!run || run.status === 'done' || run.status === 'superseded') return;
+      const quote = await this.sales.currentQuote(enquiryId);
+      const chain = quote ? await this.sales.fulfilment(quote.head.id) : undefined;
+      const shipping = chain?.shipment;
+      if (!shipping || shipping.version !== expectedVersion || shipping.issue_job_id !== runId) {
+        await db().update(jobRun).set({ status: 'superseded', finished_at: new Date() }).where(eq(jobRun.id, runId));
+        return;
+      }
+      if (!chain.order || !quote || !shipping.packing || chain.proforma.quote_revision_id !== quote.current.id) {
+        throw conflict('The accepted quotation, order and packing must agree before issuing documents');
+      }
+      const snapshot = ExportDocumentSnapshotSchema.parse({
+        commercial: quote.current.snapshot, quoteRevisionId: quote.current.id, packing: shipping.packing,
+        order: { id: chain.order.id, number: chain.order.number, buyerPo: chain.order.buyer_po },
+        shipment: { id: shipping.id, number: shipping.number, version: shipping.version, reason: shipping.packing_reason },
+      });
+      const issuedOn = indiaDate();
+      const fy = fyOf(issuedOn);
+      const drafts = [];
+      for (const kind of KINDS) {
+        const [existing] = await db().select().from(tradeDocument).where(and(eq(tradeDocument.shipment_id, shipping.id), eq(tradeDocument.kind, kind)));
+        const [latest] = existing ? await db().select().from(documentRevision).where(eq(documentRevision.document_id, existing.id))
+          .orderBy(desc(documentRevision.revision)).limit(1) : [];
+        if (latest && latest.source_version === expectedVersion && latest.template_version === TEMPLATE_VERSION) continue;
+        const identity = { tenant_id: tenantId, created_by: userId, updated_by: userId };
+        const document = existing ?? {
+          ...identity, id: uuidv7(), shipment_id: shipping.id, entity_id: shipping.entity_id,
+          fy, kind, number: await nextNumber(shipping.entity_id, kind, fy),
+        };
+        if (!existing) await db().insert(tradeDocument).values(document);
+        drafts.push({
+          kind, number: document.number, revision: (latest?.revision ?? 0) + 1, documentId: document.id,
+          changes: latest ? packingChanges(latest.snapshot.packing, snapshot.packing) : [],
+        });
+      }
+      if (drafts.length) {
+        const [workspace] = await db().select({ slug: tenant.slug }).from(tenant).where(eq(tenant.id, tenantId));
+        const sample = /^(demo-ceramica|isolation-tenant-b)-[a-z0-9_-]{4}$/.test(workspace?.slug ?? '');
+        const bytes = await renderExportPdfs(snapshot, drafts, issuedOn, sample);
+        const snapshotHash = sha256(JSON.stringify(snapshot));
+        for (const [i, draft] of drafts.entries()) {
+          const pdf = bytes[i]!;
+          const id = uuidv7();
+          await db().insert(documentRevision).values({
+            id, tenant_id: tenantId, document_id: draft.documentId, revision: draft.revision, source_version: expectedVersion,
+            template_version: TEMPLATE_VERSION, snapshot, changes: draft.changes, snapshot_hash: snapshotHash,
+            pdf_sha256: sha256(pdf), created_by: userId, updated_by: userId,
+          });
+          await db().insert(revisionPdf).values({ id, tenant_id: tenantId, bytes: pdf });
+          await emit({ type: 'doc.document.issued', aggregateType: 'doc.document', aggregateId: draft.documentId, payload: { revisionId: id, revision: draft.revision } });
+        }
+      }
+      await db().update(jobRun).set({ status: 'done', progress: KINDS.length, error: null, finished_at: new Date() }).where(eq(jobRun.id, runId));
+    });
+  }
+
+  async pdf(enquiryId: string, revisionId: string) {
+    await this.sales.enquiry(enquiryId);
+    const quote = await this.sales.currentQuote(enquiryId);
+    const shipping = quote ? (await this.sales.fulfilment(quote.head.id))?.shipment : undefined;
+    if (!shipping) throw notFound('PDF');
+    const [row] = await db().select({
+      bytes: revisionPdf.bytes, number: tradeDocument.number, revision: documentRevision.revision,
+    }).from(revisionPdf).innerJoin(documentRevision, eq(documentRevision.id, revisionPdf.id))
+      .innerJoin(tradeDocument, eq(tradeDocument.id, documentRevision.document_id))
+      .where(and(eq(revisionPdf.id, revisionId), eq(tradeDocument.shipment_id, shipping.id)));
+    if (!row) throw notFound('PDF');
+    return { bytes: row.bytes, filename: `${row.number.replace(/[^a-z0-9_-]/gi, '-')}-r${row.revision}.pdf` };
+  }
+}

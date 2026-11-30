@@ -10,7 +10,7 @@ import { CreateEnquirySchema, type CreateEnquiry, type Enquiry } from '@jahaaz/s
 import { RefPicker } from '@/components/record-form';
 import { Button, Card, Empty, ErrorNote, Field, Input, Spinner, Textarea } from '@/components/ui';
 import { api, qs, type ListResponse } from '@/lib/api';
-import { fmtAmount, fmtDate } from '@/lib/format';
+import { fmtDate, fmtQuantity } from '@/lib/format';
 import { useMe } from '@/lib/providers';
 
 const endpoint = '/v1/sales/enquiries';
@@ -122,7 +122,7 @@ export default function EnquiriesPage() {
           <div className="overflow-x-auto">
             <table className="w-full text-left text-[13px]">
               <thead className="bg-paper text-xs text-muted">
-                <tr><th scope="col" className="px-4 py-2">Enquiry</th><th scope="col" className="px-4 py-2">Buyer</th><th scope="col" className="px-4 py-2">Received</th></tr>
+                <tr><th scope="col" className="px-4 py-2">Enquiry</th><th scope="col" className="px-4 py-2">Buyer</th><th scope="col" className="px-4 py-2">Received</th><th scope="col" className="sr-only">Workflow</th></tr>
               </thead>
               <tbody>
                 {data.rows.map((enquiry) => (
@@ -131,13 +131,14 @@ export default function EnquiriesPage() {
                       <details>
                         <summary className="cursor-pointer font-medium text-ink">{enquiry.title}</summary>
                         <ul className="mt-2 space-y-1 pl-4 text-muted">
-                          {enquiry.lines.map((line) => <li key={line.id}>{line.productName} · {fmtAmount(line.quantity, 6).replace(/\.?0+$/, '')} {line.unit}</li>)}
+                          {enquiry.lines.map((line) => <li key={line.id}>{line.productName} · {fmtQuantity(line.quantity)} {line.unit}</li>)}
                         </ul>
                         {enquiry.notes && <p className="mt-2 whitespace-pre-wrap pl-4">{enquiry.notes}</p>}
                       </details>
                     </td>
                     <td className="min-w-42 px-4 py-2.5"><Link className="text-teal-700 hover:underline" href={`/masters/buyer/${enquiry.buyerId}`}>{enquiry.buyerName}</Link></td>
                     <td className="whitespace-nowrap px-4 py-2.5 text-muted">{fmtDate(enquiry.createdAt)}</td>
+                    <td className="whitespace-nowrap px-4 py-2.5 text-right"><Link className="font-medium text-teal-700 hover:underline" href={`/sales/enquiries/${enquiry.id}`}>Open workflow</Link></td>
                   </tr>
                 ))}
               </tbody>

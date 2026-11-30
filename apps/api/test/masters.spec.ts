@@ -79,12 +79,13 @@ describe('Stage 1 exit gate: master CRUD with audit', () => {
 
   it('own-scope roles only see buyers they own; write needs the group permission', async () => {
     const sales = await login(A_SALES);
-    const before = (await sales.get('/v1/masters/buyer').expect(200)).body.total;
-    expect(before).toBe(0); // all seeded buyers belong to the owner
+    const foreign = (await sales.get('/v1/masters/buyer').query({ q: 'Gulf Demo' }).expect(200)).body;
+    expect(foreign.rows).toEqual([]);
+    const ownIds = (await sales.get('/v1/masters/buyer').expect(200)).body.rows.map((r: { id: string }) => r.id);
     const country_id = await ref(sales, 'country', 'Oman');
     const mine = await sales.post('/v1/masters/buyer').send({ legal_name: 'Muscat Ceramics LLC', country_id }).expect(201);
     const list = (await sales.get('/v1/masters/buyer').expect(200)).body;
-    expect(list.rows.map((r: { id: string }) => r.id)).toEqual([mine.body.id]);
+    expect(new Set(list.rows.map((r: { id: string }) => r.id))).toEqual(new Set([...ownIds, mine.body.id]));
     await sales.post('/v1/masters/product').send({ sku: 'X', name: 'X' }).expect(403);
     await sales.get('/v1/masters/buyer/export.csv').expect(403);
   });

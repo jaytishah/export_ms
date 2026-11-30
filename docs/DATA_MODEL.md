@@ -255,6 +255,7 @@ erDiagram
 | `doc.template` / `doc.template_version` | doc_type, name, buyer_id NULL / version, html, schema_version, status (`draft`\|`approved`), approved_by |
 | `doc.document` | doc_type, root_type, root_id, current_revision_id, status |
 | `doc.document_revision` | rev, status, snapshot jsonb, snapshot_hash, source_versions jsonb, rule_ids uuid[], template_version_id, pdf_file_id, pdf_sha256, issued_at, issued_by. **No UPDATE after issued_at (trigger).** |
+| `doc.revision_pdf` | Issued bytes keyed by document revision and tenant. The first workflow commits the bytes with the snapshot and SHA-256, with append-only triggers on both tables. |
 | `doc.document_stale` | revision_id, cause_event_id, detected_at (the revision itself is never touched) |
 | `doc.validation_finding` | revision_id or shipment_id, rule_code (`DV-001`…), severity, field_path, expected, actual, overridden_by, override_reason |
 | `doc.checklist_item` | shipment_id, doc_type, required_by (`buyer`\|`lc`\|`country`\|`product`\|`scheme`), status (`missing`\|`draft`\|`issued`\|`waived`), blocks_milestone |

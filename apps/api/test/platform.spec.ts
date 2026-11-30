@@ -118,17 +118,22 @@ describe('PostgreSQL background jobs', () => {
 describe('numbering (BR-01)', () => {
   it('20 concurrent issuers get 20 distinct, gap-free numbers', async () => {
     const entityId = await asOwner(async () => (await new MastersService().list('legal_entity', {})).rows[0]!.id);
+    const { rows: [series] } = await asOwner(() => new MastersService().list('number_series', {
+      'f.legal_entity_id': entityId, 'f.doc_type': 'commercial_invoice', 'f.fy': '2026-27',
+    }));
+    const first = series!.next_value as number;
     const nums = await Promise.all(Array.from({ length: 20 }, () => asOwner(() => nextNumber(entityId, 'commercial_invoice', '2026-27'))));
     expect(new Set(nums).size).toBe(20);
-    expect(nums.slice().sort()).toEqual(Array.from({ length: 20 }, (_, i) => `EXP/GJ/26-27/${String(i + 1).padStart(3, '0')}`));
+    expect(nums.slice().sort()).toEqual(Array.from({ length: 20 }, (_, i) => `EXP/GJ/26-27/${String(first + i).padStart(3, '0')}`));
   });
   it('a rolled-back transaction does not burn a number', async () => {
     const entityId = await asOwner(async () => (await new MastersService().list('legal_entity', {})).rows[0]!.id);
+    let rolledBack: string | undefined;
     await expect(asOwner(async () => {
-      await nextNumber(entityId, 'quotation', '2026-27');
+      rolledBack = await nextNumber(entityId, 'quotation', '2026-27');
       throw new Error('abort');
     })).rejects.toThrow('abort');
-    expect(await asOwner(() => nextNumber(entityId, 'quotation', '2026-27'))).toBe('QT/GJ/26-27/001');
+    expect(await asOwner(() => nextNumber(entityId, 'quotation', '2026-27'))).toBe(rolledBack);
   });
 });
 

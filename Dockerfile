@@ -7,6 +7,7 @@ COPY packages/shared/package.json packages/shared/
 COPY apps/api/package.json apps/api/
 COPY apps/web/package.json apps/web/
 RUN npm ci --no-audit --no-fund
+RUN npx playwright install --with-deps --only-shell chromium
 
 COPY tsconfig.base.json ./
 COPY packages packages

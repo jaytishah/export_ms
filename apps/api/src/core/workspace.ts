@@ -55,7 +55,7 @@ export class AuditController {
   @Get('record')
   async record(@Query('entity') entity: string, @Query('id') id: string) {
     const kind = entity?.split('.')[1] ?? '';
-    if (entity?.startsWith('sales.') && !can('audit.read')) throw forbidden();
+    if (/^(sales|ord|lgx|doc)\./.test(entity ?? '') && !can('audit.read')) throw forbidden();
     if (!canRead(kind)) throw forbidden();
     const { subjectId } = Subject.parse({ subjectType: entity, subjectId: id });
     return db().select({

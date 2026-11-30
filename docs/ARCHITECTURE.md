@@ -214,6 +214,8 @@ rule(kind, key, value jsonb, valid_from, valid_to, jurisdiction, source_ref,
 
 **Single source of truth.** The **Shipment** is the root aggregate for export documents (EximOS §5-E). It links order lines, packages, parties, LC terms, tax treatment and logistics. The quote, PI and order are roots for pre-shipment documents.
 
+The first workflow issues commercial invoices and packing lists. The worker binds both to the accepted quotation revision, the order and the current shipment packing version. The shipment version drives the out-of-sync notice and packing diff on the enquiry page. The two PDFs, their hashes and both snapshots commit in one PostgreSQL transaction. The design below covers later template editing and validation as well.
+
 ```mermaid
 flowchart LR
   SRC[Source records<br/>order, packing, shipment,<br/>buyer, LC, rules] --> B[Binder<br/>per doc type<br/>build snapshot]

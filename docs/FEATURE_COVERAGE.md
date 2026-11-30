@@ -51,11 +51,11 @@ Source of truth: `tmp/export-feature-map/feature_map.json` (9 domains, 36 cards,
 
 | ID | Feature | Stage | Delivered as | Status | Notes |
 |---|---|---|---|---|---|
-| 1.3.1 | Line-level material, labour, packing, freight, fees, insurance, finance and overhead | 2 | S·A | Planned | Cost sheet grid; shared calc package; unit-tested |
-| 1.3.2 | EXW to DDP Incoterm calculator, container loadability and FX buffers | 2 | S·A | Planned | incoterm + packing calculators (golden tests); FX buffer % |
+| 1.3.1 | Line-level material, labour, packing, freight, fees, insurance, finance and overhead | 2 | S·A | Partial | Line costs plus seller freight and insurance, margin and decimal quote totals (`trade.test.ts`). |
+| 1.3.2 | EXW to DDP Incoterm calculator, container loadability and FX buffers | 2 | S·A | Partial | A quotation captures the chosen Incoterm and named place. The commercial FX buffer feeds its pricing calculation (`trade.test.ts`). |
 | 1.3.3 | Incentive scenarios, price tiers, MOQ, validity and margin floors | 2 | S·A | Planned | Incentive scenarios use effective-dated SAMPLE rates; margin-floor breach → approval |
-| 1.3.4 | RFQs and tenders, quote revisions, discounts and price approvals | 2 | S·A | Planned | Quote revisions immutable once sent (BR-06); approval engine v1 |
-| 1.3.5 | Tracked PDF or Excel quotes, buyer acceptance and e-signature | 2→7 | S·A·J | Planned | St2: PDF + XLSX, tracked share link with view log, buyer acceptance link. St7: e-sign adapter |
+| 1.3.4 | RFQs and tenders, quote revisions, discounts and price approvals | 2 | S·A | Partial | Numbered quote, immutable revisions, approval permission and a validity clock on sending (`trade.spec.ts`). |
+| 1.3.5 | Tracked PDF or Excel quotes, buyer acceptance and e-signature | 2→7 | S·A·J | Partial | Staff record buyer acceptance with a reference on the sent quote revision (`trade.spec.ts`). |
 | 1.3.6 | Sample request, production, courier tracking, cost and buyer feedback | 2 | S·A | Planned | Courier tracking adapter arrives St4 |
 
 ### Campaigns & automation
@@ -75,7 +75,7 @@ Source of truth: `tmp/export-feature-map/feature_map.json` (9 domains, 36 cards,
 
 | ID | Feature | Stage | Delivered as | Status | Notes |
 |---|---|---|---|---|---|
-| 2.1.1 | Buyer PO capture and OCR, export PI, sales order and acknowledgement | 2→4 | S·A·J | Planned | St2: PO capture (upload + manual lines), PI, SO, acknowledgement. St4: PO OCR via OCR adapter |
+| 2.1.1 | Buyer PO capture and OCR, export PI, sales order and acknowledgement | 2→4 | S·A·J | Partial | A numbered pro forma invoice and sales order use the accepted quote. Staff can record the buyer PO reference (`e2e/stage-2.spec.ts`). |
 | 2.1.2 | Signed contracts, revisions, renewals, clauses and linked LC terms | 2→5 | S·A | Planned | St2: contract + clause library + revisions. St5: LC link |
 | 2.1.3 | Currency, Incoterms, ports, inspection, tolerance and delivery schedules | 2 | S·A | Planned |  |
 | 2.1.4 | Order changes with buyer confirmation, approval and downstream checks | 2 | S·A·J | Planned | Amendment = revision with diff; buyer confirmation; re-approval; issued docs go stale |
@@ -158,7 +158,7 @@ Source of truth: `tmp/export-feature-map/feature_map.json` (9 domains, 36 cards,
 | ID | Feature | Stage | Delivered as | Status | Notes |
 |---|---|---|---|---|---|
 | 3.4.1 | Auto-cartonisation and palletisation, mixed-SKU cartons and carton series | 2→3 | S·A | Planned | St2: carton series, single-SKU cartons. St3: auto-cartonisation, mixed SKU, pallets |
-| 3.4.2 | Pack count, tare, net and gross weights, actual weighbridge entry and CBM | 2→3 | S·A | Planned | St2: weights/CBM from pack config with audited override. St3: weighbridge entry |
+| 3.4.2 | Pack count, tare, net and gross weights, actual weighbridge entry and CBM | 2→3 | S·A | Partial | Packing defaults from the product master configuration. Changes require an audited reason (`trade.spec.ts`). |
 | 3.4.3 | Buyer marks, GS1/SSCC labels, barcode scans and pick-to-pack validation | 3 | S·A | Planned | GS1/SSCC label generation (check digit unit-tested) |
 | 3.4.4 | Detailed or summary packing lists, load plans and container payload checks | 2→3 | S·A | Planned | St2: detailed + summary packing list. St3: load plan + payload checks |
 | 3.4.5 | 2D/3D stuffing plan, weight distribution, seal checks and VGM | 3 | S·A | Planned | 2D stuffing plan, weight distribution, seal check, VGM calc. 3D view deferred |
@@ -170,10 +170,10 @@ Source of truth: `tmp/export-feature-map/feature_map.json` (9 domains, 36 cards,
 
 | ID | Feature | Stage | Delivered as | Status | Notes |
 |---|---|---|---|---|---|
-| 4.1.1 | Linked order, packing, shipment, buyer and LC data populate document packs | 2 | S·A·J | Planned | Binder per doc type reads linked records only (rule 1) |
+| 4.1.1 | Linked order, packing, shipment, buyer and LC data populate document packs | 2 | S·A·J | Partial | One accepted quotation, order, shipment and packing record supply both issued PDFs (`e2e/stage-2.spec.ts`). |
 | 4.1.2 | Versioned templates with fields, rules, translations, buyer layouts and preview | 2→4 | S·A | Planned | St2: versioned HTML templates, preview, buyer variants. St4: translations |
 | 4.1.3 | Logos, seals, signatures, IRN QR, configurable columns, numbering and rounding | 2→4 | S·A | Planned | St2: logo/seal/signature, columns, numbering, rounding. St4: IRN QR |
-| 4.1.4 | Immutable issued snapshots, revision diffs and stale-document alerts | 2 | S·A·J | Planned | Immutable revisions, staleness consumer, field diff (rule 2) |
+| 4.1.4 | Immutable issued snapshots, revision diffs and stale-document alerts | 2 | S·A·J | Partial | For the commercial invoice and packing list, the shipment version identifies stale PDFs in the workflow. Packing changes show before/after values. The issued source snapshot and PDF bytes are append-only (`trade.spec.ts`, `e2e/stage-2.spec.ts`). |
 | 4.1.5 | Automatically organised invoice and shipment folders, OCR search and retention | 2→7 | S·A·J | Planned | St2: auto folders per shipment. St4: OCR text search. St7: retention enforcement |
 | 4.1.6 | Bulk PDF, Excel or ZIP, print, e-sign or DSC, and secure email or portal sharing | 4→7 | S·A·J | Planned | St4: bulk PDF/XLSX/ZIP, print, email, expiring share links. St7: e-sign + portal sharing. DSC signing deferred (local signer utility) |
 | 4.1.7 | Cross-check HS, quantity, weights, values, ports, currency and party details | 2→4 | S·A | Planned | St2: validator v1 (CI vs PL). St4: full DV rule set across SB/BL/COO/LC |
@@ -232,7 +232,7 @@ Source of truth: `tmp/export-feature-map/feature_map.json` (9 domains, 36 cards,
 
 | ID | Feature | Stage | Delivered as | Status | Notes |
 |---|---|---|---|---|---|
-| 5.2.1 | Link multiple orders or invoices to a shipment, or split quantities across shipments | 2→4 | S·A | Planned | St2: shipment shell (lines, packing) as document root. St4: multi-order, splits |
+| 5.2.1 | Link multiple orders or invoices to a shipment, or split quantities across shipments | 2→4 | S·A | Partial | Order confirmation creates one numbered shipment that owns packing and the document history (`trade.spec.ts`). |
 | 5.2.2 | Sea FCL/LCL, air, road, courier and post modes | 4 | S·A | Planned |  |
 | 5.2.3 | Carrier booking, voyage or flight, ETD/ETA, CFS or ICD and cutoff tracking | 4 | S·A·J | Planned | Cut-offs become clocks |
 | 5.2.4 | Factory, dock and air handling, stuffing plan, container and seal register | 4 | S·A | Planned |  |

@@ -1,0 +1,149 @@
+import { afterAll, describe, expect, it } from 'vitest';
+import { eq } from 'drizzle-orm';
+import type { QuoteDraft, TradeWorkspace } from '@jahaaz/shared';
+import { db, runInTenant, systemCtx } from '../src/core/context';
+import { sha256 } from '../src/core/util';
+import { closeDb, sysDb } from '../src/db/client';
+import { clock, documentRevision, quoteRevision, revisionPdf } from '../src/db/schema';
+import { processNextJob } from '../src/jobs/queues';
+import { TradeDocumentsService } from '../src/modules/trade-documents';
+import { A_OWNER, A_SALES, B_OWNER, getApp, login, tenantIdOf, userIdOf } from './helpers';
+
+type Agent = Awaited<ReturnType<typeof login>>;
+
+afterAll(async () => {
+  await (await getApp()).close();
+  await closeDb();
+});
+
+async function masterId(agent: Agent, kind: string, search = ''): Promise<string> {
+  const response = await agent.get(`/v1/masters/${kind}`).query({ q: search }).expect(200);
+  expect(response.body.rows[0], `${kind} fixture`).toBeDefined();
+  return response.body.rows[0].id;
+}
+
+async function prepare(agent: Agent, buyerId: string, title: string) {
+  const [productId, entityId, currencyId, incotermId] = await Promise.all([
+    masterId(agent, 'product', 'TILE-PGVT-6060'), masterId(agent, 'legal_entity'),
+    masterId(agent, 'currency', 'USD'), masterId(agent, 'term', 'CIF'),
+  ]);
+  const created = await agent.post('/v1/sales/enquiries').send({
+    title, buyerId, lines: [{ productId, quantity: '1000' }],
+  }).expect(201);
+  const path = `/v1/sales/enquiries/${created.body.id}/trade`;
+  const read = async (): Promise<TradeWorkspace> => (await agent.get(path).expect(200)).body;
+  const [{ lineId }] = (await read()).enquiry.lines;
+  const draft: QuoteDraft = {
+    expectedRevision: 0, entityId, currencyId, incotermId, namedPlace: 'Jebel Ali',
+    paymentTerms: '30% advance TT, 70% CAD', validUntil: new Date(Date.now() + 14 * 86_400_000).toISOString().slice(0, 10),
+    fxRate: '80', fxBufferPct: '5', marginPct: '20', freightInr: '10000', insuranceInr: '2000',
+    lines: [{ lineId, unitCostInr: '400' }],
+  };
+  return { id: created.body.id as string, path, read, draft };
+}
+
+async function download(agent: Agent, path: string, documentId: string): Promise<Buffer> {
+  const response = await agent.get(`${path}/documents/${documentId}/pdf`).expect(200).expect('content-type', /application\/pdf/);
+  const pdf = response.body as Buffer;
+  expect(Buffer.isBuffer(pdf)).toBe(true);
+  expect(pdf.subarray(0, 5).toString()).toBe('%PDF-');
+  return pdf;
+}
+
+describe('Stage 2 sales to documents', () => {
+  it('issues both documents from confirmed packing and keeps the original after reissue', async () => {
+    const owner = await login(A_OWNER);
+    const buyerId = await masterId(owner, 'buyer', 'Gulf Demo');
+    const { id, path, read, draft } = await prepare(owner, buyerId, 'Dubai tile order stage gate');
+    const revise = { ...draft, expectedRevision: 1, lines: [{ ...draft.lines[0]!, unitCostInr: '410' }] };
+
+    await owner.post(`${path}/quote`).send(draft).expect(201);
+    expect((await read()).quote?.snapshot).toMatchObject({ total: '6776.30', lines: [{ quantity: '1000.000000', unitPrice: '6.7763' }] });
+    await owner.post(`${path}/quote/status`).send({ action: 'mark_sent', revision: 1 }).expect(409);
+    await owner.post(`${path}/quote`).send(revise).expect(201);
+    await owner.post(`${path}/quote/status`).send({ action: 'approve', revision: 1 }).expect(409);
+    await owner.post(`${path}/quote/status`).send({ action: 'approve', revision: 2 }).expect(201);
+    await owner.post(`${path}/quote/status`).send({ action: 'mark_sent', revision: 2 }).expect(201);
+    const [expiry] = await sysDb().select().from(clock).where(eq(clock.subject_id, id));
+    expect(expiry).toMatchObject({ status: 'running', next_action: 'Follow up on quotation' });
+    await owner.post(`${path}/proforma`).send({}).expect(409);
+    await owner.post(`${path}/quote/status`).send({ action: 'accept', revision: 2, reference: 'Buyer email approval' }).expect(201);
+    const [closed] = await sysDb().select().from(clock).where(eq(clock.subject_id, id));
+    expect(closed?.status).toBe('met');
+    expect((await read()).quote?.history).toMatchObject([{ revision: 2, total: '6940.80' }, { revision: 1, total: '6776.30' }]);
+    await owner.post(`${path}/proforma`).send({}).expect(201);
+    await owner.post(`${path}/order`).send({ buyerPo: 'DUBAI-BOX-1000' }).expect(201);
+
+    const before = await read();
+    expect(before.proforma?.number).toMatch(/^PI\//);
+    expect(before.order).toMatchObject({ number: expect.stringMatching(/^SO\//), buyerPo: 'DUBAI-BOX-1000' });
+    expect(before.shipment?.defaults).toMatchObject([{ packages: 1000, netKg: '13500.000000', grossKg: '14000.000000', cbm: '19.220000' }]);
+    await owner.patch(`${path}/packing`).send({ expectedVersion: before.shipment!.version, lines: before.shipment!.defaults }).expect(200);
+    const packed = (await read()).shipment!;
+    const issue = (version: number) => owner.post(`${path}/documents`).send({ expectedVersion: version });
+    const handler = (await getApp()).get(TradeDocumentsService);
+    const consume = () => processNextJob('jobs', (job) => handler.process(job));
+    const requests = await Promise.all([issue(packed.version).expect(201), issue(packed.version).expect(201)]);
+    expect(requests[0].body).toMatchObject({ runId: requests[1].body.runId, status: 'queued' });
+    expect(await consume()).toBe(true);
+    expect(await consume()).toBe(false);
+    const issued = await read();
+    expect(issued.documents.map(({ kind }) => kind).sort()).toEqual(['commercial_invoice', 'packing_list']);
+    expect(issued.documents.every((document) => document.revision === 1 && document.sourceVersion === packed.version)).toBe(true);
+    const packingListV1 = issued.documents.find(({ kind }) => kind === 'packing_list')!;
+    const originalPdf = await download(owner, path, packingListV1.id);
+    expect(sha256(originalPdf)).toBe(packingListV1.sha256);
+    const invoice = issued.documents.find(({ kind }) => kind === 'commercial_invoice')!;
+    expect(sha256(await download(owner, path, invoice.id))).toBe(invoice.sha256);
+
+    const update = { expectedVersion: packed.version, lines: [{ ...packed.packing![0], grossKg: '14125' }] };
+    await owner.patch(`${path}/packing`).send(update).expect(400);
+    await owner.patch(`${path}/packing`).send({ ...update, reason: 'Warehouse reweigh' }).expect(200);
+    const reweighed = await read();
+    expect(reweighed.shipment?.version).toBe(packed.version + 1);
+    expect(reweighed.documents.every(({ sourceVersion }) => sourceVersion === packed.version)).toBe(true);
+    await issue(packed.version).expect(409);
+    await issue(reweighed.shipment!.version).expect(201);
+    expect(await consume()).toBe(true);
+    const reissued = await read();
+    expect(reissued.documents).toHaveLength(4);
+    const packingListV2 = reissued.documents.find(({ kind, revision }) => kind === 'packing_list' && revision === 2)!;
+    expect(packingListV2).toMatchObject({
+      number: packingListV1.number, sourceVersion: reweighed.shipment!.version,
+      changes: [{ field: 'grossKg', before: '14000.000000', after: '14125.000000' }],
+    });
+    const revisedPdf = await download(owner, path, packingListV2.id);
+    expect(sha256(revisedPdf)).toBe(packingListV2.sha256);
+    expect(packingListV2.sha256).not.toBe(packingListV1.sha256);
+    expect(await download(owner, path, packingListV1.id)).toEqual(originalPdf);
+
+    const [stored] = await sysDb().select().from(documentRevision).where(eq(documentRevision.id, packingListV1.id));
+    expect(stored?.snapshot).toMatchObject({ commercial: { total: '6940.80' }, packing: [{ grossKg: '14000.000000' }] });
+    const context = { ...systemCtx(await tenantIdOf('Demo Ceramica')), userId: await userIdOf(A_OWNER) };
+    await expect(runInTenant(context, () => db().update(quoteRevision).set({ revision: 99 }).where(eq(quoteRevision.id, stored!.snapshot.quoteRevisionId))))
+      .rejects.toMatchObject({ cause: { code: '42501' } });
+    await expect(runInTenant(context, () => db().delete(documentRevision).where(eq(documentRevision.id, packingListV1.id))))
+      .rejects.toMatchObject({ cause: { code: '42501' } });
+    await expect(runInTenant(context, () => db().update(revisionPdf).set({ bytes: Buffer.from('altered') }).where(eq(revisionPdf.id, packingListV1.id))))
+      .rejects.toMatchObject({ cause: { code: '42501' } });
+
+    const sales = await login(A_SALES);
+    const otherTenant = await login(B_OWNER);
+    for (const denied of [sales, otherTenant]) {
+      await denied.get(path).expect(404);
+      await denied.get(`${path}/documents/${packingListV1.id}/pdf`).expect(404);
+    }
+  });
+
+  it('lets a sales executive draft for a buyer they own and reserves approval for reviewers', async () => {
+    const sales = await login(A_SALES);
+    const countryId = await masterId(sales, 'country', 'United Arab Emirates');
+    const buyer = await sales.post('/v1/masters/buyer').send({ legal_name: 'Assigned buying team', country_id: countryId }).expect(201);
+    const { path, read, draft } = await prepare(sales, buyer.body.id, 'Assigned buyer quote');
+    await sales.post(`${path}/quote`).send(draft).expect(201);
+    await sales.post(`${path}/quote/status`).send({ action: 'approve', revision: 1 }).expect(403);
+    const owner = await login(A_OWNER);
+    await owner.post(`${path}/quote/status`).send({ action: 'approve', revision: 1 }).expect(201);
+    expect((await read()).quote?.status).toBe('approved');
+  });
+});

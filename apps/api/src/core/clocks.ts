@@ -39,6 +39,7 @@ export async function resolveRule<T = Record<string, unknown>>(kind: string, key
 /** Create or move an expiry clock for a subject. `dueDate` null closes it as met. */
 export async function upsertExpiryClock(s: {
   subjectType: string; subjectId: string; title: string; dueDate: string | null; ownerId?: string | null;
+  warnDays?: number[]; nextAction?: string;
 }) {
   const tenantId = ctx().tenantId!;
   const [existing] = await db().select().from(clock)
@@ -48,8 +49,8 @@ export async function upsertExpiryClock(s: {
     return;
   }
   const now = new Date();
-  const r = await resolveRule<{ days: number[] }>('licence_expiry_warn', 'default', now.toISOString().slice(0, 10));
-  const warnDays = r?.value.days ?? [60, 30, 7];
+  const r = s.warnDays ? null : await resolveRule<{ days: number[] }>('licence_expiry_warn', 'default', now.toISOString().slice(0, 10));
+  const warnDays = s.warnDays ?? r?.value.days ?? [60, 30, 7];
   const dueAt = new Date(`${s.dueDate}T23:59:59+05:30`);
   const ev = evaluateClock(dueAt, warnDays, now);
   if (!existing) {
@@ -57,7 +58,7 @@ export async function upsertExpiryClock(s: {
     await db().insert(clock).values({
       id, tenant_id: tenantId, subject_type: s.subjectType, subject_id: s.subjectId, kind: 'expiry', title: s.title,
       owner_id: s.ownerId ?? null, starts_at: now, due_at: dueAt, warn_days: warnDays, status: ev.status,
-      next_action: 'Renew before expiry', next_check_at: ev.nextCheckAt, rule_id: r?.id ?? null,
+      next_action: s.nextAction ?? 'Renew before expiry', next_check_at: ev.nextCheckAt, rule_id: r?.id ?? null,
     });
     if (ev.status !== 'running') await alert({ id, title: s.title, owner_id: s.ownerId ?? null, subject_type: s.subjectType, subject_id: s.subjectId }, ev.status);
     return;
@@ -87,6 +88,6 @@ async function alert(c: Pick<ClockRow, 'id' | 'title' | 'owner_id' | 'subject_ty
     userId: c.owner_id, kind: `clock.${status}`,
     title: status === 'breached' ? `Expired: ${c.title}` : `Expiring soon: ${c.title}`,
     body: `Deadline status is now ${status}.`,
-    link: `/masters/${kind}/${c.subject_id}`,
+    link: c.subject_type === 'sales.opportunity' ? `/sales/enquiries/${c.subject_id}` : `/masters/${kind}/${c.subject_id}`,
   });
 }

@@ -53,7 +53,7 @@ export default function HomePage() {
                 return (
                   <li key={c.id} className="flex items-center gap-3 py-2">
                     <Badge tone={STATUS_TONE[c.status] ?? 'neutral'} className="w-20 justify-center capitalize">{c.status}</Badge>
-                    <Link href={`/masters/${c.subject_type.split('.')[1]}/${c.subject_id}`} className="min-w-0 flex-1 truncate text-[13px] hover:underline">{c.title}</Link>
+                    <Link href={c.subject_type === 'sales.opportunity' ? `/sales/enquiries/${c.subject_id}` : `/masters/${c.subject_type.split('.')[1]}/${c.subject_id}`} className="min-w-0 flex-1 truncate text-[13px] hover:underline">{c.title}</Link>
                     <span className={cx('tnum font-mono text-xs', d <= 7 ? 'text-bad' : d <= 60 ? 'text-warn' : 'text-muted')}>
                       {d < 0 ? `${-d} days overdue` : `${d} days`}
                     </span>
