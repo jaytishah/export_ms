@@ -35,6 +35,20 @@ test('raises a back-to-back purchase order from a sales order, approves and send
     expect((await readFile(file)).subarray(0, 5).toString()).toBe('%PDF-');
   });
 
+  await test.step('Receive the goods with a small rejection and see the stock', async () => {
+    const batch = `LOT-${Date.now()}`;
+    await page.getByLabel('Supplier challan no.').fill('DC-1001');
+    await page.getByLabel('Accepted').fill('990');
+    await page.getByLabel('Reject reason').fill('Chipped edges');
+    await page.getByLabel('Batch / lot').fill(batch);
+    await page.getByRole('button', { name: 'Record goods receipt' }).click();
+    await expect(page.getByText(/accepted 990, rejected 10 \(Chipped edges\)/)).toBeVisible();
+    await expect(page.getByText('Closed', { exact: true })).toBeVisible();
+    await page.getByRole('link', { name: 'Stock & production' }).click();
+    await expect(page.getByRole('row').filter({ hasText: batch })).toContainText('990 BOX');
+    await page.goBack();
+  });
+
   await test.step('See it against the sales order', async () => {
     const number = await page.getByRole('heading', { name: /^PO\// }).textContent();
     await page.getByRole('link', { name: /^SO\// }).click();

@@ -12,6 +12,7 @@ import { nextNumber } from '../core/numbering';
 import { emit } from '../core/platform';
 import { fyOf, uuidv7 } from '../core/util';
 import { buyer, legal_entity, location, opportunity, opportunityLine, party, product, purchaseOrder, purchaseOrderLine, salesOrder, proforma, quotation, uom } from '../db/schema';
+import { receiptsOf, receivedByLine } from './inventory';
 import { indiaDate } from './trade';
 import { issuerOf } from './trade-documents';
 import { renderPurchaseOrderPdf } from './trade-pdf';
@@ -177,6 +178,7 @@ export class PurchasingController {
     }).from(purchaseOrderLine).innerJoin(product, eq(product.id, purchaseOrderLine.product_id)).innerJoin(uom, eq(uom.id, purchaseOrderLine.uom_id))
       .where(eq(purchaseOrderLine.purchase_order_id, id)).orderBy(asc(purchaseOrderLine.line_no));
     const totals = purchaseTotals(lines);
+    const received = await receivedByLine(lines.map((line) => line.lineId));
     const { po } = head;
     return {
       id: po.id, version: po.version, number: po.number, status: po.status, entityId: po.entity_id, entityName: head.entityName,
@@ -184,8 +186,9 @@ export class PurchasingController {
       salesOrder: po.sales_order_id && head.salesOrderNumber && head.enquiryId ? { id: po.sales_order_id, number: head.salesOrderNumber, enquiryId: head.enquiryId } : null,
       deliveryLocationId: po.delivery_location_id, deliveryLocation: head.deliveryLocation, expectedDate: po.expected_date,
       terms: po.terms, cancelReason: po.cancel_reason,
-      lines: lines.map((line, i) => ({ ...line, ...totals.lines[i]!, receivedQty: '0' })),
+      lines: lines.map((line, i) => ({ ...line, ...totals.lines[i]!, receivedQty: received.get(line.lineId) ?? '0' })),
       taxable: totals.taxable, gst: totals.gst, total: totals.total, createdAt: po.created_at.toISOString(),
+      receipts: await receiptsOf(id),
     };
   }
 

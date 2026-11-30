@@ -1,7 +1,10 @@
 import { afterAll, describe, expect, it } from 'vitest';
 import type { PurchaseOrderView, SavePurchaseOrder, TradeWorkspace } from '@jahaaz/shared';
+import { eq } from 'drizzle-orm';
+import { db, runInTenant, systemCtx } from '../src/core/context';
 import { closeDb } from '../src/db/client';
-import { A_OWNER, A_SALES, B_OWNER, getApp, login } from './helpers';
+import { stockEntry } from '../src/db/schema';
+import { A_OWNER, A_SALES, B_OWNER, getApp, login, tenantIdOf } from './helpers';
 
 afterAll(async () => {
   await (await getApp()).close();
@@ -88,5 +91,51 @@ describe('purchase orders', () => {
     const other = await login(B_OWNER);
     await other.get(`/v1/purchasing/orders/${created.id}`).expect(404);
     expect((await other.get('/v1/purchasing/orders').query({ q: created.number }).expect(200)).body.total).toBe(0);
+  });
+
+  it('receives goods against a sent PO into stock, records rejects, refuses over-receipt and closes when complete', async () => {
+    const owner = await login(A_OWNER);
+    const [entityId, supplierId, locationId, productId] = await Promise.all([
+      first(owner, 'legal_entity'), first(owner, 'party', 'Sample Packaging Supplies'), first(owner, 'location', 'Morbi'), first(owner, 'product', 'TILE-PGVT-6060'),
+    ]);
+    const stockOf = async () => ((await owner.get('/v1/inventory/stock').query({ q: 'TILE-PGVT-6060' }).expect(200)).body as { batch: string | null; quantity: string }[])
+      .filter((row) => row.batch === 'LOT-A' || row.batch === 'LOT-B');
+    const { body: created } = await owner.post('/v1/purchasing/orders').send({
+      expectedVersion: 0, entityId, supplierId, deliveryLocationId: locationId, expectedDate: new Date(Date.now() + 5 * 86_400_000).toISOString().slice(0, 10),
+      lines: [{ productId, quantity: '100', unitPrice: '10', gstPct: '18' }],
+    }).expect(201);
+    const path = `/v1/purchasing/orders/${created.id}`;
+    const read = async () => (await owner.get(path).expect(200)).body;
+    const lineId = (await read()).lines[0].lineId;
+    const today = new Date().toISOString().slice(0, 10);
+    const grn = (version: number, lines: object[]) => owner.post(`${path}/receipts`).send({ poVersion: version, receivedOn: today, supplierChallan: 'DC-7781', lines });
+
+    await grn(1, [{ poLineId: lineId, receivedQty: '10', acceptedQty: '10' }]).expect(409);
+    await owner.post(`${path}/status`).send({ action: 'approve', version: 1 }).expect(201);
+    await owner.post(`${path}/status`).send({ action: 'mark_sent', version: 2 }).expect(201);
+    await grn(3, [{ poLineId: lineId, receivedQty: '60', acceptedQty: '55' }]).expect(400);
+    await grn(3, [{ poLineId: lineId, receivedQty: '60', acceptedQty: '61', rejectReason: 'x' }]).expect(400);
+    const first1 = await grn(3, [{ poLineId: lineId, receivedQty: '60', acceptedQty: '55', rejectReason: 'Broken in transit', batch: 'LOT-A' }]).expect(201);
+    expect(first1.body).toMatchObject({ number: expect.stringMatching(/^GRN\/GJ\/26-27\/\d{3}$/), closed: false });
+    expect(await read()).toMatchObject({ status: 'sent', lines: [{ receivedQty: '60.000000' }], receipts: [{ supplierChallan: 'DC-7781', locationName: 'Morbi plant',
+      lines: [{ receivedQty: '60.000000', acceptedQty: '55.000000', rejectedQty: '5.000000', rejectReason: 'Broken in transit', batch: 'LOT-A' }] }] });
+    expect(await stockOf()).toEqual([expect.objectContaining({ batch: 'LOT-A', quantity: '55', locationName: 'Morbi plant' })]);
+
+    await grn(4, [{ poLineId: lineId, receivedQty: '41', acceptedQty: '41', batch: 'LOT-B' }]).expect(400);
+    const second = await grn(4, [{ poLineId: lineId, receivedQty: '40', acceptedQty: '40', batch: 'LOT-B' }]).expect(201);
+    expect(second.body.closed).toBe(true);
+    expect((await read()).status).toBe('closed');
+    expect((await stockOf()).map((row) => row.quantity).sort()).toEqual(['40', '55']);
+
+    const context = { ...systemCtx(await tenantIdOf('Demo Ceramica')) };
+    await expect(runInTenant(context, () => db().update(stockEntry).set({ quantity: '999' }).where(eq(stockEntry.ref_id, first1.body.id))))
+      .rejects.toMatchObject({ cause: { code: '42501' } });
+    await expect(runInTenant(context, () => db().delete(stockEntry).where(eq(stockEntry.ref_id, first1.body.id))))
+      .rejects.toMatchObject({ cause: { code: '42501' } });
+
+    await (await login(A_SALES)).get('/v1/inventory/stock').expect(403);
+    const other = await login(B_OWNER);
+    expect((await other.get('/v1/inventory/stock').query({ q: 'TILE-PGVT-6060' }).expect(200)).body).toEqual([]);
+    await other.post(`${path}/receipts`).send({ poVersion: 5, receivedOn: today, lines: [{ poLineId: lineId, receivedQty: '1', acceptedQty: '1' }] }).expect(404);
   });
 });

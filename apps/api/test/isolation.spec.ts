@@ -49,7 +49,7 @@ describe('catalogue: every app table is protected', () => {
              exists (select 1 from information_schema.columns ic
                      where ic.table_schema = n.nspname and ic.table_name = c.relname and ic.column_name = 'tenant_id') as has_tenant
       from pg_class c join pg_namespace n on n.oid = c.relnamespace
-      where n.nspname in ('core', 'mdm', 'sales', 'ord', 'lgx', 'doc') and c.relkind = 'r'`);
+      where n.nspname in ('core', 'mdm', 'sales', 'ord', 'lgx', 'doc', 'inv') and c.relkind = 'r'`);
     const bad = r.rows.filter((x) => !NO_TENANT_COLUMN.has(x.t) && !(x.has_tenant && x.rls && x.forced));
     expect(bad).toEqual([]);
     expect(r.rows.length).toBeGreaterThan(40);
@@ -72,7 +72,7 @@ describe('raw data: tenant A session against tenant B rows, every table', () => 
   it('cannot select, update, delete or insert tenant B rows anywhere', async () => {
     const tables = await sysDb().execute<{ s: string; t: string }>(sql`
       select table_schema s, table_name t from information_schema.columns
-      where table_schema in ('core', 'mdm', 'sales', 'ord', 'lgx', 'doc') and column_name = 'tenant_id'`);
+      where table_schema in ('core', 'mdm', 'sales', 'ord', 'lgx', 'doc', 'inv') and column_name = 'tenant_id'`);
     let tablesWithBRows = 0;
     for (const { s, t } of tables.rows) {
       const fq = `"${s}"."${t}"`;

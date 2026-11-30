@@ -1,0 +1,57 @@
+import { sql } from 'drizzle-orm';
+import { check, date, index, integer, numeric, pgSchema, text, uuid } from 'drizzle-orm/pg-core';
+import { auditCols, ts } from './core';
+import { legal_entity, location, product, uom } from './masters';
+import { purchaseOrder, purchaseOrderLine } from './trade';
+
+export const inv = pgSchema('inv');
+
+/** Goods receipt note against a purchase order (2.2.4). */
+export const goodsReceipt = inv.table('goods_receipt', {
+  id: uuid('id').primaryKey(),
+  tenant_id: uuid('tenant_id').notNull(),
+  entity_id: uuid('entity_id').notNull().references(() => legal_entity.id),
+  purchase_order_id: uuid('purchase_order_id').notNull().references(() => purchaseOrder.id),
+  location_id: uuid('location_id').notNull().references(() => location.id),
+  fy: text('fy').notNull(),
+  number: text('number').notNull(),
+  received_on: date('received_on', { mode: 'string' }).notNull(),
+  supplier_challan: text('supplier_challan'),
+  ...auditCols(),
+}, (t) => [index('goods_receipt_po_idx').on(t.purchase_order_id)]);
+
+export const goodsReceiptLine = inv.table('goods_receipt_line', {
+  id: uuid('id').primaryKey(),
+  tenant_id: uuid('tenant_id').notNull(),
+  goods_receipt_id: uuid('goods_receipt_id').notNull().references(() => goodsReceipt.id),
+  line_no: integer('line_no').notNull(),
+  po_line_id: uuid('po_line_id').notNull().references(() => purchaseOrderLine.id),
+  product_id: uuid('product_id').notNull().references(() => product.id),
+  uom_id: uuid('uom_id').notNull().references(() => uom.id),
+  received_qty: numeric('received_qty', { precision: 18, scale: 6 }).notNull(),
+  accepted_qty: numeric('accepted_qty', { precision: 18, scale: 6 }).notNull(),
+  reject_reason: text('reject_reason'),
+  batch: text('batch'),
+  ...auditCols(),
+}, (t) => [
+  index('goods_receipt_line_po_line_idx').on(t.po_line_id),
+  check('goods_receipt_line_quantities', sql`${t.accepted_qty} >= 0 and ${t.accepted_qty} <= ${t.received_qty}`),
+]);
+
+/** Insert-only stock ledger (3.1.1): every movement is a signed quantity; balance is the sum. Corrections are new entries. */
+export const stockEntry = inv.table('stock_entry', {
+  id: uuid('id').primaryKey(),
+  tenant_id: uuid('tenant_id').notNull(),
+  product_id: uuid('product_id').notNull().references(() => product.id),
+  location_id: uuid('location_id').notNull().references(() => location.id),
+  batch: text('batch'),
+  quantity: numeric('quantity', { precision: 18, scale: 6 }).notNull(),
+  kind: text('kind').$type<'receipt' | 'adjustment' | 'issue' | 'transfer'>().notNull(),
+  ref_type: text('ref_type').notNull(),
+  ref_id: uuid('ref_id').notNull(),
+  created_at: ts('created_at').notNull().default(sql`now()`),
+  created_by: uuid('created_by'),
+}, (t) => [
+  index('stock_entry_balance_idx').on(t.tenant_id, t.product_id, t.location_id),
+  check('stock_entry_nonzero', sql`${t.quantity} <> 0`),
+]);

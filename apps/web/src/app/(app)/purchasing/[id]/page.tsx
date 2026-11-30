@@ -10,6 +10,7 @@ import { Badge, Button, Card, DocField, ErrorNote, Field, Input, PageHeader, Spi
 import { api } from '@/lib/api';
 import { fmtAmount, fmtDate, fmtQuantity } from '@/lib/format';
 import { useMe } from '@/lib/providers';
+import { Receipts, ReceiveGoods } from './receive';
 
 const tone: Record<PurchaseStatus, 'neutral' | 'teal' | 'ok' | 'warn'> = { draft: 'neutral', approved: 'teal', sent: 'teal', closed: 'ok', cancelled: 'warn' };
 
@@ -75,7 +76,7 @@ export default function PurchaseOrderPage() {
                   {o.lines.map((l) => (
                     <tr key={l.lineId}>
                       <td className="px-3 py-2">{l.description}<span className="block text-xs text-muted">{l.sku}</span></td>
-                      <td className="tnum px-3 py-2 text-right">{fmtQuantity(l.quantity)} {l.unit}</td>
+                      <td className="tnum px-3 py-2 text-right">{fmtQuantity(l.quantity)} {l.unit}{Number(l.receivedQty) > 0 && <span className="block text-xs text-muted">{fmtQuantity(l.receivedQty)} received</span>}</td>
                       <td className="tnum px-3 py-2 text-right">{fmtAmount(l.unitPrice, 4).replace(/\.?0+$/, '')}</td>
                       <td className="tnum px-3 py-2 text-right">{l.gstPct}%</td>
                       <td className="tnum px-3 py-2 text-right">{fmtAmount(l.total)}</td>
@@ -86,6 +87,10 @@ export default function PurchaseOrderPage() {
             </div>
             <p className="tnum text-right text-[13px]">Taxable INR {fmtAmount(o.taxable)} · GST INR {fmtAmount(o.gst)} · <strong>Total INR {fmtAmount(o.total)}</strong></p>
             {o.terms && <p className="whitespace-pre-line text-[13px]"><span className="text-muted">Terms </span>{o.terms}</p>}
+            <Receipts po={o} />
+            {o.status === 'sent' && can('inventory.write') && (
+              <ReceiveGoods key={o.version} po={o} onDone={() => void queryClient.invalidateQueries({ queryKey: [path] })} />
+            )}
             {o.cancelReason && <p className="text-[13px]"><span className="text-muted">Cancelled: </span>{o.cancelReason}</p>}
             <div className="flex flex-wrap items-end gap-2 border-t border-line pt-3">
               {o.status === 'draft' && can('purchase.write') && <Button type="button" onClick={() => setEditing(true)}>Edit</Button>}

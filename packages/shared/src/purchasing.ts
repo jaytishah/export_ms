@@ -53,9 +53,42 @@ export interface PurchaseOrderView {
   deliveryLocationId: string; deliveryLocation: string; expectedDate: string; terms: string | null; cancelReason: string | null;
   lines: (PurchaseLine & { lineId: string; sku: string; description: string; unit: string; taxable: string; gst: string; total: string; receivedQty: string })[];
   taxable: string; gst: string; total: string; createdAt: string;
+  receipts: GoodsReceiptView[];
 }
 
 export interface PurchaseOrderRow {
   id: string; number: string; status: PurchaseStatus; supplierName: string; salesOrderNumber: string | null;
   expectedDate: string; total: string; createdAt: string;
+}
+
+const qty = z.string().trim().regex(/^\d{1,12}(\.\d{1,6})?$/, 'Enter a quantity with up to six decimal places');
+
+/** Goods receipt against a purchase order: what arrived, what passed inspection, and why the rest was rejected. */
+export const GoodsReceiptSchema = z.object({
+  poVersion: z.number().int().positive(),
+  receivedOn: z.iso.date('Choose the receipt date'),
+  supplierChallan: z.string().trim().max(60).optional(),
+  lines: z.array(z.object({
+    poLineId: z.uuid(),
+    receivedQty: qty,
+    acceptedQty: qty,
+    rejectReason: z.string().trim().max(240).optional(),
+    batch: z.string().trim().max(60).optional(),
+  })).min(1).max(50),
+}).superRefine((value, issue) => {
+  value.lines.forEach((line, i) => {
+    if (new Dec(line.acceptedQty).gt(line.receivedQty)) issue.addIssue({ code: 'custom', path: ['lines', i, 'acceptedQty'], message: 'Cannot accept more than was received' });
+    if (new Dec(line.acceptedQty).lt(line.receivedQty) && !line.rejectReason) issue.addIssue({ code: 'custom', path: ['lines', i, 'rejectReason'], message: 'Give a reason for the rejected quantity' });
+  });
+  if (value.lines.every((line) => !/[1-9]/.test(line.receivedQty))) issue.addIssue({ code: 'custom', path: ['lines'], message: 'Receive at least one line' });
+});
+export type GoodsReceiptInput = z.infer<typeof GoodsReceiptSchema>;
+
+export interface GoodsReceiptView {
+  id: string; number: string; receivedOn: string; supplierChallan: string | null; locationName: string; createdAt: string;
+  lines: { sku: string; unit: string; receivedQty: string; acceptedQty: string; rejectedQty: string; rejectReason: string | null; batch: string | null }[];
+}
+
+export interface StockBalance {
+  productId: string; sku: string; description: string; unit: string; locationId: string; locationName: string; batch: string | null; quantity: string;
 }

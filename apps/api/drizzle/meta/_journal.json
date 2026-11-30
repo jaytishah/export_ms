@@ -99,6 +99,20 @@
       "when": 1796028374494,
       "tag": "0013_purchasing_grants_and_series",
       "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1796036425036,
+      "tag": "0014_inventory",
+      "breakpoints": true
+    },
+    {
+      "idx": 15,
+      "version": "7",
+      "when": 1796036432794,
+      "tag": "0015_inventory_grants",
+      "breakpoints": true
     }
   ]
 }

@@ -31,7 +31,7 @@ export const NAV: NavGroup[] = [
   { label: 'Inventory & manufacturing', items: [
     { label: 'Products', href: '/masters/product', stage: 1, perm: 'products.read' },
     { label: 'Packing', stage: 2 },
-    { label: 'Stock & production', stage: 3 },
+    { label: 'Stock & production', href: '/inventory', stage: 3, perm: 'inventory.read' },
   ] },
   { label: 'Documentation & compliance', items: [
     { label: 'Licences & registrations', href: '/masters/exporter_licence', stage: 1, perm: 'company.read' },

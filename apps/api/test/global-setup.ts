@@ -6,7 +6,7 @@ export default async function setup() {
   if (new URL(url).pathname !== '/jahaaz_test') throw new Error('API tests require the jahaaz_test database');
   const pool = new Pool({ connectionString: url, max: 1 });
   try {
-    await pool.query('drop schema if exists doc, lgx, ord, sales, core, mdm, drizzle cascade;');
+    await pool.query('drop schema if exists inv, doc, lgx, ord, sales, core, mdm, drizzle cascade;');
   } finally {
     await pool.end();
   }
