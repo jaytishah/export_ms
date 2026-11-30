@@ -128,7 +128,7 @@ function Users() {
         {link ? (
           <div className="space-y-2 text-[13px]">
             <p>Invitation sent. In this local build you can also share the link directly:</p>
-            <Input readOnly value={link} onFocus={(e) => e.target.select()} className="font-mono text-xs" />
+            <Input readOnly aria-label="Invitation link" value={link} onFocus={(e) => e.target.select()} className="font-mono text-xs" />
           </div>
         ) : (
           <form className="space-y-3" onSubmit={(e) => {
