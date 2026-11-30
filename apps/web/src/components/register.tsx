@@ -33,7 +33,7 @@ export function Register<T>({ title, intro, endpoint, searchLabel, placeholder, 
         onChange={(event) => { setSearch(event.target.value); setPage(1); }} />
       <ErrorNote error={list.error} />
       {list.isPending ? <Spinner /> : list.data && (list.data.rows.length === 0 ? <Empty title={empty} /> : (
-        <Card className="overflow-x-auto p-0">
+        <Card flush className="overflow-x-auto">
           <table className="w-full text-left text-[13px]">
             <thead className="bg-paper text-xs text-muted">
               <tr>{columns.map((column) => <th key={column.header} scope="col" className={`px-4 py-2 ${column.numeric ? 'text-right' : ''}`}>{column.header}</th>)}</tr>

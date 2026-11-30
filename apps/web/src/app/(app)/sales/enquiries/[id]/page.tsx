@@ -16,6 +16,7 @@ import { LinkedPurchases } from './linked-purchases';
 import { OrderTerms } from './order-terms';
 import { PaymentMilestones } from './payment-milestones';
 import { Samples } from './samples';
+import { TradeRail } from './trade-rail';
 import { RecordTasks } from '@/components/tasks';
 import { QuoteForm } from './quote-form';
 import { CommercialLines } from './commercial-lines';
@@ -85,15 +86,15 @@ function Workflow({ id, tenantId, permissions }: { id: string; tenantId: string;
   const showPackingForm = !!shipment && canWrite && (!shipment.packing || editingPacking);
 
   return (
-    <div className="max-w-6xl space-y-4">
+    <div className="max-w-[1440px] space-y-4">
       <PageHeader eyebrow={<Link href="/sales/enquiries" className="hover:underline">Enquiries</Link>} title={enquiry.title}>
         <p className="mt-0.5 text-[13px] text-muted">{enquiry.buyerName}</p>
       </PageHeader>
       <ErrorNote error={query.error} />
-      <DealCard id={id} canWrite={canWrite} />
-      <RecordTasks subjectType="sales.opportunity" subjectId={id} canWrite={canWrite} />
-      <Samples enquiryId={id} lines={enquiry.lines} canWrite={canWrite} />
-      <Card title="Quotation" actions={
+      <TradeRail workspace={workspace} />
+      <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_360px]">
+      <div className="min-w-0 space-y-4">
+      <Card id="quotation" title="Quotation" actions={
         quote ? <Badge tone={quote.status === 'accepted' ? 'ok' : quote.status === 'sent' ? 'teal' : 'neutral'}>{quoteLabels[quote.status]}</Badge>
           : canDraft && !showQuoteForm && <Button type="button" variant="primary" size="sm" onClick={() => { mutation.reset(); setEditingQuote(true); }}>Create quotation</Button>
       }>
@@ -159,7 +160,7 @@ function Workflow({ id, tenantId, permissions }: { id: string; tenantId: string;
       </Card>
 
       {(quote?.status === 'accepted' || proforma) && (
-        <Card title="Pro forma invoice" actions={proforma && (
+        <Card id="proforma" title="Pro forma invoice" actions={proforma && (
           <span className="flex gap-3">
             <Link className="text-[13px] font-medium text-teal-700 hover:underline" href={`/sales/enquiries/${id}/print/proforma`}>Print pro forma invoice</Link>
             <a className="text-[13px] font-medium text-teal-700 hover:underline" href={`/api${endpoint}/proforma/pdf`}>Download PI PDF</a>
@@ -184,7 +185,7 @@ function Workflow({ id, tenantId, permissions }: { id: string; tenantId: string;
       )}
 
       {proforma && (
-        <Card title="Sales order">
+        <Card id="order" title="Sales order">
           <div className="space-y-3">
             <ErrorNote error={errorAt('order')} />
             {order ? (
@@ -224,7 +225,7 @@ function Workflow({ id, tenantId, permissions }: { id: string; tenantId: string;
 
       {shipment && (
         <>
-          <Card title="Shipment packing" actions={
+          <Card id="packing" title="Shipment packing" actions={
             canWrite && shipment.packing && !showPackingForm && (
               <Button type="button" size="sm" disabled={busy} onClick={() => { mutation.reset(); setEditingPacking(true); }}>Edit packing</Button>
             )
@@ -276,6 +277,14 @@ function Workflow({ id, tenantId, permissions }: { id: string; tenantId: string;
             onIssue={() => void command({ path: 'documents', body: { expectedVersion: shipment.version } })} />
         </>
       )}
+      </div>
+      {/* Side panel: the commercial conversation around the order, kept in view while working down the chain. */}
+      <aside className="space-y-4 xl:sticky xl:top-16" aria-label="Deal, tasks and samples">
+        <DealCard id={id} canWrite={canWrite} />
+        <RecordTasks subjectType="sales.opportunity" subjectId={id} canWrite={canWrite} />
+        <Samples enquiryId={id} lines={enquiry.lines} canWrite={canWrite} />
+      </aside>
+      </div>
     </div>
   );
 }
@@ -295,7 +304,7 @@ function DealCard({ id, canWrite }: { id: string; canWrite: boolean }) {
         <DealForm key={current.version} deal={current} stages={stages} onCancel={() => setEditing(false)}
           onSaved={() => { setEditing(false); void queryClient.invalidateQueries({ queryKey: [path] }); void queryClient.invalidateQueries({ queryKey: ['/v1/sales/pipeline'] }); }} />
       ) : (
-        <div className="grid gap-3 pt-2 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid grid-cols-2 gap-3 pt-2">
           <DocField label="Stage" value={`${stage?.name ?? '—'} · ${current.probabilityPct}%`} />
           <DocField label="Value" value={current.value && current.currency ? `${current.currency} ${fmtAmount(current.value)}${current.valueSource === 'estimate' ? ' (estimate)' : ''}` : '—'} />
           <DocField label="Next step" value={current.nextStep ? `${current.nextStep}${current.nextStepDue ? ` · due ${fmtDate(current.nextStepDue)}` : ''}` : '—'} />

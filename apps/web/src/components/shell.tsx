@@ -82,30 +82,32 @@ function Sidebar({ permissions }: { permissions: string[] }) {
         {APP_NAME}
       </Link>
       <Link href="/" className={cx('mb-2 block rounded px-2 py-1.5 text-[13px]', path === '/' ? 'bg-navy-700 text-white' : 'hover:bg-navy-800')}>Home</Link>
-      {NAV.map((g) => (
-        <div key={g.label} className="mt-3">
-          <div className="px-2 pb-1 text-[10px] font-medium tracking-[0.08em] text-navy-300 uppercase">{g.label}</div>
-          {g.items.map((i) => {
-            const allowed = !i.perm || [i.perm].flat().every((permission) => permissions.includes(permission));
-            if (!i.href) {
+      {NAV.map((g) => {
+        const built = g.items.filter((i) => i.href && (!i.perm || [i.perm].flat().every((permission) => permissions.includes(permission))));
+        const later = g.items.filter((i) => !i.href);
+        if (!built.length && !later.length) return null;
+        return (
+          <div key={g.label} className="mt-4">
+            <div className="px-2 pb-1 text-[10px] font-medium tracking-[0.08em] text-navy-300 uppercase">{g.label}</div>
+            {built.map((i) => {
+              const active = path === i.href || path.startsWith(`${i.href}/`);
               return (
-                <div key={i.label} className="flex items-center justify-between px-2 py-1 text-[13px] text-navy-300/70" title={`Arrives in Stage ${i.stage}`}>
+                <Link key={i.label} href={i.href!} aria-current={active ? 'page' : undefined}
+                  className={cx('relative block rounded px-2 py-1 text-[13px] transition-colors',
+                    active ? 'bg-navy-700 font-medium text-white before:absolute before:top-1.5 before:bottom-1.5 before:-left-2 before:w-0.5 before:rounded before:bg-lime-400' : 'text-navy-100/90 hover:bg-navy-800 hover:text-white')}>
                   {i.label}
-                  <span className="font-mono text-[10px]">S{i.stage}</span>
-                </div>
+                </Link>
               );
-            }
-            if (!allowed) return null;
-            const active = path === i.href || path.startsWith(`${i.href}/`);
-            return (
-              <Link key={i.label} href={i.href} aria-current={active ? 'page' : undefined}
-                className={cx('block rounded px-2 py-1 text-[13px]', active ? 'bg-navy-700 text-white' : 'hover:bg-navy-800')}>
-                {i.label}
-              </Link>
-            );
-          })}
-        </div>
-      ))}
+            })}
+            {later.length > 0 && (
+              // Modules not built yet stay visible as one quiet line, so the map of the product is still there.
+              <p className="px-2 pt-1 text-[11px] leading-snug text-navy-300/60" title={later.map((i) => `${i.label}: stage ${i.stage}`).join(', ')}>
+                Later: {later.map((i) => i.label).join(', ')}
+              </p>
+            )}
+          </div>
+        );
+      })}
     </nav>
   );
 }

@@ -20,7 +20,7 @@ export default function StockPage() {
       <Input className="max-w-xs" aria-label="Search stock" placeholder="Search SKU or product" value={q} onChange={(e) => setQ(e.target.value)} />
       <ErrorNote error={stock.error} />
       {stock.isPending ? <Spinner /> : !stock.data?.length ? <Empty title="No stock yet" /> : (
-        <Card className="overflow-x-auto p-0">
+        <Card flush className="overflow-x-auto">
           <table className="w-full text-left text-[13px]">
             <thead className="bg-paper text-xs text-muted">
               <tr><th scope="col" className="px-4 py-2">Product</th><th scope="col" className="px-4 py-2">Location</th><th scope="col" className="px-4 py-2">Batch</th><th scope="col" className="px-4 py-2 text-right">Quantity</th></tr>

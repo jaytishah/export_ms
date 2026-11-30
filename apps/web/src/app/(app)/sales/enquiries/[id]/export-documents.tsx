@@ -43,7 +43,7 @@ export function ExportDocuments({ workspace, endpoint, canIssue, busy, error, on
   const outOfSync = groups.some(({ revisions }) => revisions.length > 0 && revisions[0]!.sourceVersion !== shipment.version);
   const issued = groups.every(({ revisions }) => revisions[0]?.sourceVersion === shipment.version);
   return (
-    <Card title="Export documents" actions={
+    <Card id="documents" title="Export documents" actions={
       <>{outOfSync && <Badge tone="warn">Out of sync</Badge>}{issued && <Badge tone="ok">Issued</Badge>}</>
     }>
       <div className="space-y-3">

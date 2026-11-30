@@ -15,7 +15,7 @@ export default function DocumentsPage() {
       columns={[
         { header: 'Document', cell: (row) => (
           <>
-            <a className="font-medium text-teal-700 hover:underline" href={`/api/v1/sales/enquiries/${row.enquiryId}/trade/documents/${row.revisionId}/pdf`}
+            <a className="ref font-medium text-teal-700 hover:underline" href={`/api/v1/sales/enquiries/${row.enquiryId}/trade/documents/${row.revisionId}/pdf`}
               aria-label={`Download ${EXPORT_DOCUMENT_LABELS[row.kind].toLowerCase()} ${row.number} revision ${row.revision}`}>{row.number}</a>
             <p className="text-xs text-muted">{EXPORT_DOCUMENT_LABELS[row.kind]} · revision {row.revision}</p>
           </>

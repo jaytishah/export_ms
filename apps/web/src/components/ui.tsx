@@ -21,7 +21,7 @@ export const Button = forwardRef<HTMLButtonElement, BtnProps>(function Button(
       className={cx(
         'inline-flex items-center justify-center gap-1.5 rounded-md font-medium whitespace-nowrap transition-colors disabled:opacity-50 disabled:cursor-not-allowed',
         size === 'sm' ? 'h-7 px-2.5 text-xs' : 'h-8 px-3 text-[13px]',
-        variant === 'primary' && 'bg-teal-600 text-white hover:bg-teal-700',
+        variant === 'primary' && 'bg-teal-700 text-white hover:bg-teal-800',
         variant === 'secondary' && 'border border-line bg-white text-ink hover:bg-navy-100/60',
         variant === 'ghost' && 'text-muted hover:bg-navy-100/70 hover:text-ink',
         variant === 'danger' && 'bg-bad text-white hover:opacity-90',
@@ -81,16 +81,20 @@ export function Badge({ tone = 'neutral', children, className }: { tone?: keyof 
   return <span className={cx('inline-flex items-center rounded px-1.5 py-0.5 text-[11px] font-medium', TONES[tone], className)}>{children}</span>;
 }
 
-export function Card({ title, actions, children, className }: { title?: React.ReactNode; actions?: React.ReactNode; children: React.ReactNode; className?: string }) {
+export function Card({ title, actions, children, className, flush, id }: {
+  title?: React.ReactNode; actions?: React.ReactNode; children: React.ReactNode; className?: string;
+  /** Content runs edge to edge (tables). */
+  flush?: boolean; id?: string;
+}) {
   return (
-    <section className={cx('rounded-lg border border-line bg-white', className)}>
+    <section id={id} className={cx('scroll-mt-20 overflow-hidden rounded-lg border border-line bg-white', className)}>
       {(title || actions) && (
-        <header className="flex items-center justify-between border-b border-line px-4 py-2.5">
+        <header className="flex min-h-11 flex-wrap items-center justify-between gap-2 border-b border-line px-4 py-2">
           <h2 className="text-[13px] font-semibold">{title}</h2>
-          <div className="flex gap-2">{actions}</div>
+          <div className="flex flex-wrap items-center gap-2">{actions}</div>
         </header>
       )}
-      <div className="p-4">{children}</div>
+      <div className={flush ? undefined : 'p-4'}>{children}</div>
     </section>
   );
 }
@@ -150,10 +154,10 @@ export function Dialog({ open, onOpenChange, title, children, wide }: {
 
 export function PageHeader({ title, eyebrow, actions, children }: { title: React.ReactNode; eyebrow?: React.ReactNode; actions?: React.ReactNode; children?: React.ReactNode }) {
   return (
-    <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
+    <div className="mb-5 flex flex-wrap items-end justify-between gap-3 border-b border-line pb-4">
       <div className="min-w-0">
-        {eyebrow && <div className="mb-0.5 text-xs text-muted">{eyebrow}</div>}
-        <h1 className="truncate text-xl font-semibold tracking-tight">{title}</h1>
+        {eyebrow && <div className="mb-1 text-xs text-muted">{eyebrow}</div>}
+        <h1 className="font-display truncate text-[26px] leading-tight font-semibold tracking-tight">{title}</h1>
         {children}
       </div>
       {actions && <div className="flex flex-wrap gap-2">{actions}</div>}

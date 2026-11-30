@@ -22,7 +22,7 @@ export default function PurchaseOrdersPage() {
         <Link href="/purchasing/new" className="inline-flex h-8 items-center rounded-md bg-teal-700 px-3 text-[13px] font-medium text-white hover:bg-teal-800">New purchase order</Link>
       )}
       columns={[
-        { header: 'Purchase order', cell: (row) => <Link className="font-medium text-teal-700 hover:underline" href={`/purchasing/${row.id}`}>{row.number}</Link> },
+        { header: 'Purchase order', cell: (row) => <Link className="ref font-medium text-teal-700 hover:underline" href={`/purchasing/${row.id}`}>{row.number}</Link> },
         { header: 'Supplier', cell: (row) => row.supplierName },
         { header: 'For order', cell: (row) => row.salesOrderNumber ?? '—' },
         { header: 'Value (INR)', numeric: true, cell: (row) => fmtAmount(row.total) },
