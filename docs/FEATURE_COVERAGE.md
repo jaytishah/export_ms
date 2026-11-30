@@ -34,7 +34,7 @@ Source of truth: `tmp/export-feature-map/feature_map.json` (9 domains, 36 cards,
 | 1.1.3 | Trade fair calendar, QR registration, badge scanning and event follow-ups | 6 | S·A | Planned | Event calendar, QR registration form, badge scan (camera in PWA, St7), Day-0/3/10/21 follow-up template |
 | 1.1.4 | Prospect lists by HS code, market, industry and buyer type | 6 | S·A | Planned | Prospect lists filtered by HS/market/industry/buyer type |
 | 1.1.5 | Buyer research, company enrichment, source evidence and verification | 6 | S·A·J | Planned | Buyer Research agent: cited evidence records, human verifies before CRM write |
-| 1.1.6 | Deduplication, fit and intent scoring, and round-robin or territory routing | 2→6 | S·A | Planned | St2: dedupe (name/domain/country) + round-robin/territory/existing-owner routing. St6: fit + intent scoring |
+| 1.1.6 | Deduplication, fit and intent scoring, and round-robin or territory routing | 2→6 | S·A | Partial | Live duplicate warning while entering a buyer (similar legal name in the same country, or same website host); sales staff see only a count of colleagues' matches (`enquiries.spec.ts`, `e2e/sales-enquiries`). Enquiries route to the buyer's owner. Round-robin and territory routing arrive with web and email lead capture (St6), when unowned leads first exist; fit and intent scoring St6. |
 
 ### Buyer CRM & sales pipeline
 

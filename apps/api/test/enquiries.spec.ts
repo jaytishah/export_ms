@@ -49,4 +49,22 @@ describe('manual sales enquiries', () => {
     await owner.post(endpoint).send({ ...input, lines: [{ productId: product.id, quantity: '0.0000001' }] }).expect(400);
     expect((await owner.get(endpoint).query({ q: input.title }).expect(200)).body.total).toBe(0);
   });
+
+  it('warns about possible duplicate buyers by similar name in a country or same website, scoped for sales staff', async () => {
+    const owner = await login(A_OWNER);
+    const uae = (await owner.get('/v1/masters/country?q=United%20Arab%20Emirates').expect(200)).body.rows[0].id;
+    const germany = (await owner.get('/v1/masters/country?q=Germany').expect(200)).body.rows[0].id;
+    const check = (agent: typeof owner, query: Record<string, string>) => agent.get('/v1/sales/buyers/duplicates').query(query).expect(200).then((r) => r.body);
+
+    expect((await check(owner, { name: 'Gulf Demo Building Material LLC', countryId: uae })).matches)
+      .toEqual([expect.objectContaining({ legalName: 'Gulf Demo Building Materials LLC', reason: 'similar name' })]);
+    expect((await check(owner, { name: 'Gulf Demo Building Material LLC', countryId: germany })).matches).toEqual([]);
+    await owner.post('/v1/masters/buyer').send({ legal_name: 'Rhine Ceramics Trading GmbH', country_id: germany, website: 'https://www.rhine-ceramics.example/contact' }).expect(201);
+    expect((await check(owner, { name: 'Totally different name', website: 'rhine-ceramics.example' })).matches)
+      .toEqual([expect.objectContaining({ legalName: 'Rhine Ceramics Trading GmbH', reason: 'same website' })]);
+
+    const sales = await login(A_SALES);
+    expect(await check(sales, { name: 'Gulf Demo Building Material LLC', countryId: uae })).toEqual({ matches: [], hidden: 1 });
+    expect(await check(await login(B_OWNER), { name: 'Gulf Demo Building Material LLC', countryId: uae })).toEqual({ matches: [], hidden: 0 });
+  });
 });

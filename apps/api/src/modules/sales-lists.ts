@@ -1,7 +1,7 @@
 import { Controller, Get, Param, ParseUUIDPipe, Query } from '@nestjs/common';
 import { and, count, desc, eq, ilike, or, sql, type SQL } from 'drizzle-orm';
 import { z } from 'zod';
-import type { BuyerTradeSummary, OrderListRow, QuoteListRow, SalesOverview } from '@jahaaz/shared';
+import type { BuyerDuplicates, BuyerTradeSummary, OrderListRow, QuoteListRow, SalesOverview } from '@jahaaz/shared';
 import { ctx, db } from '../core/context';
 import { notFound } from '../core/errors';
 import { Can } from '../core/http';
@@ -158,6 +158,34 @@ export class SalesListsController {
         termsMissing: orders!.terms, noPaymentPlan: orders!.plan, documentsNotIssued: orders!.not_issued,
         documentsStale: orders!.stale, amendmentsPending: orders!.amending,
       },
+    };
+  }
+
+  /**
+   * Possible duplicate buyers before creating one (1.1.6): a similar legal name in the same country, or the same
+   * website host. Sales staff limited to their own buyers see only a count of colleagues' matches.
+   */
+  @Get('buyers/duplicates')
+  async duplicates(@Query() query: unknown): Promise<BuyerDuplicates> {
+    const { name, countryId, website, excludeId } = z.object({
+      name: z.string().trim().min(3).max(200), countryId: z.uuid().optional(), website: z.string().trim().max(300).optional(),
+      excludeId: z.uuid().optional(),
+    }).parse(query);
+    const host = website ? website.replace(/^[a-z]+:\/\//i, '').replace(/^www\./i, '').split(/[/?#]/)[0]!.toLowerCase() : '';
+    const c = ctx();
+    const rows = (await db().execute<{ id: string; legal_name: string; country: string; owner_id: string | null; reason: 'similar name' | 'same website' }>(sql`
+      select b.id, b.legal_name, co.name as country, b.owner_id,
+             case when ${host} <> '' and lower(regexp_replace(regexp_replace(coalesce(b.website, ''), '^[a-zA-Z]+://', ''), '^www[.]', '')) like ${host + '%'}
+                  then 'same website' else 'similar name' end as reason
+      from mdm.buyer b join mdm.country co on co.id = b.country_id
+      where b.archived_at is null and (${excludeId ?? null}::uuid is null or b.id <> ${excludeId ?? null}::uuid)
+        and ((similarity(b.legal_name, ${name}) > 0.45 and (${countryId ?? null}::uuid is null or b.country_id = ${countryId ?? null}::uuid))
+             or (${host} <> '' and lower(regexp_replace(regexp_replace(coalesce(b.website, ''), '^[a-zA-Z]+://', ''), '^www[.]', '')) like ${host + '%'}))
+      order by similarity(b.legal_name, ${name}) desc limit 10`)).rows;
+    const visible = (r: { owner_id: string | null }) => c.scope !== 'own' || r.owner_id === c.userId;
+    return {
+      matches: rows.filter(visible).map((r) => ({ id: r.id, legalName: r.legal_name, country: r.country, reason: r.reason })),
+      hidden: rows.filter((r) => !visible(r)).length,
     };
   }
 }

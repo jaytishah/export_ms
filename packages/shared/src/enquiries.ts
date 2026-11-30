@@ -95,3 +95,9 @@ export interface Sample {
   costInr: string | null; status: SampleStatus; courier: string | null; awb: string | null; dispatchedOn: string | null;
   deliveredOn: string | null; feedback: string | null; approved: boolean | null; createdAt: string;
 }
+
+export interface BuyerDuplicates {
+  matches: { id: string; legalName: string; country: string; reason: 'similar name' | 'same website' }[];
+  /** Possible duplicates owned by colleagues that this user cannot open. */
+  hidden: number;
+}

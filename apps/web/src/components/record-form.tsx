@@ -2,8 +2,8 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useQuery } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
-import { Controller, useForm, type FieldErrors } from 'react-hook-form';
-import { defaults, masterSpec, recordSchema, type CustomFieldDef, type Field as FieldSpec, type MasterSpec } from '@jahaaz/shared';
+import { Controller, useForm, useWatch, type Control, type FieldErrors } from 'react-hook-form';
+import { defaults, masterSpec, recordSchema, type BuyerDuplicates, type CustomFieldDef, type Field as FieldSpec, type MasterSpec } from '@jahaaz/shared';
 import { ApiError, api, qs, type ListResponse, type Row } from '@/lib/api';
 import { Button, ErrorNote, Field, Input, Select, Textarea, cx, inputCls } from './ui';
 
@@ -72,6 +72,35 @@ function errorOf(errors: FieldErrors, key: string): string | undefined {
 }
 
 /** Form for any master, generated from its spec plus tenant custom fields. Server errors map back to fields. */
+/** Live duplicate warning while entering a buyer (1.1.6): similar name in the same country, or the same website. */
+function DuplicateBuyers({ control, excludeId }: { control: Control<Record<string, unknown>>; excludeId?: string }) {
+  const [name, countryId, website] = useWatch({ control, name: ['legal_name', 'country_id', 'website'] }).map((v) => String(v ?? '').trim());
+  const [query, setQuery] = useState({ name: '', countryId: '', website: '' });
+  useEffect(() => {
+    const timer = setTimeout(() => setQuery({ name: name ?? '', countryId: countryId ?? '', website: website ?? '' }), 400);
+    return () => clearTimeout(timer);
+  }, [name, countryId, website]);
+  const result = useQuery({
+    queryKey: ['buyer-duplicates', query, excludeId],
+    queryFn: () => api<BuyerDuplicates>(`/v1/sales/buyers/duplicates${qs({ ...query, excludeId: excludeId ?? '' })}`),
+    enabled: query.name.length >= 3,
+  });
+  const data = result.data;
+  if (!data || (!data.matches.length && !data.hidden)) return null;
+  return (
+    <div className="rounded-md border border-warn/40 bg-[#fff3d8] px-3 py-2 text-[13px]" role="status">
+      <p className="font-medium">Possible duplicate buyer</p>
+      <ul className="mt-1 space-y-0.5">
+        {data.matches.map((m) => (
+          <li key={m.id}><a className="text-teal-700 hover:underline" href={`/masters/buyer/${m.id}`} target="_blank" rel="noreferrer">{m.legalName}</a>
+            <span className="text-muted"> · {m.country} · {m.reason}</span></li>
+        ))}
+        {data.hidden > 0 && <li className="text-muted">{data.hidden} similar buyer{data.hidden > 1 ? 's' : ''} owned by colleagues. Ask your manager before adding.</li>}
+      </ul>
+    </div>
+  );
+}
+
 export function RecordForm({ spec, record, preset, customDefs, onSaved, onCancel }: {
   spec: MasterSpec; record?: Row; preset?: Record<string, string>; customDefs: CustomFieldDef[]; onSaved: (id: string) => void; onCancel?: () => void;
 }) {
@@ -164,6 +193,7 @@ export function RecordForm({ spec, record, preset, customDefs, onSaved, onCancel
           Please fix {Object.keys(formState.errors).length} highlighted field{Object.keys(formState.errors).length > 1 ? 's' : ''}.
         </p>
       )}
+      {spec.kind === 'buyer' && <DuplicateBuyers control={control} excludeId={record?.id as string | undefined} />}
       <div className="grid grid-cols-1 gap-x-4 gap-y-3 md:grid-cols-2">
         {spec.fields.map((f) => renderField(f, f.key, f.masked && typeof record?.[f.key] === 'string' && String(record[f.key]).startsWith('••••')))}
       </div>
