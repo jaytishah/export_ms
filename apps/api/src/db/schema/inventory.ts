@@ -49,6 +49,8 @@ export const stockEntry = inv.table('stock_entry', {
   kind: text('kind').$type<'receipt' | 'adjustment' | 'issue' | 'transfer'>().notNull(),
   ref_type: text('ref_type').notNull(),
   ref_id: uuid('ref_id').notNull(),
+  /** Why the stock moved (required for adjustments and transfers). */
+  note: text('note'),
   created_at: ts('created_at').notNull().default(sql`now()`),
   created_by: uuid('created_by'),
 }, (t) => [

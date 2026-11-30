@@ -113,6 +113,13 @@
       "when": 1796036432794,
       "tag": "0015_inventory_grants",
       "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1796060741464,
+      "tag": "0016_stock_entry_note",
+      "breakpoints": true
     }
   ]
 }

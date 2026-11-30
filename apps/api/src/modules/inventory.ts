@@ -1,7 +1,7 @@
 import { Body, Controller, Get, Param, ParseUUIDPipe, Post, Query } from '@nestjs/common';
-import { and, asc, desc, eq, ilike, inArray, or, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, ilike, inArray, isNull, or, sql } from 'drizzle-orm';
 import { z } from 'zod';
-import { Dec, GoodsReceiptSchema, type GoodsReceiptView, type StockBalance } from '@jahaaz/shared';
+import { Dec, GoodsReceiptSchema, StockAdjustmentSchema, StockTransferSchema, type GoodsReceiptView, type StockBalance, type StockMovement } from '@jahaaz/shared';
 import { ctx, db } from '../core/context';
 import { badRequest, conflict, notFound } from '../core/errors';
 import { Can } from '../core/http';
@@ -118,4 +118,76 @@ export class InventoryController {
       .having(sql`sum(${stockEntry.quantity}) <> 0`)
       .orderBy(asc(sql`${product.sku}`), asc(sql`${location.name}`), desc(stockEntry.batch)).limit(500);
   }
+}
+
+/** Stock moves other than receipts: adjustments (with a reason) and transfers between locations (3.1.2). */
+@Controller('v1/inventory')
+export class StockMovesController {
+  @Post('adjustments') @Can('inventory.read', 'inventory.write')
+  async adjust(@Body() body: unknown) {
+    const input = StockAdjustmentSchema.parse(body);
+    await checkPlace(input.productId, [input.locationId]);
+    const batch = input.batch || null;
+    await lockStock(input.productId, input.locationId, batch);
+    if (new Dec(input.quantity).lt(0)) await ensureAvailable(input.productId, input.locationId, batch, new Dec(input.quantity).abs().toFixed(6));
+    const ref = uuidv7();
+    await db().insert(stockEntry).values(entry(input.productId, input.locationId, batch, input.quantity, 'adjustment', 'inv.adjustment', ref, input.reason));
+    await emit({ type: 'inv.stock.adjusted', aggregateType: 'inv.adjustment', aggregateId: ref });
+    return { id: ref };
+  }
+
+  @Post('transfers') @Can('inventory.read', 'inventory.write')
+  async transfer(@Body() body: unknown) {
+    const input = StockTransferSchema.parse(body);
+    await checkPlace(input.productId, [input.fromLocationId, input.toLocationId]);
+    const batch = input.batch || null;
+    await lockStock(input.productId, input.fromLocationId, batch);
+    await ensureAvailable(input.productId, input.fromLocationId, batch, input.quantity);
+    const ref = uuidv7();
+    const note = input.note || null;
+    await db().insert(stockEntry).values([
+      entry(input.productId, input.fromLocationId, batch, `-${input.quantity}`, 'transfer', 'inv.transfer', ref, note),
+      entry(input.productId, input.toLocationId, batch, input.quantity, 'transfer', 'inv.transfer', ref, note),
+    ]);
+    await emit({ type: 'inv.stock.transferred', aggregateType: 'inv.transfer', aggregateId: ref });
+    return { id: ref };
+  }
+
+  /** Every ledger entry for a product (optionally one location), newest first, with who and why. */
+  @Get('movements') @Can('inventory.read')
+  async movements(@Query() query: unknown): Promise<StockMovement[]> {
+    const { productId, locationId } = z.object({ productId: z.uuid(), locationId: z.uuid().optional() }).parse(query);
+    const rows = await db().select({
+      id: stockEntry.id, kind: stockEntry.kind, quantity: sql<string>`trim_scale(${stockEntry.quantity})::text`, batch: stockEntry.batch,
+      locationName: sql<string>`${location.name}`, note: stockEntry.note, refType: stockEntry.ref_type,
+      reference: sql<string | null>`(select g.number from inv.goods_receipt g where g.id = ${stockEntry.ref_id})`,
+      createdBy: sql<string | null>`(select u.name from core."user" u where u.id = ${stockEntry.created_by})`, createdAt: stockEntry.created_at,
+    }).from(stockEntry).innerJoin(location, eq(location.id, stockEntry.location_id))
+      .where(and(eq(stockEntry.product_id, productId), locationId ? eq(stockEntry.location_id, locationId) : undefined))
+      .orderBy(desc(stockEntry.created_at), desc(stockEntry.id)).limit(200);
+    return rows.map(({ refType: _r, ...row }) => ({ ...row, createdAt: row.createdAt.toISOString() }));
+  }
+}
+
+function entry(productId: string, locationId: string, batch: string | null, quantity: string, kind: 'adjustment' | 'transfer', refType: string, refId: string, note: string | null) {
+  const c = ctx();
+  return { id: uuidv7(), tenant_id: c.tenantId!, product_id: productId, location_id: locationId, batch, quantity, kind, ref_type: refType, ref_id: refId, note, created_by: c.userId };
+}
+
+/** Serialises moves of one product at one location so two people cannot both take the last stock. */
+async function lockStock(productId: string, locationId: string, batch: string | null) {
+  await db().execute(sql`select pg_advisory_xact_lock(hashtext(${`${productId}:${locationId}:${batch ?? ''}`}))`);
+}
+
+async function ensureAvailable(productId: string, locationId: string, batch: string | null, needed: string) {
+  const [row] = await db().select({ qty: sql<string>`coalesce(sum(${stockEntry.quantity}), 0)::text` }).from(stockEntry)
+    .where(and(eq(stockEntry.product_id, productId), eq(stockEntry.location_id, locationId), batch ? eq(stockEntry.batch, batch) : isNull(stockEntry.batch)));
+  if (new Dec(row!.qty).lt(needed)) throw badRequest(`Only ${new Dec(row!.qty).toFixed(6).replace(/\.?0+$/, '')} in stock there${batch ? ` for batch ${batch}` : ''}`, { quantity: 'Not enough stock' });
+}
+
+async function checkPlace(productId: string, locationIds: string[]) {
+  const [item] = await db().select({ id: product.id }).from(product).where(and(eq(product.id, productId), isNull(product.archived_at)));
+  if (!item) throw badRequest('Choose an active product', { productId: 'Unknown product' });
+  const places = await db().select({ id: location.id }).from(location).where(and(inArray(location.id, locationIds), isNull(location.archived_at)));
+  if (places.length !== new Set(locationIds).size) throw badRequest('Choose active locations', { locationId: 'Unknown location' });
 }

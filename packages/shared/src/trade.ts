@@ -305,6 +305,9 @@ export interface SalesOverview {
   pipeline: { currency: string; open: string; weighted: string }[];
   quotes: { awaitingApproval: number; expiringSoon: number; expired: number };
   orders: { termsMissing: number; noPaymentPlan: number; documentsNotIssued: number; documentsStale: number; amendmentsPending: number };
+  /** Deal count per configured stage, in board order; deals without a stage count in the first open stage. */
+  stages: { name: string; outcome: 'open' | 'won' | 'lost'; deals: number }[];
+  quoteStatus: Record<QuoteStatus, number>;
 }
 
 export interface DocumentListRow {

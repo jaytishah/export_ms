@@ -4,6 +4,7 @@ import { notFound, useParams } from 'next/navigation';
 import { GROUP_LABELS, masterSpec } from '@jahaaz/shared';
 import { useCan } from '@/lib/providers';
 import { MasterTable } from '@/components/data-table';
+import { BuyerBoard } from '@/components/buyer-board';
 import { PageHeader } from '@/components/ui';
 import { midSentence } from '@/lib/format';
 
@@ -26,7 +27,7 @@ export default function MasterListPage() {
           </>
         )}
       />
-      <MasterTable spec={spec} />
+      {spec.kind === 'buyer' ? <BuyerBoard spec={spec} /> : <MasterTable spec={spec} />}
     </>
   );
 }

@@ -46,6 +46,16 @@ test('raises a back-to-back purchase order from a sales order, approves and send
     await expect(page.getByText('Closed', { exact: true })).toBeVisible();
     await page.getByRole('link', { name: 'Stock & production' }).click();
     await expect(page.getByRole('row').filter({ hasText: batch })).toContainText('990 BOX');
+    const row = page.getByRole('row').filter({ hasText: batch });
+    await row.getByRole('button', { name: /^Adjust/ }).click();
+    await page.getByLabel(/^Change/).fill('-2');
+    await page.getByLabel('Reason').fill('Two boxes damaged in handling');
+    await page.getByRole('button', { name: 'Record adjustment' }).click();
+    await expect(row).toContainText('988 BOX');
+    await row.getByRole('button', { name: /^History/ }).click();
+    await expect(page.getByRole('dialog')).toContainText('Two boxes damaged in handling');
+    await expect(page.getByRole('dialog')).toContainText('Goods receipt');
+    await page.keyboard.press('Escape');
     await page.goBack();
   });
 

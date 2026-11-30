@@ -7,7 +7,8 @@ import { MASTER_KINDS } from '@jahaaz/shared';
 import { api, qs, type ListResponse, type Row } from '@/lib/api';
 import { daysUntil, fmtDate, fmtDateTime } from '@/lib/format';
 import { useMe } from '@/lib/providers';
-import { SalesOverview } from '@/components/sales-overview';
+import { Donut } from '@/components/charts';
+import { NeedsAttention, SalesCharts, SalesHeadline } from '@/components/sales-overview';
 import { MyTasks } from '@/components/tasks';
 import { Badge, Card, Empty, PageHeader, Spinner, cx } from '@/components/ui';
 
@@ -22,6 +23,13 @@ const SETUP = [
   { kind: 'bank_account', label: 'Bank account with AD code' },
   { kind: 'buyer', label: 'First buyer' },
   { kind: 'product', label: 'First product with ITC-HS code' },
+];
+
+// Three urgency groups; four would put amber and orange side by side, which colour-blind readers cannot separate.
+const URGENCY = [
+  { label: 'On track', color: '#007f80', match: ['running'] },
+  { label: 'Due soon', color: '#e0a526', match: ['warning'] },
+  { label: 'Urgent or overdue', color: '#c0392b', match: ['critical', 'breached'] },
 ];
 
 const STATUS_TONE: Record<string, 'warn' | 'bad' | 'neutral'> = { warning: 'warn', critical: 'bad', breached: 'bad', running: 'neutral' };
@@ -48,6 +56,7 @@ export default function HomePage() {
   const notes = useQuery({ queryKey: ['notifications'], queryFn: () => api<Notification[]>('/v1/notifications') });
   const doneCount = counts.filter((c) => (c.data?.total ?? 0) > 0).length;
   const hour = new Date().getHours();
+  const sales = !!me.data?.permissions.includes('buyers.read') && me.data.permissions.includes('products.read');
 
   return (
     <>
@@ -55,9 +64,19 @@ export default function HomePage() {
         eyebrow={new Date().toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}
         title={`Good ${hour < 12 ? 'morning' : hour < 17 ? 'afternoon' : 'evening'}, ${me.data?.user.name.split(' ')[0] ?? ''}`}
       />
+      {sales && <SalesHeadline className="mb-4" />}
+      <div className="mb-4 grid items-start gap-4 md:grid-cols-2 xl:grid-cols-3">
+        {sales && <SalesCharts />}
+        <Card title="Deadlines by urgency">
+          {clocks.isLoading ? <Spinner /> : (
+            <Donut unit="deadlines" empty="No open deadlines. Add expiry dates to licences and LUTs to track them."
+              slices={URGENCY.map((u) => ({ label: u.label, color: u.color, value: clocks.data?.filter((c) => u.match.includes(c.status)).length ?? 0 }))} />
+          )}
+        </Card>
+      </div>
       <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
         <div className="min-w-0 space-y-4">
-          {me.data?.permissions.includes('buyers.read') && me.data.permissions.includes('products.read') && <SalesOverview />}
+          {sales && <NeedsAttention />}
         <Card title="Deadlines" actions={<span className="text-xs text-muted">Licences, quotes, payments, next steps and tasks</span>}>
           {clocks.isLoading ? <Spinner /> : !clocks.data?.length ? (
             <Empty title="No open deadlines">Add expiry dates to licences and LUTs to track them here.</Empty>

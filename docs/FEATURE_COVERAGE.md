@@ -124,7 +124,7 @@ Source of truth: `tmp/export-feature-map/feature_map.json` (9 domains, 36 cards,
 | ID | Feature | Stage | Delivered as | Status | Notes |
 |---|---|---|---|---|---|
 | 3.1.1 | Multi-warehouse, zones and bins, stock ledger, available and reserved stock | 3 | S·A | Partial | Insert-only stock ledger (trigger-enforced) with balances by product, location and batch; accepted receipts post automatically; Stock on hand page (`purchasing.spec.ts`, `e2e/stage-3-purchasing`). Zones, bins and reservations are planned. |
-| 3.1.2 | Receipt, put-away, pick, transfer, outward challan and adjustment | 3 | S·A | Planned |  |
+| 3.1.2 | Receipt, put-away, pick, transfer, outward challan and adjustment | 3 | S·A | Partial | Receipt (GRN), adjustments with a required reason, and transfers between locations as paired ledger entries; never below zero per location and batch (serialised by advisory lock); movement history with who, when and why (`purchasing.spec.ts`, `e2e/stage-3-purchasing`). Put-away, pick and outward challan are planned. |
 | 3.1.3 | Barcode and QR scanning, cycle or physical counts and variance approvals | 3 | S·A | Planned | Browser camera / keyboard-wedge scanning; offline in PWA St7 |
 | 3.1.4 | Lot, batch, serial and expiry, supplier-to-buyer traceability and recalls | 3 | S·A | Planned | Forward/backward trace (AT-05) |
 | 3.1.5 | FIFO, weighted average and lot valuation, FEFO picking and ageing | 3 | S·A·J | Planned | Cost layers per BlueLink 9.4 |

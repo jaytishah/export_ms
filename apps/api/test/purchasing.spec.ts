@@ -138,4 +138,34 @@ describe('purchase orders', () => {
     expect((await other.get('/v1/inventory/stock').query({ q: 'TILE-PGVT-6060' }).expect(200)).body).toEqual([]);
     await other.post(`${path}/receipts`).send({ poVersion: 5, receivedOn: today, lines: [{ poLineId: lineId, receivedQty: '1', acceptedQty: '1' }] }).expect(404);
   });
+
+  it('adjusts and transfers stock with reasons, never below zero, and shows the movement history', async () => {
+    // Builds on the previous test, which left 55 boxes of LOT-A at Morbi plant.
+    const owner = await login(A_OWNER);
+    const [entityId, morbi, productId] = await Promise.all([first(owner, 'legal_entity'), first(owner, 'location', 'Morbi'), first(owner, 'product', 'TILE-PGVT-6060')]);
+    const { body: godown } = await owner.post('/v1/masters/location').send({ legal_entity_id: entityId, name: `Mundra godown ${Date.now()}`, kind: 'warehouse' }).expect(201);
+    const balance = async (locationId: string) => ((await owner.get('/v1/inventory/stock').query({ q: 'TILE-PGVT-6060', locationId }).expect(200)).body as { batch: string; quantity: string }[])
+      .find((row) => row.batch === 'LOT-A')?.quantity ?? '0';
+
+    await owner.post('/v1/inventory/adjustments').send({ productId, locationId: morbi, batch: 'LOT-A', quantity: '-5' }).expect(400);
+    await owner.post('/v1/inventory/adjustments').send({ productId, locationId: morbi, batch: 'LOT-A', quantity: '-5', reason: 'Breakage found in count' }).expect(201);
+    await owner.post('/v1/inventory/adjustments').send({ productId, locationId: morbi, batch: 'LOT-A', quantity: '-100', reason: 'Too much' }).expect(400);
+    expect(await balance(morbi)).toBe('50');
+
+    const move = { productId, fromLocationId: morbi, toLocationId: godown.id, batch: 'LOT-A', note: 'For container stuffing' };
+    await owner.post('/v1/inventory/transfers').send({ ...move, toLocationId: morbi, quantity: '1' }).expect(400);
+    await owner.post('/v1/inventory/transfers').send({ ...move, quantity: '51' }).expect(400);
+    await owner.post('/v1/inventory/transfers').send({ ...move, quantity: '20' }).expect(201);
+    expect([await balance(morbi), await balance(godown.id)]).toEqual(['30', '20']);
+
+    const history = (await owner.get('/v1/inventory/movements').query({ productId, locationId: morbi }).expect(200)).body;
+    expect(history.slice(0, 2)).toMatchObject([
+      { kind: 'transfer', quantity: '-20', note: 'For container stuffing', createdBy: 'Demo Owner' },
+      { kind: 'adjustment', quantity: '-5', note: 'Breakage found in count' },
+    ]);
+    expect(history.some((m: { kind: string; reference: string | null }) => m.kind === 'receipt' && /^GRN\//.test(m.reference ?? ''))).toBe(true);
+
+    await (await login(A_SALES)).post('/v1/inventory/adjustments').send({ productId, locationId: morbi, quantity: '1', reason: 'x y z' }).expect(403);
+    await (await login(B_OWNER)).post('/v1/inventory/adjustments').send({ productId, locationId: morbi, quantity: '1', reason: 'Not ours' }).expect(400);
+  });
 });

@@ -92,3 +92,20 @@ export interface GoodsReceiptView {
 export interface StockBalance {
   productId: string; sku: string; description: string; unit: string; locationId: string; locationName: string; batch: string | null; quantity: string;
 }
+
+const signedQty = z.string().trim().regex(/^-?\d{1,12}(\.\d{1,6})?$/, 'Enter a quantity, negative to reduce stock').refine((v) => /[1-9]/.test(v), 'Enter a quantity other than zero');
+
+export const StockAdjustmentSchema = z.object({
+  productId: z.uuid(), locationId: z.uuid(), batch: z.string().trim().max(60).optional(),
+  quantity: signedQty, reason: z.string().trim().min(3, 'Give the reason for the adjustment').max(240),
+});
+export const StockTransferSchema = z.object({
+  productId: z.uuid(), fromLocationId: z.uuid(), toLocationId: z.uuid(), batch: z.string().trim().max(60).optional(),
+  quantity: z.string().trim().regex(/^\d{1,12}(\.\d{1,6})?$/, 'Enter a quantity').refine((v) => /[1-9]/.test(v), 'Enter a quantity above zero'),
+  note: z.string().trim().max(240).optional(),
+}).refine((v) => v.fromLocationId !== v.toLocationId, { message: 'Choose a different destination', path: ['toLocationId'] });
+
+export interface StockMovement {
+  id: string; kind: 'receipt' | 'adjustment' | 'issue' | 'transfer'; quantity: string; batch: string | null; locationName: string;
+  note: string | null; reference: string | null; createdBy: string | null; createdAt: string;
+}

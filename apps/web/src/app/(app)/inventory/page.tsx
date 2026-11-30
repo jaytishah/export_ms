@@ -8,6 +8,7 @@ import { Card, Empty, ErrorNote, Input, PageHeader, Spinner } from '@/components
 import { api, qs } from '@/lib/api';
 import { fmtQuantity } from '@/lib/format';
 import { useMe } from '@/lib/providers';
+import { StockActions } from './stock-actions';
 
 export default function StockPage() {
   const { data: me } = useMe();
@@ -24,7 +25,7 @@ export default function StockPage() {
         <Card flush className="overflow-x-auto">
           <table className="w-full min-w-[640px] text-left text-[13px]">
             <thead className="bg-paper text-xs text-muted">
-              <tr><th scope="col" className="px-4 py-2">Product</th><th scope="col" className="px-4 py-2">Location</th><th scope="col" className="px-4 py-2">Batch</th><th scope="col" className="px-4 py-2 text-right">Quantity</th></tr>
+              <tr><th scope="col" className="px-4 py-2">Product</th><th scope="col" className="px-4 py-2">Location</th><th scope="col" className="px-4 py-2">Batch</th><th scope="col" className="px-4 py-2 text-right">Quantity</th><th scope="col" className="sr-only">Actions</th></tr>
             </thead>
             <tbody className="divide-y divide-line">
               {stock.data.map((row) => (
@@ -33,6 +34,7 @@ export default function StockPage() {
                   <td className="px-4 py-2.5">{row.locationName}</td>
                   <td className="px-4 py-2.5">{row.batch ?? '—'}</td>
                   <td className="tnum px-4 py-2.5 text-right">{fmtQuantity(row.quantity)} {row.unit}</td>
+                  <td className="px-4 py-2.5"><StockActions row={row} canWrite={!!me?.permissions.includes('inventory.write')} /></td>
                 </tr>
               ))}
             </tbody>

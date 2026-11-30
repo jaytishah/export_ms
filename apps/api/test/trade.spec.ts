@@ -343,6 +343,8 @@ describe('Stage 2 sales to documents', () => {
     expect(overview.orders.documentsStale).toBeGreaterThanOrEqual(1);
     expect(overview.orders.noPaymentPlan).toBeGreaterThanOrEqual(1);
     expect(overview.pipeline).toEqual(expect.arrayContaining([expect.objectContaining({ currency: 'USD' })]));
+    expect(overview.quoteStatus.accepted).toBeGreaterThanOrEqual(1);
+    expect(overview.stages.reduce((n: number, s: { deals: number }) => n + s.deals, 0)).toBeGreaterThanOrEqual(1);
     const scoped = (await (await login(A_SALES)).get('/v1/sales/overview').expect(200)).body;
     expect(scoped.orders.documentsStale).toBeLessThan(overview.orders.documentsStale);
     expect((await (await login(B_OWNER)).get('/v1/sales/overview').expect(200)).body.orders).toEqual({

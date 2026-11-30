@@ -1,0 +1,1 @@
+ALTER TABLE "inv"."stock_entry" ADD COLUMN "note" text;

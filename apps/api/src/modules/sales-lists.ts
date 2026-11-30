@@ -151,7 +151,21 @@ export class SalesListsController {
              count(*) filter (where issued is not null and issued <> version)::int as stale,
              count(*) filter (where status <> 'accepted')::int as amending
       from o`)).rows;
+    const stages = await db().execute<{ name: string; outcome: 'open' | 'won' | 'lost'; deals: number }>(sql`
+      select s.name, s.outcome, count(d.id)::int as deals
+      from core.pipeline_stage s
+      left join (
+        select o.id, coalesce(o.stage_id, (select f.id from core.pipeline_stage f where f.outcome = 'open' and f.archived_at is null
+                                           order by f.sort_order limit 1)) as stage_id
+        from sales.opportunity o join mdm.buyer b on b.id = o.buyer_id where true ${own}) d on d.stage_id = s.id
+      where s.archived_at is null group by s.id order by s.sort_order`);
+    const [quoteCounts] = (await db().execute<Record<'draft' | 'approved' | 'sent' | 'accepted', number>>(sql`
+      select count(*) filter (where q.status = 'draft')::int as draft, count(*) filter (where q.status = 'approved')::int as approved,
+             count(*) filter (where q.status = 'sent')::int as sent, count(*) filter (where q.status = 'accepted')::int as accepted
+      from sales.quotation q join sales.opportunity o on o.id = q.opportunity_id join mdm.buyer b on b.id = o.buyer_id where true ${own}`)).rows;
     return {
+      stages: stages.rows,
+      quoteStatus: quoteCounts!,
       pipeline: pipeline.rows,
       quotes: { awaitingApproval: quotes!.awaiting, expiringSoon: quotes!.soon, expired: quotes!.expired },
       orders: {
