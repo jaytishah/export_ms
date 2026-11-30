@@ -66,7 +66,7 @@ export default function PurchaseOrderPage() {
                 : '—'} />
             </div>
             <div className="overflow-x-auto rounded-md border border-line">
-              <table className="w-full text-left text-[13px]">
+              <table className="w-full min-w-[640px] text-left text-[13px]">
                 <thead className="bg-paper text-xs text-muted">
                   <tr><th scope="col" className="px-3 py-2">Item</th><th scope="col" className="px-3 py-2 text-right">Quantity</th>
                     <th scope="col" className="px-3 py-2 text-right">Rate (INR)</th><th scope="col" className="px-3 py-2 text-right">GST</th>

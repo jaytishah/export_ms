@@ -6,6 +6,7 @@ import { Controller, useForm, useWatch, type Control, type FieldErrors } from 'r
 import { defaults, masterSpec, recordSchema, type BuyerDuplicates, type CustomFieldDef, type Field as FieldSpec, type MasterSpec } from '@jahaaz/shared';
 import { ApiError, api, qs, type ListResponse, type Row } from '@/lib/api';
 import { Button, ErrorNote, Field, Input, Select, Textarea, cx, inputCls } from './ui';
+import { midSentence } from '@/lib/format';
 
 /** Searchable picker for a ref field. Stores the id, shows the title. */
 export function RefPicker({ id, refKind, value, label, onChange, invalid }: {
@@ -35,9 +36,9 @@ export function RefPicker({ id, refKind, value, label, onChange, invalid }: {
         aria-expanded={open}
         aria-invalid={invalid}
         aria-autocomplete="list"
-        className={inputCls}
+        className={cx(inputCls, 'w-full')}
         value={open ? q : shown}
-        placeholder={`Search ${spec.plural.toLowerCase()}`}
+        placeholder={`Search ${midSentence(spec.plural)}`}
         onFocus={() => { setOpen(true); setQ(''); }}
         onChange={(e) => setQ(e.target.value)}
         onKeyDown={(e) => { if (e.key === 'Escape') setOpen(false); }}
@@ -57,7 +58,7 @@ export function RefPicker({ id, refKind, value, label, onChange, invalid }: {
               </li>
             );
           })}
-          {data && !data.rows.length && <li className="px-2.5 py-2 text-xs text-muted">No {spec.plural.toLowerCase()} match.</li>}
+          {data && !data.rows.length && <li className="px-2.5 py-2 text-xs text-muted">No {midSentence(spec.plural)} match.</li>}
         </ul>
       )}
     </div>
@@ -208,7 +209,7 @@ export function RecordForm({ spec, record, preset, customDefs, onSaved, onCancel
       <ErrorNote error={formState.errors.root ? null : serverError} />
       {warnings.map((w) => <p key={w} className="text-xs text-warn">{w}</p>)}
       <div className="flex gap-2">
-        <Button type="submit" variant="primary" busy={formState.isSubmitting}>{mode === 'create' ? `Create ${spec.label.toLowerCase()}` : 'Save changes'}</Button>
+        <Button type="submit" variant="primary" busy={formState.isSubmitting}>{mode === 'create' ? `Create ${midSentence(spec.label)}` : 'Save changes'}</Button>
         {onCancel && <Button type="button" variant="ghost" onClick={onCancel}>Cancel</Button>}
       </div>
     </form>

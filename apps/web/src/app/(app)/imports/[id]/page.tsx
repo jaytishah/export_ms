@@ -6,6 +6,7 @@ import { useEffect, useState } from 'react';
 import { masterSpec } from '@jahaaz/shared';
 import { api, qs } from '@/lib/api';
 import { Badge, Button, Card, DocField, ErrorNote, PageHeader, Select, Spinner } from '@/components/ui';
+import { midSentence } from '@/lib/format';
 
 interface ImportJob { id: string; entity_type: string; status: string; headers: string[]; mapping: Record<string, string>; counts: Record<string, unknown> }
 interface ImportRow { id: string; row_no: number; raw: Record<string, string>; action: string | null; errors: Record<string, string> | null; status: string }
@@ -38,7 +39,7 @@ export default function ImportJobPage() {
 
   return (
     <>
-      <PageHeader eyebrow={<Link href="/imports" className="hover:underline">Imports</Link>} title={`Import ${spec.plural.toLowerCase()}`}
+      <PageHeader eyebrow={<Link href="/imports" className="hover:underline">Imports</Link>} title={`Import ${midSentence(spec.plural)}`}
         actions={<Badge tone={j.status === 'committed' ? 'ok' : 'neutral'}>{j.status.replace(/_/g, ' ')}</Badge>} />
       <div className="mb-4 grid grid-cols-2 gap-3 pt-1 md:grid-cols-5">
         <DocField label="Rows" value={String(c.rows ?? 0)} />
@@ -66,7 +67,7 @@ export default function ImportJobPage() {
               ))}
             </tbody>
           </table>
-          <p className="mt-3 text-xs text-muted">Rows matching an existing {spec.label.toLowerCase()} on {spec.unique?.[0]?.join(' + ') ?? 'its key'} are updated instead of duplicated.</p>
+          <p className="mt-3 text-xs text-muted">Rows matching an existing {midSentence(spec.label)} on {spec.unique?.[0]?.join(' + ') ?? 'its key'} are updated instead of duplicated.</p>
         </Card>
         <Card title="2. Check and commit">
           <div className="space-y-3">

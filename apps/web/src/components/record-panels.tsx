@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { useRef, useState } from 'react';
 import { childRelations, masterSpec, type MasterSpec } from '@jahaaz/shared';
 import { api, qs } from '@/lib/api';
-import { fmtDateTime } from '@/lib/format';
+import { fmtDateTime, midSentence } from '@/lib/format';
 import { MasterTable } from './data-table';
 import { Badge, Button, Empty, ErrorNote, Spinner, Textarea } from './ui';
 
@@ -67,7 +67,7 @@ export function Related({ spec, id }: { spec: MasterSpec; id: string }) {
           <section key={`${r.kind}.${r.field}`}>
             <div className="mb-2 flex items-center justify-between">
               <h3 className="text-[13px] font-semibold">{child.plural}</h3>
-              <Link className="text-xs text-teal-700 hover:underline" href={`/masters/${r.kind}/new?${r.field}=${id}`}>Add {child.label.toLowerCase()}</Link>
+              <Link className="text-xs text-teal-700 hover:underline" href={`/masters/${r.kind}/new?${r.field}=${id}`}>Add {midSentence(child.label)}</Link>
             </div>
             <MasterTable spec={child} fixedFilter={{ [r.field]: id }} />
           </section>

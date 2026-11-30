@@ -6,7 +6,7 @@ import { notFound, useParams } from 'next/navigation';
 import { useState } from 'react';
 import { GROUP_LABELS, childRelations, masterSpec, type CustomFieldDef } from '@jahaaz/shared';
 import { api, qs, type Row } from '@/lib/api';
-import { fmtDateTime } from '@/lib/format';
+import { fmtDateTime, midSentence } from '@/lib/format';
 import { useCan } from '@/lib/providers';
 import { ArchiveDialog, Cell } from '@/components/data-table';
 import { RecordForm } from '@/components/record-form';
@@ -103,7 +103,7 @@ export default function RecordPage() {
         <Tabs.Content value="files"><Card><Attachments subjectType={subjectType} subjectId={id} /></Card></Tabs.Content>
         <Tabs.Content value="comments"><Card><Comments subjectType={subjectType} subjectId={id} /></Card></Tabs.Content>
       </Tabs.Root>
-      <ArchiveDialog open={archiveOpen} onOpenChange={setArchiveOpen} label={spec.label.toLowerCase()}
+      <ArchiveDialog open={archiveOpen} onOpenChange={setArchiveOpen} label={midSentence(spec.label)}
         onConfirm={async (reason) => { await api(`/v1/masters/${kind}/${id}/archive`, { method: 'POST', json: { reason } }); refresh(); }} />
     </>
   );

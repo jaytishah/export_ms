@@ -1,5 +1,5 @@
 import { Body, Controller, Get, Injectable, Param, Patch } from '@nestjs/common';
-import { and, asc, eq, inArray, isNull, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray, isNull, sql } from 'drizzle-orm';
 import { Dec, UpdateDealSchema, type Deal, type PipelineBoard, type StageOutcome } from '@jahaaz/shared';
 import { upsertExpiryClock } from '../core/clocks';
 import { ctx, db } from '../core/context';
@@ -38,7 +38,7 @@ export class PipelineService {
       .leftJoin(quoteRevision, and(eq(quoteRevision.quotation_id, quotation.id), eq(quoteRevision.revision, quotation.revision)))
       .where(and(c.scope === 'own' ? eq(buyer.owner_id, c.userId!) : undefined, ids ? inArray(opportunity.id, ids) : undefined))
       // ponytail: whole visible pipeline in one query; paginate per stage once a workspace holds thousands of deals.
-      .orderBy(sql`${opportunity.next_step_due} asc nulls last`, asc(opportunity.created_at)).limit(2000);
+      .orderBy(sql`${opportunity.next_step_due} asc nulls last`, desc(opportunity.created_at)).limit(2000);
     return rows.map(({ quoteTotal, quoteCurrency, estimateCurrency, ...row }) => ({
       ...row,
       value: quoteTotal ?? row.estimateValue,

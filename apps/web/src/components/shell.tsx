@@ -1,7 +1,8 @@
 'use client';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Command } from 'cmdk';
-import { Bell, LogOut, Search } from 'lucide-react';
+import * as RDialog from '@radix-ui/react-dialog';
+import { Bell, LogOut, Menu, Search, X } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
@@ -41,17 +42,19 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   return (
     <div className="flex min-h-screen">
       <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:m-2 focus:rounded focus:bg-white focus:p-2">Skip to content</a>
-      <Sidebar permissions={me.data.permissions} />
+      <Sidebar permissions={me.data.permissions} className="sticky top-0 hidden lg:block" />
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="sticky top-0 z-20 flex h-12 items-center gap-3 border-b border-line bg-white px-4">
+          <MobileNav permissions={me.data.permissions} />
           <span className="truncate text-[13px] font-medium">{me.data.tenant?.name}</span>
           <button
             onClick={() => setPaletteOpen(true)}
             className="ml-auto flex h-8 w-72 max-w-[45vw] items-center gap-2 rounded-md border border-line bg-paper px-2.5 text-[13px] text-muted hover:border-navy-300"
+            aria-label="Search records"
           >
-            <Search className="size-3.5" aria-hidden />
-            Search records
-            <kbd className="ml-auto rounded border border-line bg-white px-1 font-mono text-[10px]">Ctrl K</kbd>
+            <Search className="size-3.5 shrink-0" aria-hidden />
+            <span className="hidden sm:inline">Search records</span>
+            <kbd className="ml-auto hidden rounded border border-line bg-white px-1 font-mono text-[10px] sm:inline">Ctrl K</kbd>
           </button>
           <NotificationBell />
           <span className="hidden text-[13px] text-muted md:inline">{me.data.user.name}</span>
@@ -66,17 +69,19 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             <LogOut className="size-4" />
           </button>
         </header>
-        <main id="main" className="mx-auto w-full max-w-[1560px] flex-1 p-5">{children}</main>
+        <main id="main" className="mx-auto w-full max-w-[1560px] flex-1 p-4 sm:p-5">{children}</main>
       </div>
       <CommandPalette open={paletteOpen} onOpenChange={setPaletteOpen} />
     </div>
   );
 }
 
-function Sidebar({ permissions }: { permissions: string[] }) {
+/** Same navigation in two places: a fixed column on wide screens, a drawer on phones and tablets. */
+function Sidebar({ permissions, className, onNavigate }: { permissions: string[]; className?: string; onNavigate?: () => void }) {
   const path = usePathname();
   return (
-    <nav aria-label="Main" className="sticky top-0 hidden h-screen w-60 shrink-0 overflow-y-auto bg-navy-900 px-2 pb-6 text-navy-100 lg:block">
+    <nav aria-label="Main" onClick={(e) => { if ((e.target as HTMLElement).closest('a')) onNavigate?.(); }}
+      className={cx('h-screen w-60 shrink-0 overflow-y-auto bg-navy-900 px-2 pb-6 text-navy-100', className)}>
       <Link href="/" className="flex h-12 items-center gap-2 px-2 text-[15px] font-semibold tracking-tight text-white">
         <span aria-hidden className="inline-block size-2.5 rotate-45 bg-lime-400" />
         {APP_NAME}
@@ -112,6 +117,23 @@ function Sidebar({ permissions }: { permissions: string[] }) {
   );
 }
 
+function MobileNav({ permissions }: { permissions: string[] }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <RDialog.Root open={open} onOpenChange={setOpen}>
+      <RDialog.Trigger className="rounded p-1.5 text-muted hover:bg-navy-100 lg:hidden" aria-label="Open menu"><Menu className="size-5" /></RDialog.Trigger>
+      <RDialog.Portal>
+        <RDialog.Overlay className="fixed inset-0 z-40 bg-navy-950/50 lg:hidden" />
+        <RDialog.Content className="fixed inset-y-0 left-0 z-50 shadow-xl lg:hidden" aria-describedby={undefined}>
+          <RDialog.Title className="sr-only">Menu</RDialog.Title>
+          <RDialog.Close className="absolute top-3 right-3 z-10 rounded p-1 text-navy-100 hover:bg-navy-800" aria-label="Close menu"><X className="size-4" /></RDialog.Close>
+          <Sidebar permissions={permissions} onNavigate={() => setOpen(false)} />
+        </RDialog.Content>
+      </RDialog.Portal>
+    </RDialog.Root>
+  );
+}
+
 function NotificationBell() {
   const qc = useQueryClient();
   const [open, setOpen] = useState(false);
@@ -129,7 +151,7 @@ function NotificationBell() {
         {unread > 0 && <span className="absolute -top-0.5 -right-0.5 rounded-full bg-bad px-1 font-mono text-[10px] text-white">{unread}</span>}
       </button>
       {open && (
-        <div className="absolute right-0 z-30 mt-1 w-96 rounded-lg border border-line bg-white shadow-lg">
+        <div role="region" aria-label="Notifications" className="absolute right-0 z-30 mt-1 w-[min(24rem,calc(100vw-2rem))] rounded-lg border border-line bg-white shadow-lg">
           <div className="flex items-center justify-between border-b border-line px-3 py-2 text-[13px] font-semibold">
             Notifications
             {unread > 0 && (

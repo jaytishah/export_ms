@@ -5,6 +5,7 @@ import { GROUP_LABELS, masterSpec } from '@jahaaz/shared';
 import { useCan } from '@/lib/providers';
 import { MasterTable } from '@/components/data-table';
 import { PageHeader } from '@/components/ui';
+import { midSentence } from '@/lib/format';
 
 export default function MasterListPage() {
   const { kind } = useParams<{ kind: string }>();
@@ -20,7 +21,7 @@ export default function MasterListPage() {
           <>
             {can('imports.run') && <Link href={`/imports?kind=${spec.kind}`} className="inline-flex h-8 items-center rounded-md border border-line bg-white px-3 text-[13px] hover:bg-navy-100/60">Import</Link>}
             <Link href={`/masters/${spec.kind}/new`} className="inline-flex h-8 items-center rounded-md bg-teal-600 px-3 text-[13px] font-medium text-white hover:bg-teal-700">
-              New {spec.label.toLowerCase()} <kbd className="ml-2 rounded bg-teal-700 px-1 font-mono text-[10px]">N</kbd>
+              New {midSentence(spec.label)} <kbd className="ml-2 rounded bg-teal-700 px-1 font-mono text-[10px]">N</kbd>
             </Link>
           </>
         )}

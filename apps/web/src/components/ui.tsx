@@ -36,18 +36,21 @@ export const Button = forwardRef<HTMLButtonElement, BtnProps>(function Button(
 });
 
 export const inputCls =
-  'h-8 w-full rounded-md border border-line bg-white px-2.5 text-[13px] placeholder:text-navy-300 focus:border-teal-600 focus:outline-none aria-[invalid=true]:border-bad';
+  'h-8 rounded-md border border-line bg-white px-2.5 text-[13px] placeholder:text-navy-300 focus:border-teal-600 focus:outline-none aria-[invalid=true]:border-bad';
+
+/** Full width unless the caller sets its own width (w-*, max-w-* or flex sizing). */
+const width = (className?: string) => (/(^|\s)(w-|min-w-|flex-1)/.test(className ?? '') ? '' : 'w-full');
 
 export const Input = forwardRef<HTMLInputElement, React.InputHTMLAttributes<HTMLInputElement>>(function Input({ className, ...p }, ref) {
-  return <input ref={ref} className={cx(inputCls, className)} {...p} />;
+  return <input ref={ref} className={cx(inputCls, width(className), className)} {...p} />;
 });
 
 export const Textarea = forwardRef<HTMLTextAreaElement, React.TextareaHTMLAttributes<HTMLTextAreaElement>>(function Textarea({ className, ...p }, ref) {
-  return <textarea ref={ref} className={cx(inputCls, 'h-auto min-h-20 py-1.5', className)} {...p} />;
+  return <textarea ref={ref} className={cx(inputCls, width(className), 'h-auto min-h-20 py-1.5', className)} {...p} />;
 });
 
 export const Select = forwardRef<HTMLSelectElement, React.SelectHTMLAttributes<HTMLSelectElement>>(function Select({ className, ...p }, ref) {
-  return <select ref={ref} className={cx(inputCls, 'pr-7', className)} {...p} />;
+  return <select ref={ref} className={cx(inputCls, width(className), 'pr-7', className)} {...p} />;
 });
 
 export function Field({ label, htmlFor, error, help, required, children, className }: {

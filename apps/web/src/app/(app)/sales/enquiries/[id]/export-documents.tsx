@@ -2,7 +2,7 @@
 
 import { EXPORT_DOCUMENT_LABELS, type PackingChange, type TradeWorkspace } from '@jahaaz/shared';
 import { Badge, Button, Card, ErrorNote, Spinner } from '@/components/ui';
-import { fmtAmount, fmtDate } from '@/lib/format';
+import { fmtAmount, fmtDate, midSentence } from '@/lib/format';
 
 const changeLabels: Record<string, string> = {
   packageType: 'Package type', packages: 'Packages', netKg: 'Net weight (kg)', grossKg: 'Gross weight (kg)', cbm: 'Volume (m³)',
@@ -72,7 +72,7 @@ export function ExportDocuments({ workspace, endpoint, canIssue, busy, error, on
                             <p className="text-xs text-muted">Issued {fmtDate(document.issuedAt)}</p>
                           </div>
                           <a className="text-[13px] font-medium text-teal-700 hover:underline" href={`/api${endpoint}/documents/${document.id}/pdf`}
-                            aria-label={`Download ${label.toLowerCase()} revision ${document.revision}`}>Download PDF</a>
+                            aria-label={`Download ${midSentence(label)} revision ${document.revision}`}>Download PDF</a>
                           {document.kind === 'commercial_invoice' && (
                             <a className="text-[13px] font-medium text-teal-700 hover:underline" href={`/api${endpoint}/documents/${document.id}/combined.pdf`}
                               aria-label={`Download invoice-cum-packing list revision ${document.revision}`}>Invoice-cum-packing list</a>

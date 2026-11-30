@@ -55,8 +55,10 @@ export default function HomePage() {
         eyebrow={new Date().toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}
         title={`Good ${hour < 12 ? 'morning' : hour < 17 ? 'afternoon' : 'evening'}, ${me.data?.user.name.split(' ')[0] ?? ''}`}
       />
-      <div className="grid gap-4 lg:grid-cols-3">
-        <Card title="Deadlines" className="lg:col-span-2" actions={<span className="text-xs text-muted">Licences, quotes, payments, next steps and tasks</span>}>
+      <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+        <div className="min-w-0 space-y-4">
+          {me.data?.permissions.includes('buyers.read') && me.data.permissions.includes('products.read') && <SalesOverview />}
+        <Card title="Deadlines" actions={<span className="text-xs text-muted">Licences, quotes, payments, next steps and tasks</span>}>
           {clocks.isLoading ? <Spinner /> : !clocks.data?.length ? (
             <Empty title="No open deadlines">Add expiry dates to licences and LUTs to track them here.</Empty>
           ) : (
@@ -84,7 +86,11 @@ export default function HomePage() {
             </button>
           )}
         </Card>
-        <Card title={counts.some((c) => c.isLoading) ? 'Setup' : `Setup · ${doneCount} of ${SETUP.length}`}>
+        </div>
+        <div className="min-w-0 space-y-4">
+          {/* Setup checklist only while something is missing; once complete it gets out of the way. */}
+        {(counts.some((c) => c.isLoading) || doneCount < SETUP.length) && (
+          <Card title={counts.some((c) => c.isLoading) ? 'Setup' : `Setup · ${doneCount} of ${SETUP.length}`}>
           {counts.some((c) => c.isLoading) ? <Spinner /> : <ul className="space-y-2">
             {SETUP.map((s, i) => {
               const done = (counts[i]?.data?.total ?? 0) > 0;
@@ -100,12 +106,12 @@ export default function HomePage() {
             })}
           </ul>}
         </Card>
-        {me.data?.permissions.includes('buyers.read') && me.data.permissions.includes('products.read') && <SalesOverview className="lg:col-span-2" />}
-        <MyTasks />
-        <Card title="Recent notifications" className="lg:col-span-2">
+        )}
+          <MyTasks />
+        <Card title="Recent notifications">
           {!notes.data?.length ? <Empty title="You are all caught up" /> : (
             <ul className="divide-y divide-line">
-              {notes.data.slice(0, 8).map((n) => (
+              {notes.data.slice(0, 5).map((n) => (
                 <li key={n.id} className="py-2">
                   <Link href={n.link ?? '#'} className="text-[13px] font-medium hover:underline">{n.title}</Link>
                   <div className="text-xs text-muted">{n.body} · {fmtDateTime(n.created_at)}</div>
@@ -114,11 +120,7 @@ export default function HomePage() {
             </ul>
           )}
         </Card>
-        <Card title="Coming in the next stages">
-          <p className="text-[13px] text-muted">
-            Purchasing, inventory, production and quality arrive in Stage 3, then shipping and customs, finance and realisation, growth and AI, and partner access. The left menu shows when each module lands.
-          </p>
-        </Card>
+        </div>
       </div>
     </>
   );

@@ -11,6 +11,8 @@ import { daysUntil, fmtAmount, fmtDate } from '@/lib/format';
 import { useMe } from '@/lib/providers';
 
 const endpoint = '/v1/sales/pipeline';
+/** Cards shown per column before "Show more": long columns hid the rest of the board. */
+const COLUMN_LIMIT = 10;
 
 function DealCard({ deal, stages, canWrite, onMove, onEdit }: {
   deal: Deal; stages: PipelineBoard['stages']; canWrite: boolean;
@@ -49,6 +51,7 @@ function Board({ canWrite }: { canWrite: boolean }) {
   const queryClient = useQueryClient();
   const board = useQuery({ queryKey: [endpoint], queryFn: () => api<PipelineBoard>(endpoint) });
   const [editing, setEditing] = useState<{ deal: Deal; stageId?: string } | null>(null);
+  const [expanded, setExpanded] = useState<Set<string>>(new Set());
   const refresh = () => queryClient.invalidateQueries({ queryKey: [endpoint] });
   const move = useMutation({
     mutationFn: ({ deal, stageId }: { deal: Deal; stageId: string }) => api(dealPath(deal.id), { method: 'PATCH', json: dealValues(deal, stageId) }),
@@ -87,10 +90,16 @@ function Board({ canWrite }: { canWrite: boolean }) {
               ))}
             </header>
             <ul className="space-y-2">
-              {stage.deals.map((deal) => (
+              {(expanded.has(stage.id) ? stage.deals : stage.deals.slice(0, COLUMN_LIMIT)).map((deal) => (
                 <DealCard key={deal.id} deal={deal} stages={stages} canWrite={canWrite} onMove={onMove} onEdit={(d) => setEditing({ deal: d })} />
               ))}
             </ul>
+            {stage.deals.length > COLUMN_LIMIT && (
+              <button type="button" className="mt-2 rounded px-1 text-left text-xs font-medium text-teal-700 hover:underline"
+                onClick={() => setExpanded((current) => { const next = new Set(current); if (next.has(stage.id)) next.delete(stage.id); else next.add(stage.id); return next; })}>
+                {expanded.has(stage.id) ? 'Show fewer' : `Show ${stage.deals.length - COLUMN_LIMIT} more`}
+              </button>
+            )}
           </section>
         ))}
       </div>

@@ -9,7 +9,9 @@ test('Stage 1 gate: sign in with MFA, create and edit a master, see the audited 
   await signIn(page);
   // The seeded RCMC expires in ~40 days: the clock engine has put it in warning.
   await expect(page.getByRole('link', { name: /RCMC/ }).first()).toBeVisible();
-  await expect(page.getByText('Setup · 6 of 6')).toBeVisible();
+  // The demo workspace has completed setup, so the checklist steps aside once My tasks has loaded.
+  await expect(page.getByRole('heading', { name: 'My tasks' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: /^Setup/ })).toHaveCount(0);
   await shot(page, '02-home');
 
   // Create a buyer through the generated form, including a ref picker.

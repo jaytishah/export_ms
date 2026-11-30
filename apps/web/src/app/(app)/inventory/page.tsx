@@ -21,7 +21,7 @@ export default function StockPage() {
       <ErrorNote error={stock.error} />
       {stock.isPending ? <Spinner /> : !stock.data?.length ? <Empty title="No stock yet" /> : (
         <Card flush className="overflow-x-auto">
-          <table className="w-full text-left text-[13px]">
+          <table className="w-full min-w-[640px] text-left text-[13px]">
             <thead className="bg-paper text-xs text-muted">
               <tr><th scope="col" className="px-4 py-2">Product</th><th scope="col" className="px-4 py-2">Location</th><th scope="col" className="px-4 py-2">Batch</th><th scope="col" className="px-4 py-2 text-right">Quantity</th></tr>
             </thead>

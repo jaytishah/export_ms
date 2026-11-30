@@ -27,3 +27,6 @@ export function daysUntil(v: string | Date): number {
 export const fmtAmount = (v: unknown, scale = 2) => (typeof v === 'string' ? formatAmount(v, { scale }) : '');
 
 export const fmtQuantity = (value: string) => fmtAmount(value, 6).replace(/\.?0+$/, '');
+
+/** Lower-cases a label for use mid-sentence but keeps acronyms: "LUT" stays "LUT", "Buyer address" → "buyer address". */
+export const midSentence = (label: string) => label.split(' ').map((w) => (/^[A-Z0-9][A-Z0-9-]+$/.test(w) ? w : w.toLowerCase())).join(' ');

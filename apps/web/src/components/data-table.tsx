@@ -7,7 +7,7 @@ import { useRouter } from 'next/navigation';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { Field, MasterSpec } from '@jahaaz/shared';
 import { api, qs, type ListResponse, type Row } from '@/lib/api';
-import { fmtAmount, fmtDate } from '@/lib/format';
+import { fmtAmount, fmtDate, midSentence } from '@/lib/format';
 import { useCan } from '@/lib/providers';
 import { Badge, Button, Dialog, Empty, ErrorNote, Field as FormField, Input, Select, Spinner, Textarea } from './ui';
 
@@ -124,7 +124,7 @@ export function MasterTable({ spec, fixedFilter }: { spec: MasterSpec; fixedFilt
   return (
     <div className="rounded-lg border border-line bg-white">
       <div className="flex flex-wrap items-center gap-2 border-b border-line p-2">
-        <Input ref={search} value={q} onChange={(e) => setQ(e.target.value)} placeholder={`Search ${spec.plural.toLowerCase()}  ( / )`} className="w-64" aria-label={`Search ${spec.plural}`} />
+        <Input ref={search} value={q} onChange={(e) => setQ(e.target.value)} placeholder={`Search ${midSentence(spec.plural)}  ( / )`} className="w-64" aria-label={`Search ${spec.plural}`} />
         {selectFilters.map((f) => (
           <Select key={f.key} aria-label={`Filter by ${f.label}`} className="w-40" value={filters[f.key] ?? ''}
             onChange={(e) => { setFilters((x) => { const n = { ...x }; if (e.target.value) n[f.key] = e.target.value; else delete n[f.key]; return n; }); setPage(1); }}>
@@ -148,13 +148,13 @@ export function MasterTable({ spec, fixedFilter }: { spec: MasterSpec; fixedFilt
         {can('export.csv') && <a className="inline-flex h-7 items-center gap-1 rounded-md border border-line px-2.5 text-xs hover:bg-paper" href={exportHref}><Download className="size-3.5" aria-hidden /> CSV</a>}
       </div>
       {list.isLoading ? <Spinner /> : list.error ? <div className="p-3"><ErrorNote error={list.error} /></div> : !total ? (
-        <Empty title={debounced || Object.keys(filters).length ? `No ${spec.plural.toLowerCase()} match these filters` : `No ${spec.plural.toLowerCase()} yet`}>
-          {can(`${spec.group}.write`) && !embedded && <Link className="text-teal-700 hover:underline" href={`/masters/${spec.kind}/new`}>Add the first {spec.label.toLowerCase()}</Link>}
+        <Empty title={debounced || Object.keys(filters).length ? `No ${midSentence(spec.plural)} match these filters` : `No ${midSentence(spec.plural)} yet`}>
+          {can(`${spec.group}.write`) && !embedded && <Link className="text-teal-700 hover:underline" href={`/masters/${spec.kind}/new`}>Add the first {midSentence(spec.label)}</Link>}
         </Empty>
       ) : (
         <div className="overflow-x-auto">
-          <table className="w-full text-[13px]">
-            <thead className="sticky top-12 z-10 bg-paper">
+          <table className="w-full min-w-[640px] text-[13px]">
+            <thead className="bg-paper">
               {table.getHeaderGroups().map((hg) => (
                 <tr key={hg.id}>
                   {hg.headers.map((h) => (
@@ -183,7 +183,7 @@ export function MasterTable({ spec, fixedFilter }: { spec: MasterSpec; fixedFilt
       )}
       {total > 0 && (
         <div className="flex items-center justify-between border-t border-line px-3 py-2 text-xs text-muted">
-          <span className="tnum">{total} {total === 1 ? spec.label.toLowerCase() : spec.plural.toLowerCase()}</span>
+          <span className="tnum">{total} {total === 1 ? midSentence(spec.label) : midSentence(spec.plural)}</span>
           {pages > 1 && (
             <div className="flex items-center gap-2">
               <Button size="sm" variant="ghost" disabled={page <= 1} onClick={() => setPage((p) => p - 1)}>Previous</Button>
@@ -227,7 +227,7 @@ export function ArchiveDialog({ open, onOpenChange, label, onConfirm }: { open: 
 
 function BulkArchive({ open, onOpenChange, spec, ids, onDone }: { open: boolean; onOpenChange: (o: boolean) => void; spec: MasterSpec; ids: string[]; onDone: () => void }) {
   return (
-    <ArchiveDialog open={open} onOpenChange={onOpenChange} label={`${ids.length} ${ids.length === 1 ? spec.label.toLowerCase() : spec.plural.toLowerCase()}`}
+    <ArchiveDialog open={open} onOpenChange={onOpenChange} label={`${ids.length} ${ids.length === 1 ? midSentence(spec.label) : midSentence(spec.plural)}`}
       onConfirm={async (reason) => {
         for (const id of ids) await api(`/v1/masters/${spec.kind}/${id}/archive`, { method: 'POST', json: { reason } });
         onDone();

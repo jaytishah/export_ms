@@ -7,6 +7,7 @@ import { masterSpec, type CustomFieldDef } from '@jahaaz/shared';
 import { api, qs } from '@/lib/api';
 import { RecordForm } from '@/components/record-form';
 import { Card, PageHeader, Spinner } from '@/components/ui';
+import { midSentence } from '@/lib/format';
 
 function NewRecord() {
   const { kind } = useParams<{ kind: string }>();
@@ -20,7 +21,7 @@ function NewRecord() {
   const preset = Object.fromEntries(spec.fields.filter((f) => params.get(f.key)).map((f) => [f.key, params.get(f.key)!]));
   return (
     <>
-      <PageHeader eyebrow={<Link href={`/masters/${kind}`} className="hover:underline">{spec.plural}</Link>} title={`New ${spec.label.toLowerCase()}`} />
+      <PageHeader eyebrow={<Link href={`/masters/${kind}`} className="hover:underline">{spec.plural}</Link>} title={`New ${midSentence(spec.label)}`} />
       <Card>
         {defs.isLoading ? <Spinner /> : (
           <RecordForm spec={spec} preset={preset} customDefs={defs.data ?? []}
