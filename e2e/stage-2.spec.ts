@@ -155,4 +155,12 @@ test('Stage 2 gate: priced Dubai enquiry to issued export documents with a packi
     await page.getByLabel("Search this buyer's orders").fill('DUBAI-BOX-1000');
     await expect(page.getByRole('row').filter({ hasText: 'PO DUBAI-BOX-1000' }).first()).toBeVisible();
   });
+
+  await test.step('Find the issued documents in the document vault', async () => {
+    await page.getByRole('link', { name: 'Document vault' }).click();
+    const newest = page.getByRole('row').nth(1);
+    await expect(newest).toContainText('Commercial invoice · revision 3');
+    await expect(newest).toContainText('Current');
+    await expect(page.getByRole('row').filter({ hasText: 'Commercial invoice · revision 1' }).first()).toContainText('Superseded');
+  });
 });

@@ -1,7 +1,7 @@
 import { Controller, Get, Param, ParseUUIDPipe, Query } from '@nestjs/common';
 import { and, count, desc, eq, ilike, or, sql, type SQL } from 'drizzle-orm';
 import { z } from 'zod';
-import type { BuyerDuplicates, BuyerTradeSummary, OrderListRow, QuoteListRow, SalesOverview } from '@jahaaz/shared';
+import type { BuyerDuplicates, BuyerTradeSummary, DocumentListRow, OrderListRow, QuoteListRow, SalesOverview } from '@jahaaz/shared';
 import { ctx, db } from '../core/context';
 import { notFound } from '../core/errors';
 import { Can } from '../core/http';
@@ -187,5 +187,44 @@ export class SalesListsController {
       matches: rows.filter(visible).map((r) => ({ id: r.id, legalName: r.legal_name, country: r.country, reason: r.reason })),
       hidden: rows.filter((r) => !visible(r)).length,
     };
+  }
+
+  /**
+   * Document vault (4.1.5): every issued export document revision, newest shipment first and grouped by shipment,
+   * with whether it is the latest revision and still matches the shipment.
+   */
+  @Get('documents')
+  async documents(@Query() query: unknown) {
+    const { q, page, buyerId } = ListQuery.parse(query);
+    const c = ctx();
+    const pattern = q ? `%${q.replace(/[\\%_]/g, '\\$&')}%` : null;
+    const where = sql`where true
+      ${c.scope === 'own' ? sql`and b.owner_id = ${c.userId}` : sql``}
+      ${buyerId ? sql`and b.id = ${buyerId}` : sql``}
+      ${pattern ? sql`and (d.number ilike ${pattern} or so.number ilike ${pattern} or sh.number ilike ${pattern} or b.legal_name ilike ${pattern})` : sql``}`;
+    const from = sql`from doc.document_revision r
+      join doc.document d on d.id = r.document_id
+      join lgx.shipment sh on sh.id = d.shipment_id
+      join ord.sales_order so on so.id = sh.sales_order_id
+      join ord.proforma_invoice p on p.id = so.proforma_id
+      join sales.quotation qt on qt.id = p.quotation_id
+      join sales.opportunity o on o.id = qt.opportunity_id
+      join mdm.buyer b on b.id = o.buyer_id`;
+    const [rows, totals] = await Promise.all([
+      db().execute<{ revision_id: string; enquiry_id: string; kind: DocumentListRow['kind']; number: string; revision: number; latest: boolean; current: boolean;
+        shipment_number: string; order_number: string; buyer_name: string; issued_at: string }>(sql`
+        select r.id as revision_id, o.id as enquiry_id, d.kind, d.number, r.revision,
+               r.revision = (select max(r2.revision) from doc.document_revision r2 where r2.document_id = d.id) as latest,
+               r.source_version = sh.version as current, sh.number as shipment_number, so.number as order_number,
+               b.legal_name as buyer_name, r.created_at::text as issued_at
+        ${from} ${where}
+        order by sh.created_at desc, sh.id, d.kind, r.revision desc limit ${PAGE_SIZE} offset ${(page - 1) * PAGE_SIZE}`),
+      db().execute<{ total: number }>(sql`select count(*)::int as total ${from} ${where}`),
+    ]);
+    const out: DocumentListRow[] = rows.rows.map((r) => ({
+      revisionId: r.revision_id, enquiryId: r.enquiry_id, kind: r.kind, number: r.number, revision: r.revision, latest: r.latest,
+      current: r.current, shipmentNumber: r.shipment_number, orderNumber: r.order_number, buyerName: r.buyer_name, issuedAt: r.issued_at,
+    }));
+    return { rows: out, total: totals.rows[0]!.total, page, pageSize: PAGE_SIZE };
   }
 }

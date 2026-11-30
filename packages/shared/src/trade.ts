@@ -306,3 +306,8 @@ export interface SalesOverview {
   quotes: { awaitingApproval: number; expiringSoon: number; expired: number };
   orders: { termsMissing: number; noPaymentPlan: number; documentsNotIssued: number; documentsStale: number; amendmentsPending: number };
 }
+
+export interface DocumentListRow {
+  revisionId: string; enquiryId: string; kind: ExportDocumentKind; number: string; revision: number; latest: boolean;
+  current: boolean; shipmentNumber: string; orderNumber: string; buyerName: string; issuedAt: string;
+}

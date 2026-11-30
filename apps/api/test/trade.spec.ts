@@ -348,6 +348,10 @@ describe('Stage 2 sales to documents', () => {
     expect((await (await login(B_OWNER)).get('/v1/sales/overview').expect(200)).body.orders).toEqual({
       termsMissing: 0, noPaymentPlan: 0, documentsNotIssued: 0, documentsStale: 0, amendmentsPending: 0,
     });
+    const vault = (await owner.get('/v1/sales/documents').query({ q: workspace.order!.number }).expect(200)).body;
+    expect(vault.rows.map((r: { kind: string }) => r.kind).sort()).toEqual(['commercial_invoice', 'packing_list']);
+    expect(vault.rows.every((r: { latest: boolean; current: boolean; enquiryId: string }) => r.latest && !r.current && r.enquiryId === order.id)).toBe(true);
+    expect((await (await login(B_OWNER)).get('/v1/sales/documents').query({ q: workspace.order!.number }).expect(200)).body.total).toBe(0);
     const quotes = (await owner.get('/v1/sales/quotations').query({ q: 'Register listing order' }).expect(200)).body;
     expect(quotes).toMatchObject({ total: 1, rows: [{ enquiryId: order.id, revision: 1, status: 'accepted', total: '6776.30' }] });
     const byBuyer = (await owner.get('/v1/sales/orders').query({ buyerId, q: workspace.order!.number }).expect(200)).body;
