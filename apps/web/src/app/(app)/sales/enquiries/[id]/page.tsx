@@ -16,7 +16,7 @@ import { CommercialLines } from './commercial-lines';
 
 const quoteLabels: Record<QuoteStatus, string> = { draft: 'Draft', approved: 'Approved', sent: 'Sent', accepted: 'Accepted' };
 
-function QuoteSummary({ quote }: { quote: NonNullable<TradeWorkspace['quote']> }) {
+function QuoteSummary({ quote, endpoint }: { quote: NonNullable<TradeWorkspace['quote']>; endpoint: string }) {
   const { snapshot } = quote;
   return (
     <div className="space-y-3">
@@ -28,13 +28,15 @@ function QuoteSummary({ quote }: { quote: NonNullable<TradeWorkspace['quote']> }
       </div>
       <p className="text-[13px]"><span className="text-muted">Payment terms </span>{snapshot.paymentTerms}</p>
       <CommercialLines snapshot={snapshot} />
+      <a className="text-[13px] font-medium text-teal-700 hover:underline" href={`/api${endpoint}/quote/${quote.revision}/pdf`}
+        aria-label={`Download quotation revision ${quote.revision}`}>Download quotation PDF</a>
       {quote.reference && <p className="text-[13px]"><span className="text-muted">Acceptance reference </span>{quote.reference}</p>}
       {quote.history.length > 1 && (
         <details className="text-[13px]">
           <summary className="cursor-pointer font-medium text-teal-700">Quotation revision history</summary>
           <ul className="mt-2 space-y-1 pl-4 text-muted">
             {quote.history.map((revision) => (
-              <li key={revision.revision}>Revision {revision.revision} · {fmtDate(revision.createdAt)} · {revision.currency} {revision.total}</li>
+              <li key={revision.revision}>Revision {revision.revision} · {fmtDate(revision.createdAt)} · {revision.currency} {revision.total} · <a className="text-[13px] font-medium text-teal-700 hover:underline" href={`/api${endpoint}/quote/${revision.revision}/pdf`} aria-label={`Download quotation revision ${revision.revision}`}>PDF</a></li>
             ))}
           </ul>
         </details>
@@ -94,7 +96,7 @@ function Workflow({ id, tenantId, permissions }: { id: string; tenantId: string;
               onCancel={() => { mutation.reset(); setEditingQuote(false); }} />
           ) : quote ? (
             <>
-              <QuoteSummary quote={quote} />
+              <QuoteSummary quote={quote} endpoint={endpoint} />
               {quote.status === 'sent' && canWrite && (
                 <form className="flex flex-wrap items-end gap-2" onSubmit={(event) => {
                   event.preventDefault();
@@ -135,7 +137,10 @@ function Workflow({ id, tenantId, permissions }: { id: string; tenantId: string;
 
       {quote?.status === 'accepted' && (
         <Card title="Pro forma invoice" actions={proforma && (
-          <Link className="text-[13px] font-medium text-teal-700 hover:underline" href={`/sales/enquiries/${id}/print/proforma`}>Print pro forma invoice</Link>
+          <span className="flex gap-3">
+            <Link className="text-[13px] font-medium text-teal-700 hover:underline" href={`/sales/enquiries/${id}/print/proforma`}>Print pro forma invoice</Link>
+            <a className="text-[13px] font-medium text-teal-700 hover:underline" href={`/api${endpoint}/proforma/pdf`}>Download PI PDF</a>
+          </span>
         )}>
           <div className="space-y-3">
             <ErrorNote error={errorAt('proforma')} />

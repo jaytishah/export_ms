@@ -1,5 +1,5 @@
 import { chromium } from 'playwright';
-import { Dec, EXPORT_DOCUMENT_LABELS, formatAmount, type ExportDocumentKind, type ExportDocumentSnapshot } from '@jahaaz/shared';
+import { Dec, EXPORT_DOCUMENT_LABELS, formatAmount, type CommercialSnapshot, type ExportDocumentKind, type ExportDocumentSnapshot } from '@jahaaz/shared';
 
 type DocumentLabel = { kind: ExportDocumentKind; number: string; revision: number };
 
@@ -47,6 +47,49 @@ const styles = `
   .totals p { font-weight: bold; font-variant-numeric: tabular-nums; }
 `;
 
+const longDate = (iso: string) => new Intl.DateTimeFormat('en-IN', { day: '2-digit', month: 'short', year: 'numeric', timeZone: 'UTC' })
+  .format(new Date(`${iso}T00:00:00Z`));
+
+function page(title: string, meta: string, isSample: boolean, body: string) {
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'">
+    <title>${title} ${escapeHtml(meta)}</title><style>${styles}</style></head><body>
+    <header class="identity"><h1>${title}</h1><p class="identity__meta">${escapeHtml(meta)}</p>
+      ${isSample ? '<p class="sample">SAMPLE • Verify before go-live</p>' : ''}</header>${body}</body></html>`;
+}
+
+function parties(commercial: CommercialSnapshot, gstin?: string) {
+  return `<section class="parties">
+      <div class="party"><span class="label">Exporter</span><strong>${escapeHtml(commercial.exporter.name)}</strong>
+        <p class="address">${escapeHtml(commercial.exporter.address)}</p><p>IEC ${escapeHtml(commercial.exporter.iec)}${gstin ? ` · GSTIN ${escapeHtml(gstin)}` : ''}</p></div>
+      <div class="party"><span class="label">${gstin ? 'Consignee' : 'Buyer'}</span><strong>${escapeHtml(commercial.buyer.name)}</strong>
+        <p class="address">${escapeHtml(commercial.buyer.address)}</p><p>${escapeHtml(commercial.buyer.country)}</p></div>
+    </section>`;
+}
+
+export type OfferKind = 'quotation' | 'proforma_invoice';
+export type OfferLabel = { kind: OfferKind; number: string; revision?: number; date: string };
+
+/** Quotation or pro forma invoice: priced lines from an immutable quote revision, no packing. */
+function offerHtml(commercial: CommercialSnapshot, offer: OfferLabel, isSample: boolean) {
+  const title = offer.kind === 'quotation' ? 'Quotation' : 'Pro forma invoice';
+  const currency = escapeHtml(commercial.currency.code);
+  const meta = [offer.number, offer.revision ? `Revision ${offer.revision}` : '', longDate(offer.date)].filter(Boolean).join(' · ');
+  const rows = commercial.lines.map((line) => `<tr><td>${escapeHtml(line.description)}<span class="sub">${escapeHtml(line.sku)}</span></td>
+    <td>${escapeHtml(line.hsCode)}</td><td class="num">${decimal(line.quantity, 6, true)}<span class="sub">${escapeHtml(line.unit)}</span></td>
+    <td class="num">${decimal(line.unitPrice, 4, true)}</td><td class="num">${decimal(line.amount, commercial.currency.decimals)}</td></tr>`).join('');
+  return page(title, meta, isSample, `${parties(commercial)}
+    <section class="terms">
+      <p><span class="label">Incoterm</span> ${escapeHtml(commercial.incoterm.code)} ${escapeHtml(commercial.namedPlace)}</p>
+      <p><span class="label">Payment terms</span> ${escapeHtml(commercial.paymentTerms)}</p>
+      ${offer.kind === 'quotation' ? `<p><span class="label">Valid until</span> ${escapeHtml(longDate(commercial.validUntil))}</p>` : ''}
+    </section>
+    <table><colgroup><col style="width:36%"><col style="width:13%"><col style="width:14%"><col style="width:18%"><col style="width:19%"></colgroup>
+      <thead><tr><th>Product description</th><th>HS code</th><th class="num">Quantity</th><th class="num">Unit price<br>(${currency})</th><th class="num">Amount<br>(${currency})</th></tr></thead>
+      <tbody>${rows}</tbody></table>
+    <div class="invoice-total" style="margin-top:12pt"><span class="label">Total</span><strong>${currency} ${decimal(commercial.total, commercial.currency.decimals)}</strong></div>`);
+}
+
 function declaration(tax: ExportDocumentSnapshot['tax']) {
   const inr = (value: string) => `INR ${decimal(value, 2)}`;
   return tax.treatment === 'lut'
@@ -60,8 +103,6 @@ function documentHtml(snapshot: ExportDocumentSnapshot, document: DocumentLabel,
   const title = EXPORT_DOCUMENT_LABELS[document.kind];
   const currency = escapeHtml(commercial.currency.code);
   const packedLines = new Map(packing.map((line) => [line.lineId, line]));
-  const date = new Intl.DateTimeFormat('en-IN', { day: '2-digit', month: 'short', year: 'numeric', timeZone: 'UTC' })
-    .format(new Date(`${issuedOn}T00:00:00Z`));
   const rows = commercial.lines.map((line) => {
     const packed = packedLines.get(line.lineId);
     if (!packed) throw new Error('Every export document line must have packing data');
@@ -88,17 +129,8 @@ function documentHtml(snapshot: ExportDocumentSnapshot, document: DocumentLabel,
     ? `<th>Product description</th><th>HS code</th><th class="num">Quantity</th><th class="num">Unit price<br>(${currency})</th><th class="num">Amount<br>(${currency})</th>`
     : '<th>Product description</th><th class="num">Quantity</th><th class="num">Packages</th><th class="num">Net<br>(kg)</th><th class="num">Gross<br>(kg)</th><th class="num">Volume<br>(m³)</th>';
 
-  return `<!doctype html><html lang="en"><head><meta charset="utf-8">
-    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'">
-    <title>${title} ${escapeHtml(document.number)}</title><style>${styles}</style></head><body>
-    <header class="identity"><h1>${title}</h1><p class="identity__meta">${escapeHtml(document.number)} · Revision ${document.revision} · ${escapeHtml(date)}</p>
-      ${isSample ? '<p class="sample">SAMPLE • Verify before go-live</p>' : ''}</header>
-    <section class="parties">
-      <div class="party"><span class="label">Exporter</span><strong>${escapeHtml(commercial.exporter.name)}</strong>
-        <p class="address">${escapeHtml(commercial.exporter.address)}</p><p>IEC ${escapeHtml(commercial.exporter.iec)} · GSTIN ${escapeHtml(tax.gstin)}</p></div>
-      <div class="party"><span class="label">Consignee</span><strong>${escapeHtml(commercial.buyer.name)}</strong>
-        <p class="address">${escapeHtml(commercial.buyer.address)}</p><p>${escapeHtml(commercial.buyer.country)}</p></div>
-    </section>
+  return page(title, `${document.number} · Revision ${document.revision} · ${longDate(issuedOn)}`, isSample, `
+    ${parties(commercial, tax.gstin)}
     <section class="info">
       <div><span class="label">Sales order</span><p>${escapeHtml(order.number)}</p></div>
       <div><span class="label">Shipment</span><p>${escapeHtml(shipment.number)}</p></div>
@@ -116,24 +148,24 @@ function documentHtml(snapshot: ExportDocumentSnapshot, document: DocumentLabel,
         <section class="packing"><h2>Packing totals</h2><div class="totals">
           ${summary.map(([label, value]) => `<div><span class="label">${label}</span><p>${value}</p></div>`).join('')}
         </div></section></td></tr></tbody>
-    </table></body></html>`;
+    </table>`);
 }
 
-export async function renderExportPdfs(snapshot: ExportDocumentSnapshot, documents: DocumentLabel[], issuedOn: string, isSample = false): Promise<Buffer[]> {
-  if (documents.length === 0) return [];
+async function renderPdfs(pages: { html: string; footer: string }[]): Promise<Buffer[]> {
+  if (pages.length === 0) return [];
   const browser = await chromium.launch();
   try {
-    const page = await browser.newPage({ javaScriptEnabled: false });
-    await page.route('**/*', (route) => route.abort());
+    const tab = await browser.newPage({ javaScriptEnabled: false });
+    await tab.route('**/*', (route) => route.abort());
     const files: Buffer[] = [];
-    for (const document of documents) {
-      await page.setContent(documentHtml(snapshot, document, issuedOn, isSample));
-      files.push(await page.pdf({
+    for (const { html, footer } of pages) {
+      await tab.setContent(html);
+      files.push(await tab.pdf({
         format: 'A4', printBackground: true, displayHeaderFooter: true,
         margin: { top: '14mm', right: '14mm', bottom: '17mm', left: '14mm' },
         headerTemplate: '<div></div>',
         footerTemplate: `<div style="width:100%;margin:0 14mm;color:#47585f;font:8pt Arial,sans-serif;display:flex;justify-content:space-between;align-items:flex-end;gap:12pt;">
-          <span style="max-width:75%;overflow-wrap:anywhere;">${escapeHtml(document.number)} · Revision ${document.revision}</span>
+          <span style="max-width:75%;overflow-wrap:anywhere;">${escapeHtml(footer)}</span>
           <span>Page <span class="pageNumber"></span> of <span class="totalPages"></span></span></div>`,
       }));
     }
@@ -141,4 +173,15 @@ export async function renderExportPdfs(snapshot: ExportDocumentSnapshot, documen
   } finally {
     await browser.close();
   }
+}
+
+export function renderExportPdfs(snapshot: ExportDocumentSnapshot, documents: DocumentLabel[], issuedOn: string, isSample = false) {
+  return renderPdfs(documents.map((document) => ({
+    html: documentHtml(snapshot, document, issuedOn, isSample), footer: `${document.number} · Revision ${document.revision}`,
+  })));
+}
+
+export async function renderOfferPdf(commercial: CommercialSnapshot, offer: OfferLabel, isSample = false) {
+  const [pdf] = await renderPdfs([{ html: offerHtml(commercial, offer, isSample), footer: offer.revision ? `${offer.number} · Revision ${offer.revision}` : offer.number }]);
+  return pdf!;
 }

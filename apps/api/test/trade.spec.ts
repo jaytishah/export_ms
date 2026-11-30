@@ -43,7 +43,11 @@ async function prepare(agent: Agent, buyerId: string, title: string) {
 }
 
 async function download(agent: Agent, path: string, documentId: string): Promise<Buffer> {
-  const response = await agent.get(`${path}/documents/${documentId}/pdf`).expect(200).expect('content-type', /application\/pdf/);
+  return fetchPdf(agent, `${path}/documents/${documentId}/pdf`);
+}
+
+async function fetchPdf(agent: Agent, url: string): Promise<Buffer> {
+  const response = await agent.get(url).expect(200).expect('content-type', /application\/pdf/);
   const pdf = response.body as Buffer;
   expect(Buffer.isBuffer(pdf)).toBe(true);
   expect(pdf.subarray(0, 5).toString()).toBe('%PDF-');
@@ -73,6 +77,10 @@ describe('Stage 2 sales to documents', () => {
     expect((await read()).quote?.history).toMatchObject([{ revision: 2, total: '6940.80' }, { revision: 1, total: '6776.30' }]);
     await owner.post(`${path}/proforma`).send({}).expect(201);
     await owner.post(`${path}/order`).send({ buyerPo: 'DUBAI-BOX-1000' }).expect(201);
+    const quoteR1 = await fetchPdf(owner, `${path}/quote/1/pdf`);
+    expect(sha256(await fetchPdf(owner, `${path}/quote/2/pdf`))).not.toBe(sha256(quoteR1));
+    await fetchPdf(owner, `${path}/proforma/pdf`);
+    await owner.get(`${path}/quote/3/pdf`).expect(404);
 
     const before = await read();
     expect(before.proforma?.number).toMatch(/^PI\//);
@@ -135,6 +143,8 @@ describe('Stage 2 sales to documents', () => {
     for (const denied of [sales, otherTenant]) {
       await denied.get(path).expect(404);
       await denied.get(`${path}/documents/${packingListV1.id}/pdf`).expect(404);
+      await denied.get(`${path}/quote/2/pdf`).expect(404);
+      await denied.get(`${path}/proforma/pdf`).expect(404);
     }
   });
 

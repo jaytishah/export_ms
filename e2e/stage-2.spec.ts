@@ -57,6 +57,11 @@ test('Stage 2 gate: priced Dubai enquiry to issued export documents with a packi
     await page.getByRole('button', { name: 'Confirm sales order' }).click();
   });
 
+  await test.step('Download the quotation and pro forma invoice PDFs', async () => {
+    await pdf(page, 'Download quotation revision 1', testInfo.outputPath('quotation-revision-1.pdf'));
+    await pdf(page, 'Download PI PDF', testInfo.outputPath('proforma-invoice.pdf'));
+  });
+
   await test.step('Open the quotation and pro forma print views', async () => {
     const preview = await page.context().newPage();
     try {

@@ -7,10 +7,10 @@ import { conflict, notFound } from '../core/errors';
 import { nextNumber } from '../core/numbering';
 import { emit } from '../core/platform';
 import { fyOf, sha256, uuidv7 } from '../core/util';
-import { documentRevision, gst_registration, jobRun, lut, revisionPdf, shipment, tenant, tradeDocument } from '../db/schema';
+import { documentRevision, gst_registration, jobRun, lut, quoteRevision, revisionPdf, shipment, tenant, tradeDocument } from '../db/schema';
 import { enqueue, type BackgroundJob } from '../jobs/queues';
 import { indiaDate, TradeService } from './trade';
-import { renderExportPdfs } from './trade-pdf';
+import { renderExportPdfs, renderOfferPdf } from './trade-pdf';
 
 export const ISSUE_EXPORT_PDFS = 'documents.issue';
 const KINDS: ExportDocumentKind[] = ['commercial_invoice', 'packing_list'];
@@ -95,9 +95,7 @@ export class TradeDocumentsService {
         });
       }
       if (drafts.length) {
-        const [workspace] = await db().select({ slug: tenant.slug }).from(tenant).where(eq(tenant.id, tenantId));
-        const sample = /^(demo-ceramica|isolation-tenant-b)-[a-z0-9_-]{4}$/.test(workspace?.slug ?? '');
-        const bytes = await renderExportPdfs(snapshot, drafts, issuedOn, sample);
+        const bytes = await renderExportPdfs(snapshot, drafts, issuedOn, await isSampleWorkspace(tenantId));
         const snapshotHash = sha256(JSON.stringify(snapshot));
         for (const [i, draft] of drafts.entries()) {
           const pdf = bytes[i]!;
@@ -151,6 +149,33 @@ export class TradeDocumentsService {
     return { treatment: 'lut', gstin: gst.gstin, lutArn: bond.arn, lutFy: bond.fy };
   }
 
+  /** Quotation (any revision) or pro forma invoice, rendered on demand from the immutable quote revision. */
+  async offerPdf(enquiryId: string, kind: 'quotation' | 'proforma_invoice', revision?: number) {
+    await this.sales.enquiry(enquiryId);
+    const quote = await this.sales.currentQuote(enquiryId);
+    if (!quote) throw notFound('Quotation');
+    let number = quote.head.number;
+    let revisionId: string;
+    if (kind === 'proforma_invoice') {
+      const chain = await this.sales.fulfilment(quote.head.id);
+      if (!chain) throw notFound('Pro forma invoice');
+      number = chain.proforma.number;
+      revisionId = chain.proforma.quote_revision_id;
+    } else {
+      const [row] = await db().select({ id: quoteRevision.id }).from(quoteRevision)
+        .where(and(eq(quoteRevision.quotation_id, quote.head.id), eq(quoteRevision.revision, revision ?? quote.head.revision)));
+      if (!row) throw notFound('Quotation revision');
+      revisionId = row.id;
+    }
+    const [source] = await db().select().from(quoteRevision).where(eq(quoteRevision.id, revisionId));
+    const date = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }).format(source!.created_at);
+    const pdf = await renderOfferPdf(source!.snapshot, {
+      kind, number, revision: kind === 'quotation' ? source!.revision : undefined, date,
+    }, await isSampleWorkspace(ctx().tenantId!));
+    const suffix = kind === 'quotation' ? `-r${source!.revision}` : '';
+    return { bytes: pdf, filename: `${number.replace(/[^a-z0-9_-]/gi, '-')}${suffix}.pdf` };
+  }
+
   async pdf(enquiryId: string, revisionId: string) {
     await this.sales.enquiry(enquiryId);
     const quote = await this.sales.currentQuote(enquiryId);
@@ -167,3 +192,8 @@ export class TradeDocumentsService {
 }
 
 class Superseded extends Error {}
+
+async function isSampleWorkspace(tenantId: string) {
+  const [workspace] = await db().select({ slug: tenant.slug }).from(tenant).where(eq(tenant.id, tenantId));
+  return /^(demo-ceramica|isolation-tenant-b)-[a-z0-9_-]{4}$/.test(workspace?.slug ?? '');
+}

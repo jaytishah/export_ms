@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Param, Patch, Post, Res, StreamableFile } from '@nestjs/common';
+import { Body, Controller, Get, Param, ParseIntPipe, Patch, Post, Res, StreamableFile } from '@nestjs/common';
 import type { Response } from 'express';
 import type { TradeWorkspace } from '@jahaaz/shared';
 import { Can } from '../core/http';
@@ -50,9 +50,22 @@ export class TradeController {
 
   @Get('documents/:revisionId/pdf')
   async pdf(@Param('id') id: string, @Param('revisionId') revisionId: string, @Res({ passthrough: true }) res: Response) {
-    const { bytes, filename } = await this.documents.pdf(id, revisionId);
-    res.setHeader('cache-control', 'private, no-store');
-    res.setHeader('x-content-type-options', 'nosniff');
-    return new StreamableFile(bytes, { type: 'application/pdf', disposition: `attachment; filename="${filename}"` });
+    return send(res, await this.documents.pdf(id, revisionId));
   }
+
+  @Get('quote/:revision/pdf')
+  async quotePdf(@Param('id') id: string, @Param('revision', ParseIntPipe) revision: number, @Res({ passthrough: true }) res: Response) {
+    return send(res, await this.documents.offerPdf(id, 'quotation', revision));
+  }
+
+  @Get('proforma/pdf')
+  async proformaPdf(@Param('id') id: string, @Res({ passthrough: true }) res: Response) {
+    return send(res, await this.documents.offerPdf(id, 'proforma_invoice'));
+  }
+}
+
+function send(res: Response, { bytes, filename }: { bytes: Buffer; filename: string }) {
+  res.setHeader('cache-control', 'private, no-store');
+  res.setHeader('x-content-type-options', 'nosniff');
+  return new StreamableFile(bytes, { type: 'application/pdf', disposition: `attachment; filename="${filename}"` });
 }

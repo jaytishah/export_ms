@@ -55,7 +55,7 @@ Source of truth: `tmp/export-feature-map/feature_map.json` (9 domains, 36 cards,
 | 1.3.2 | EXW to DDP Incoterm calculator, container loadability and FX buffers | 2 | S·A | Partial | A quotation captures the chosen Incoterm and named place. The commercial FX buffer feeds its pricing calculation (`trade.test.ts`). |
 | 1.3.3 | Incentive scenarios, price tiers, MOQ, validity and margin floors | 2 | S·A | Planned | Incentive scenarios use effective-dated SAMPLE rates; margin-floor breach → approval |
 | 1.3.4 | RFQs and tenders, quote revisions, discounts and price approvals | 2 | S·A | Partial | Numbered quote, immutable revisions, approval permission and a validity clock on sending (`trade.spec.ts`). |
-| 1.3.5 | Tracked PDF or Excel quotes, buyer acceptance and e-signature | 2→7 | S·A·J | Partial | Staff record buyer acceptance with a reference on the sent quote revision (`trade.spec.ts`). |
+| 1.3.5 | Tracked PDF or Excel quotes, buyer acceptance and e-signature | 2→7 | S·A·J | Partial | Staff record buyer acceptance with a reference on the sent revision, and each revision downloads as a PDF (`trade.spec.ts`). Excel export, tracked share link and e-signature are planned. |
 | 1.3.6 | Sample request, production, courier tracking, cost and buyer feedback | 2 | S·A | Planned | Courier tracking adapter arrives St4 |
 
 ### Campaigns & automation
@@ -182,7 +182,7 @@ Source of truth: `tmp/export-feature-map/feature_map.json` (9 domains, 36 cards,
 
 | ID | Feature | Stage | Delivered as | Status | Notes |
 |---|---|---|---|---|---|
-| 4.2.1 | Quotation, contract, PI, commercial or customs invoice and invoice-cum-packing list | 2 | S·A | Planned | Quotation, contract, PI, commercial invoice, invoice-cum-PL in St2 |
+| 4.2.1 | Quotation, contract, PI, commercial or customs invoice and invoice-cum-packing list | 2 | S·A | Partial | Quotation (every revision), pro forma invoice and commercial invoice download as PDF from the same template (`trade.spec.ts`, `e2e/stage-2`). Contract and invoice-cum-packing list are planned. |
 | 4.2.2 | Packing or weight lists, label artwork, PO, delivery challan and Annexures A/C1 | 2→4 | S·A | Planned | St2: packing/weight list. St3: PO, delivery challan, labels. St4: Annexure A, C1 |
 | 4.2.3 | Booking request, shipping instructions, B/L draft, B/L or AWB, VGM and shipment advice | 4 | S·A | Planned |  |
 | 4.2.4 | Shipping bill data sheet, exporter, drawback, value, SCOMET and non-DG declarations | 4 | S·A | Planned |  |
