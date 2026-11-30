@@ -325,7 +325,15 @@ describe('Stage 2 sales to documents', () => {
 
     const quotes = (await owner.get('/v1/sales/quotations').query({ q: 'Register listing order' }).expect(200)).body;
     expect(quotes).toMatchObject({ total: 1, rows: [{ enquiryId: order.id, revision: 1, status: 'accepted', total: '6776.30' }] });
+    const byBuyer = (await owner.get('/v1/sales/orders').query({ buyerId, q: workspace.order!.number }).expect(200)).body;
+    expect(byBuyer.total).toBe(1);
+    const summary = (await owner.get(`/v1/sales/buyers/${buyerId}/summary`).expect(200)).body;
+    expect(summary.orders).toBeGreaterThanOrEqual(1);
+    expect(summary.enquiries).toBeGreaterThanOrEqual(summary.orders);
+    expect(summary.orderValue).toEqual(expect.arrayContaining([expect.objectContaining({ currency: 'USD' })]));
+    expect(summary.lastOrderAt).toBeTruthy();
     for (const other of [await login(A_SALES), await login(B_OWNER)]) {
+      await other.get(`/v1/sales/buyers/${buyerId}/summary`).expect(404);
       expect((await other.get('/v1/sales/orders').query({ q: workspace.order!.number }).expect(200)).body.total).toBe(0);
       expect((await other.get('/v1/sales/quotations').query({ q: 'Register listing order' }).expect(200)).body.total).toBe(0);
     }

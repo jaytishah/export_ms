@@ -141,4 +141,14 @@ test('Stage 2 gate: priced Dubai enquiry to issued export documents with a packi
     await expect(newest).toContainText('Issued');
     await expect(newest).not.toContainText('Terms missing');
   });
+
+  await test.step('See the order on the buyer 360 Trade tab', async () => {
+    await page.getByRole('row').nth(1).getByRole('cell').nth(1).getByText('Gulf Demo Building Materials LLC').waitFor();
+    await page.getByRole('link', { name: 'Buyers' }).click();
+    await page.getByRole('link', { name: 'Gulf Demo Building Materials LLC' }).first().click();
+    await page.getByRole('tab', { name: 'Trade' }).click();
+    await expect(page.getByText('Open quotations')).toBeVisible();
+    await page.getByLabel("Search this buyer's orders").fill('DUBAI-BOX-1000');
+    await expect(page.getByRole('row').filter({ hasText: 'PO DUBAI-BOX-1000' }).first()).toBeVisible();
+  });
 });

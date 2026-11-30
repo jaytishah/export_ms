@@ -40,7 +40,7 @@ Source of truth: `tmp/export-feature-map/feature_map.json` (9 domains, 36 cards,
 
 | ID | Feature | Stage | Delivered as | Status | Notes |
 |---|---|---|---|---|---|
-| 1.2.1 | Buyer 360 with contacts, conversations, quotes, orders, shipments, payments and claims | 2 | S·A | Planned | Buyer 360 tabs fill in as stages 3–6 land (orders, shipments, payments, claims, conversations) |
+| 1.2.1 | Buyer 360 with contacts, conversations, quotes, orders, shipments, payments and claims | 2 | S·A | Partial | Buyer record Trade tab: enquiries, open quotations, orders, order value per currency, last order date, plus this buyer's order and quotation registers, scoped to visible buyers (`trade.spec.ts`, `e2e/stage-2`). Contacts are on the record already; conversations, shipments, payments and claims tabs fill in with Stages 4–6. |
 | 1.2.2 | Configurable Kanban and list stages from enquiry and sample to PI, won or lost | 2 | S·A | Partial | Kanban board over admin-configured stages (Company setup → Pipeline stages); drag or stage menu, server-validated moves: won needs an accepted quote, lost needs a reason (`pipeline.spec.ts`, `e2e/pipeline`). List view of stages is planned. |
 | 1.2.3 | New buyer, distributor, trade fair and repeat-order pipelines | 2 | S·A | Planned | Seeded pipeline templates: new buyer, distributor, trade fair, repeat order |
 | 1.2.4 | Deal value, probability, next step, competitors and win/loss reasons | 2 | S·A | Built | Stage probability, quote total or estimated value with weighted stage totals per currency, next step, competitors and win/loss reason, all audited (`pipeline.spec.ts`). |

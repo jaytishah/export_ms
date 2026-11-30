@@ -9,17 +9,17 @@ import { useMe } from '@/lib/providers';
 export interface Column<T> { header: string; cell: (row: T) => React.ReactNode; numeric?: boolean }
 
 /** Searchable, paged read-only register (quotations, orders). Rows link into the enquiry workflow. */
-export function Register<T>({ title, intro, endpoint, searchLabel, placeholder, empty, columns, rowKey }: {
+export function Register<T>({ title, intro, endpoint, searchLabel, placeholder, empty, columns, rowKey, params = {}, embedded = false }: {
   title: string; intro: string; endpoint: string; searchLabel: string; placeholder: string; empty: string;
-  columns: Column<T>[]; rowKey: (row: T) => string;
+  columns: Column<T>[]; rowKey: (row: T) => string; params?: Record<string, string>; embedded?: boolean;
 }) {
   const { data: me, isPending: mePending, error: meError } = useMe();
   const [search, setSearch] = useState('');
   const [page, setPage] = useState(1);
   const allowed = !!me?.tenant && me.permissions.includes('buyers.read') && me.permissions.includes('products.read');
   const list = useQuery({
-    queryKey: [endpoint, me?.tenant?.id, search, page],
-    queryFn: () => api<ListResponse<T>>(`${endpoint}${qs({ q: search, page })}`),
+    queryKey: [endpoint, me?.tenant?.id, params, search, page],
+    queryFn: () => api<ListResponse<T>>(`${endpoint}${qs({ ...params, q: search, page })}`),
     enabled: allowed,
   });
   if (mePending) return <Spinner />;
@@ -28,7 +28,7 @@ export function Register<T>({ title, intro, endpoint, searchLabel, placeholder, 
 
   return (
     <div className="max-w-6xl space-y-4">
-      <PageHeader title={title}><p className="mt-0.5 text-[13px] text-muted">{intro}</p></PageHeader>
+      {embedded ? <h2 className="text-sm font-semibold">{title}</h2> : <PageHeader title={title}><p className="mt-0.5 text-[13px] text-muted">{intro}</p></PageHeader>}
       <Input className="max-w-xs" aria-label={searchLabel} placeholder={placeholder} maxLength={160} value={search}
         onChange={(event) => { setSearch(event.target.value); setPage(1); }} />
       <ErrorNote error={list.error} />

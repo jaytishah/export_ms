@@ -10,6 +10,7 @@ import { fmtDateTime } from '@/lib/format';
 import { useCan } from '@/lib/providers';
 import { ArchiveDialog, Cell } from '@/components/data-table';
 import { RecordForm } from '@/components/record-form';
+import { BuyerTrade } from '@/components/buyer-trade';
 import { Attachments, Comments, Related, Timeline } from '@/components/record-panels';
 import { Badge, Button, Card, DocField, ErrorNote, PageHeader, Spinner } from '@/components/ui';
 
@@ -59,6 +60,7 @@ export default function RecordPage() {
       <Tabs.Root defaultValue="details">
         <Tabs.List className="mb-3 flex gap-1 border-b border-line" aria-label="Record sections">
           <Tabs.Trigger value="details" className={tabCls}>Details</Tabs.Trigger>
+          {kind === 'buyer' && <Tabs.Trigger value="trade" className={tabCls}>Trade</Tabs.Trigger>}
           <Tabs.Trigger value="timeline" className={tabCls}>Timeline</Tabs.Trigger>
           {childRelations(kind).length > 0 && <Tabs.Trigger value="related" className={tabCls}>Related</Tabs.Trigger>}
           {!r.is_global && <Tabs.Trigger value="files" className={tabCls}>Attachments</Tabs.Trigger>}
@@ -95,6 +97,7 @@ export default function RecordPage() {
             )}
           </Card>
         </Tabs.Content>
+        {kind === 'buyer' && <Tabs.Content value="trade"><BuyerTrade buyerId={id} /></Tabs.Content>}
         <Tabs.Content value="timeline"><Card><Timeline spec={spec} id={id} /></Card></Tabs.Content>
         <Tabs.Content value="related"><Related spec={spec} id={id} /></Tabs.Content>
         <Tabs.Content value="files"><Card><Attachments subjectType={subjectType} subjectId={id} /></Card></Tabs.Content>

@@ -263,3 +263,8 @@ export interface OrderListRow {
   total: string; currency: string; shipmentNumber: string | null; termsSet: boolean; milestones: number;
   amendmentPending: boolean; createdAt: string; documents: 'not_issued' | 'current' | 'stale';
 }
+
+export interface BuyerTradeSummary {
+  enquiries: number; openQuotes: number; orders: number; lastOrderAt: string | null;
+  orderValue: { currency: string; total: string }[];
+}
