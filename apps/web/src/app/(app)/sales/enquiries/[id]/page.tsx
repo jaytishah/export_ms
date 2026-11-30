@@ -76,7 +76,7 @@ function Workflow({ id, tenantId, permissions }: { id: string; tenantId: string;
   if (!query.data) return <><Link href="/sales/enquiries" className="mb-3 inline-block text-teal-700 hover:underline">Enquiries</Link><ErrorNote error={query.error} /></>;
   const workspace = query.data;
   const { enquiry, quote, proforma, order, shipment } = workspace;
-  const showQuoteForm = canDraft && editingQuote && quote?.status !== 'accepted';
+  const showQuoteForm = canDraft && editingQuote;
   const showPackingForm = !!shipment && canWrite && (!shipment.packing || editingPacking);
 
   return (
@@ -98,6 +98,11 @@ function Workflow({ id, tenantId, permissions }: { id: string; tenantId: string;
               onCancel={() => { mutation.reset(); setEditingQuote(false); }} />
           ) : quote ? (
             <>
+              {quote.orderRevision && quote.orderRevision !== quote.revision && (
+                <p className="rounded-md border border-warn/40 bg-[#fff3d8] px-3 py-2 text-[13px]" role="status">
+                  Order amendment in progress. The pro forma, order and documents follow revision {quote.orderRevision} until the buyer accepts revision {quote.revision}.
+                </p>
+              )}
               <QuoteSummary quote={quote} endpoint={endpoint} />
               {quote.status === 'sent' && canWrite && (
                 <form className="flex flex-wrap items-end gap-2" onSubmit={(event) => {
@@ -117,8 +122,10 @@ function Workflow({ id, tenantId, permissions }: { id: string; tenantId: string;
                 {quote.status === 'approved' && canWrite && (
                   <Button type="button" variant="primary" busy={busy} onClick={() => void command({ path: 'quote/status', body: { action: 'mark_sent', revision: quote.revision } })}>Mark sent</Button>
                 )}
-                {quote.status !== 'accepted' && canDraft && (
-                  <Button type="button" disabled={busy} onClick={() => { mutation.reset(); setEditingQuote(true); }}>Revise quotation</Button>
+                {canDraft && (
+                  <Button type="button" disabled={busy} onClick={() => { mutation.reset(); setEditingQuote(true); }}>
+                    {quote.status === 'accepted' ? 'Amend order' : 'Revise quotation'}
+                  </Button>
                 )}
                 {quote.status !== 'draft' && <Link className="inline-flex h-8 items-center text-[13px] font-medium text-teal-700 hover:underline"
                   href={`/sales/enquiries/${id}/print/quotation`}>Print quotation</Link>}
@@ -137,7 +144,7 @@ function Workflow({ id, tenantId, permissions }: { id: string; tenantId: string;
         </div>
       </Card>
 
-      {quote?.status === 'accepted' && (
+      {(quote?.status === 'accepted' || proforma) && (
         <Card title="Pro forma invoice" actions={proforma && (
           <span className="flex gap-3">
             <Link className="text-[13px] font-medium text-teal-700 hover:underline" href={`/sales/enquiries/${id}/print/proforma`}>Print pro forma invoice</Link>
@@ -150,7 +157,10 @@ function Workflow({ id, tenantId, permissions }: { id: string; tenantId: string;
               <div className="grid gap-3 pt-2 sm:grid-cols-3">
                 <DocField label="PI number" value={proforma.number} />
                 <DocField label="Created" value={fmtDate(proforma.createdAt)} />
-                <DocField label="Total" value={`${quote.snapshot.currency.code} ${fmtAmount(quote.snapshot.total, quote.snapshot.currency.decimals)}`} />
+                {quote && (() => {
+                  const followed = quote.history.find((h) => h.revision === (quote.orderRevision ?? quote.revision));
+                  return followed && <DocField label="Total" value={`${followed.currency} ${fmtAmount(followed.total, quote.snapshot.currency.decimals)}`} />;
+                })()}
               </div>
             ) : canWrite ? (
               <Button type="button" variant="primary" busy={busy} onClick={() => void command({ path: 'proforma' })}>Create pro forma invoice</Button>

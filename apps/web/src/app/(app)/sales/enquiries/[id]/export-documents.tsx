@@ -53,7 +53,7 @@ export function ExportDocuments({ workspace, endpoint, canIssue, busy, error, on
         {!documents.length && !pending && <p className="text-[13px] text-muted">{shipment.packing ? 'No documents issued yet.' : 'Save packing to issue the commercial invoice and packing list.'}</p>}
         {outOfSync && (
           <div className="rounded-md border border-warn/30 bg-paper px-3 py-2">
-            <p className="text-[13px] font-medium">Packing has changed since issuance</p>
+            <p className="text-[13px] font-medium">{shipment.reason === 'Order amended' ? 'The order was amended since issuance' : 'Packing has changed since issuance'}</p>
             <Changes changes={workspace.pendingPackingChanges} lines={enquiry.lines} />
           </div>
         )}

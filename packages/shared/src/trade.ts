@@ -18,6 +18,8 @@ export const QuoteDraftSchema = z.object({
   /** GST treatment of the export supply: under LUT (zero-rated, no IGST) or on payment of IGST. */
   taxTreatment: z.enum(['lut', 'igst']),
   igstPct: percent.optional(),
+  /** Required when revising an accepted quotation: the order amendment the buyer asked for. */
+  amendmentReason: z.string().trim().max(240).optional(),
   lines: z.array(z.object({ lineId: z.uuid(), unitCostInr: positive(4) })).min(1).max(20),
 });
 export type QuoteDraft = z.infer<typeof QuoteDraftSchema>;
@@ -143,7 +145,9 @@ export interface TradeWorkspace {
   };
   quote: {
     number: string; revision: number; status: QuoteStatus; reference: string | null;
-    history: { revision: number; createdAt: string; total: string; currency: string }[];
+    history: { revision: number; createdAt: string; total: string; currency: string; amendmentReason: string | null }[];
+    /** Revision the pro forma and order currently follow; differs from `revision` while an amendment is pending. */
+    orderRevision: number | null;
     pricing: QuoteDraft; snapshot: CommercialSnapshot;
   } | null;
   proforma: { number: string; createdAt: string } | null;

@@ -95,4 +95,19 @@ test('Stage 2 gate: priced Dubai enquiry to issued export documents with a packi
     const archived = await pdf(page, 'Download packing list revision 1', testInfo.outputPath('packing-list-revision-1-again.pdf'));
     expect(archived).toEqual(original);
   });
+
+  await test.step('Amend the order: revised price, re-approval, buyer acceptance, reissued invoice', async () => {
+    await page.getByRole('button', { name: 'Amend order' }).click();
+    await page.getByLabel('Amendment reason').fill('Buyer agreed a higher price for faster dispatch');
+    await page.getByLabel('Target margin (%)').fill('25');
+    await page.getByRole('button', { name: 'Save quotation' }).click();
+    await expect(page.getByRole('status').filter({ hasText: 'Order amendment in progress' })).toBeVisible();
+    await page.getByRole('button', { name: 'Approve quotation' }).click();
+    await page.getByRole('button', { name: 'Mark sent' }).click();
+    await page.getByLabel('Acceptance reference').fill('Buyer email, revised price');
+    await page.getByRole('button', { name: 'Record acceptance' }).click();
+    await expect(page.getByText('The order was amended since issuance')).toBeVisible();
+    await page.getByRole('button', { name: 'Reissue documents' }).click();
+    await pdf(page, 'Download commercial invoice revision 2', testInfo.outputPath('commercial-invoice-revision-2.pdf'));
+  });
 });

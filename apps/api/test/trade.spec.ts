@@ -54,6 +54,19 @@ async function fetchPdf(agent: Agent, url: string): Promise<Buffer> {
   return pdf;
 }
 
+/** Enquiry → approved, sent and accepted quote → PI → order → default packing saved. */
+async function toPacking(owner: Agent, buyerId: string, title: string, tax: Partial<QuoteDraft>) {
+  const { id, path, read, draft } = await prepare(owner, buyerId, title);
+  await owner.post(`${path}/quote`).send({ ...draft, ...tax }).expect(201);
+  for (const action of ['approve', 'mark_sent'] as const) await owner.post(`${path}/quote/status`).send({ action, revision: 1 }).expect(201);
+  await owner.post(`${path}/quote/status`).send({ action: 'accept', revision: 1, reference: 'Email' }).expect(201);
+  await owner.post(`${path}/proforma`).send({}).expect(201);
+  await owner.post(`${path}/order`).send({}).expect(201);
+  const shipment = (await read()).shipment!;
+  await owner.patch(`${path}/packing`).send({ expectedVersion: shipment.version, lines: shipment.defaults }).expect(200);
+  return { id, path, read, draft: { ...draft, ...tax }, version: (await read()).shipment!.version };
+}
+
 describe('Stage 2 sales to documents', () => {
   it('issues both documents from confirmed packing and keeps the original after reissue', async () => {
     const owner = await login(A_OWNER);
@@ -165,22 +178,10 @@ describe('Stage 2 sales to documents', () => {
     const owner = await login(A_OWNER);
     const buyerId = await masterId(owner, 'buyer', 'Gulf Demo');
     const handler = (await getApp()).get(TradeDocumentsService);
-    const toPacking = async (title: string, tax: Partial<QuoteDraft>) => {
-      const { path, read, draft } = await prepare(owner, buyerId, title);
-      await owner.post(`${path}/quote`).send({ ...draft, ...tax }).expect(201);
-      for (const action of ['approve', 'mark_sent'] as const) await owner.post(`${path}/quote/status`).send({ action, revision: 1 }).expect(201);
-      await owner.post(`${path}/quote/status`).send({ action: 'accept', revision: 1, reference: 'Email' }).expect(201);
-      await owner.post(`${path}/proforma`).send({}).expect(201);
-      await owner.post(`${path}/order`).send({}).expect(201);
-      const shipment = (await read()).shipment!;
-      await owner.patch(`${path}/packing`).send({ expectedVersion: shipment.version, lines: shipment.defaults }).expect(200);
-      return { path, read, version: (await read()).shipment!.version };
-    };
-
     const missingRate = await prepare(owner, buyerId, 'IGST without rate');
     await owner.post(`${missingRate.path}/quote`).send({ ...missingRate.draft, taxTreatment: 'igst' }).expect(400);
 
-    const igst = await toPacking('IGST paid export', { taxTreatment: 'igst', igstPct: '18' });
+    const igst = await toPacking(owner, buyerId, 'IGST paid export', { taxTreatment: 'igst', igstPct: '18' });
     await owner.post(`${igst.path}/documents`).send({ expectedVersion: igst.version }).expect(201);
     expect(await processNextJob('jobs', (job) => handler.process(job))).toBe(true);
     const invoice = (await igst.read()).documents.find(({ kind }) => kind === 'commercial_invoice')!;
@@ -190,7 +191,7 @@ describe('Stage 2 sales to documents', () => {
     });
 
     const lutId = await masterId(owner, 'lut', 'AD240000000000X');
-    const lutOnly = await toPacking('LUT export without bond', {});
+    const lutOnly = await toPacking(owner, buyerId, 'LUT export without bond', {});
     await owner.post(`/v1/masters/lut/${lutId}/archive`).send({ reason: 'Test: lapsed LUT' }).expect(201);
     try {
       const refused = await owner.post(`${lutOnly.path}/documents`).send({ expectedVersion: lutOnly.version }).expect(409);
@@ -198,5 +199,38 @@ describe('Stage 2 sales to documents', () => {
     } finally {
       await owner.post(`/v1/masters/lut/${lutId}/restore`).send({}).expect(201);
     }
+  });
+
+  it('amends an order through a revised, re-approved and buyer-accepted quote, and marks issued documents stale', async () => {
+    const owner = await login(A_OWNER);
+    const buyerId = await masterId(owner, 'buyer', 'Gulf Demo');
+    const handler = (await getApp()).get(TradeDocumentsService);
+    const consume = () => processNextJob('jobs', (job) => handler.process(job));
+    const order = await toPacking(owner, buyerId, 'Amended Dubai order', {});
+    await owner.post(`${order.path}/documents`).send({ expectedVersion: order.version }).expect(201);
+    expect(await consume()).toBe(true);
+
+    const revised = { ...order.draft, expectedRevision: 1, marginPct: '25' };
+    await owner.post(`${order.path}/quote`).send(revised).expect(400);
+    await owner.post(`${order.path}/quote`).send({ ...revised, amendmentReason: 'Buyer agreed higher price for faster dispatch' }).expect(201);
+    const pending = await order.read();
+    expect(pending.quote).toMatchObject({ revision: 2, status: 'draft', orderRevision: 1 });
+    expect(pending.quote?.history[0]).toMatchObject({ revision: 2, amendmentReason: 'Buyer agreed higher price for faster dispatch' });
+    const refused = await owner.post(`${order.path}/documents`).send({ expectedVersion: pending.shipment!.version }).expect(409);
+    expect(refused.body.message).toMatch(/amendment is pending/);
+
+    for (const action of ['approve', 'mark_sent'] as const) await owner.post(`${order.path}/quote/status`).send({ action, revision: 2 }).expect(201);
+    await owner.post(`${order.path}/quote/status`).send({ action: 'accept', revision: 2, reference: 'Buyer PO rev B' }).expect(201);
+    const amended = await order.read();
+    expect(amended.quote).toMatchObject({ status: 'accepted', orderRevision: 2 });
+    expect(amended.shipment!.version).toBe(order.version + 1);
+    expect(amended.documents.every(({ sourceVersion }) => sourceVersion < amended.shipment!.version)).toBe(true);
+    expect((await owner.get(`${order.path}/proforma/pdf`).expect(200)).body.subarray(0, 5).toString()).toBe('%PDF-');
+
+    await owner.post(`${order.path}/documents`).send({ expectedVersion: amended.shipment!.version }).expect(201);
+    expect(await consume()).toBe(true);
+    const invoice = (await order.read()).documents.find(({ kind, revision }) => kind === 'commercial_invoice' && revision === 2)!;
+    const [stored] = await sysDb().select().from(documentRevision).where(eq(documentRevision.id, invoice.id));
+    expect(Number(stored!.snapshot.commercial.total)).toBeGreaterThan(6776.30);
   });
 });

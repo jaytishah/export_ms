@@ -88,6 +88,7 @@ export class TradeService {
       revision: quoteRevision.revision, createdAt: quoteRevision.created_at,
       total: sql<string>`${quoteRevision.snapshot}->>'total'`,
       currency: sql<string>`${quoteRevision.snapshot}->'currency'->>'code'`,
+      amendmentReason: sql<string | null>`${quoteRevision.pricing}->>'amendmentReason'`, id: quoteRevision.id,
     }).from(quoteRevision).where(eq(quoteRevision.quotation_id, quote.head.id)).orderBy(desc(quoteRevision.revision)) : [];
     const [issueJob] = shipping?.issue_job_id ? await db().select({ status: jobRun.status, error: jobRun.error }).from(jobRun)
       .where(eq(jobRun.id, shipping.issue_job_id)) : [];
@@ -97,7 +98,8 @@ export class TradeService {
       quote: quote ? {
         number: quote.head.number, revision: quote.head.revision, status: quote.head.status,
         reference: quote.head.acceptance_reference, snapshot: quote.current.snapshot, pricing: quote.current.pricing,
-        history: history.map((h) => ({ ...h, createdAt: h.createdAt.toISOString() })),
+        history: history.map(({ id: _id, ...h }) => ({ ...h, createdAt: h.createdAt.toISOString() })),
+        orderRevision: history.find((h) => h.id === fulfilment?.proforma.quote_revision_id)?.revision ?? null,
       } : null,
       proforma: fulfilment ? { number: fulfilment.proforma.number, createdAt: fulfilment.proforma.created_at.toISOString() } : null,
       order: fulfilment?.order ? { number: fulfilment.order.number, buyerPo: fulfilment.order.buyer_po } : null,
@@ -113,7 +115,11 @@ export class TradeService {
     const draft = QuoteDraftSchema.parse(input);
     const enquiry = await this.enquiry(id, true);
     const quote = await this.currentQuote(id);
-    if (quote?.head.status === 'accepted') throw conflict('This quotation was accepted');
+    // Revising an accepted quotation is an order amendment: it needs a reason and goes through approval and buyer acceptance again.
+    if (quote?.head.status === 'accepted' && !draft.amendmentReason) {
+      throw badRequest('Give the amendment reason to revise an accepted quotation', { amendmentReason: 'Required for an amendment' });
+    }
+    if (quote?.head.status !== 'accepted') delete draft.amendmentReason;
     if ((quote?.head.revision ?? 0) !== draft.expectedRevision) throw conflict('The quotation changed. Reload it before saving.');
     if (quote && quote.head.entity_id !== draft.entityId) throw badRequest('Use the exporter associated with this quotation number');
     const today = indiaDate();
@@ -171,9 +177,21 @@ export class TradeService {
     if (quote.current.snapshot.validUntil < indiaDate()) throw conflict('This quotation has expired. Save a new revision with a current validity date.');
     const acceptance_reference = command.action === 'accept' ? command.reference : null;
     await db().update(quotation).set({ status: to, acceptance_reference, ...modified(quote.head.version) }).where(eq(quotation.id, quote.head.id));
+    if (to === 'accepted') await this.applyAmendment(quote.head.id, quote.current.id);
     if (to === 'sent' || to === 'accepted') await this.quoteExpiry(enquiry, quote.head.number, to === 'sent' ? quote.current.snapshot.validUntil : null);
     await emit({ type: `sales.quotation.${to}`, aggregateType: 'sales.quotation', aggregateId: quote.head.id, payload: { revision: command.revision } });
     return { status: to };
+  }
+
+  /** Buyer accepted a revised quotation after the PI: the PI and order follow it and issued documents go out of date. */
+  private async applyAmendment(quotationId: string, revisionId: string) {
+    const chain = await this.fulfilment(quotationId);
+    if (!chain || chain.proforma.quote_revision_id === revisionId) return;
+    await db().update(proforma).set({ quote_revision_id: revisionId, ...modified(chain.proforma.version) }).where(eq(proforma.id, chain.proforma.id));
+    if (chain.shipment) {
+      await db().update(shipment).set({ ...modified(chain.shipment.version), packing_reason: 'Order amended', issue_job_id: null }).where(eq(shipment.id, chain.shipment.id));
+    }
+    await emit({ type: 'ord.sales_order.amended', aggregateType: 'ord.proforma_invoice', aggregateId: chain.proforma.id, payload: { revisionId } });
   }
 
   private quoteExpiry(enquiry: { id: string; ownerId: string }, number: string, dueDate: string | null) {

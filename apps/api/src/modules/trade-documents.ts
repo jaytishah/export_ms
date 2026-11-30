@@ -119,9 +119,8 @@ export class TradeDocumentsService {
     const chain = quote ? await this.sales.fulfilment(quote.head.id) : undefined;
     const shipping = chain?.shipment;
     if (!quote || !chain || !shipping || shipping.version !== expectedVersion) throw new Superseded();
-    if (!chain.order || !shipping.packing || chain.proforma.quote_revision_id !== quote.current.id) {
-      throw conflict('The accepted quotation, order and packing must agree before issuing documents');
-    }
+    if (chain.proforma.quote_revision_id !== quote.current.id) throw conflict('An order amendment is pending. Record buyer acceptance of the revised quotation first.');
+    if (!chain.order || !shipping.packing) throw conflict('Confirm the order and save packing before issuing documents');
     const snapshot = ExportDocumentSnapshotSchema.parse({
       commercial: quote.current.snapshot, quoteRevisionId: quote.current.id, packing: shipping.packing,
       order: { id: chain.order.id, number: chain.order.number, buyerPo: chain.order.buyer_po },

@@ -45,7 +45,7 @@ export function QuoteForm(props: Props) {
 
 function QuoteFields({ workspace, busy, onSave, onCancel, masters: [exporters, currencies, incoterms] }: Props & { masters: Row[][] }) {
   const { enquiry, quote } = workspace;
-  const initial: QuoteDraft = quote ? { ...quote.pricing, taxTreatment: quote.pricing.taxTreatment ?? 'lut', expectedRevision: quote.revision } : {
+  const initial: QuoteDraft = quote ? { ...quote.pricing, taxTreatment: quote.pricing.taxTreatment ?? 'lut', amendmentReason: '', expectedRevision: quote.revision } : {
     expectedRevision: 0,
     entityId: exporters.length === 1 ? exporters[0]!.id : '',
     currencyId: enquiry.currencyId ?? '',
@@ -64,8 +64,16 @@ function QuoteFields({ workspace, busy, onSave, onCancel, masters: [exporters, c
     ? priceQuote(enquiry.lines, cost.data, decimals)
     : null;
 
+  const amending = quote?.status === 'accepted';
   return (
     <form className="space-y-5" noValidate onSubmit={handleSubmit(onSave)}>
+      {amending && (
+        <Field label="Amendment reason" htmlFor="quote-amendment" error={errors.amendmentReason?.message} required
+          help="The revised quotation goes through approval and buyer acceptance again. Issued documents go out of date once the buyer accepts.">
+          <Input id="quote-amendment" maxLength={240} aria-invalid={!!errors.amendmentReason}
+            aria-describedby={errors.amendmentReason ? 'quote-amendment-err' : undefined} {...register('amendmentReason')} />
+        </Field>
+      )}
       <div className="grid gap-3 lg:grid-cols-3 sm:grid-cols-2">
         {quote ? (
           <div className="flex flex-col gap-1">
