@@ -9,9 +9,11 @@ import { useMe } from '@/lib/providers';
 export interface Column<T> { header: string; cell: (row: T) => React.ReactNode; numeric?: boolean }
 
 /** Searchable, paged read-only register (quotations, orders). Rows link into the enquiry workflow. */
-export function Register<T>({ title, intro, endpoint, searchLabel, placeholder, empty, columns, rowKey, params = {}, embedded = false, perms = ['buyers.read', 'products.read'], actions }: {
+export function Register<T>({ title, intro, endpoint, searchLabel, placeholder, empty, columns, rowKey, params = {}, embedded = false, perms = ['buyers.read', 'products.read'], actions, emptyHint }: {
   title: string; intro: string; endpoint: string; searchLabel: string; placeholder: string; empty: string;
   columns: Column<T>[]; rowKey: (row: T) => string; params?: Record<string, string>; embedded?: boolean; perms?: string[]; actions?: React.ReactNode;
+  /** What to do next when the list is empty (shown only when no search is applied). */
+  emptyHint?: React.ReactNode;
 }) {
   const { data: me, isPending: mePending, error: meError } = useMe();
   const [search, setSearch] = useState('');
@@ -32,7 +34,7 @@ export function Register<T>({ title, intro, endpoint, searchLabel, placeholder, 
       <Input className="max-w-xs" aria-label={searchLabel} placeholder={placeholder} maxLength={160} value={search}
         onChange={(event) => { setSearch(event.target.value); setPage(1); }} />
       <ErrorNote error={list.error} />
-      {list.isPending ? <Spinner /> : list.data && (list.data.rows.length === 0 ? <Empty title={empty} /> : (
+      {list.isPending ? <Spinner /> : list.data && (list.data.rows.length === 0 ? <Card><Empty title={search ? 'Nothing matches this search' : empty}>{!search && emptyHint}</Empty></Card> : (
         <Card flush className="overflow-x-auto">
           <table className="w-full min-w-[640px] text-left text-[13px]">
             <thead className="bg-paper text-xs text-muted">

@@ -16,8 +16,9 @@ export default function PurchaseOrdersPage() {
   return (
     <Register<PurchaseOrderRow>
       title="Purchase orders" endpoint="/v1/purchasing/orders" searchLabel="Search purchase orders" placeholder="Search PO, supplier or sales order"
-      intro="Orders to suppliers, linked to the export orders they buy for." empty="No purchase orders yet." perms={['purchase.read']}
+      intro="Orders to suppliers, linked to the export orders they buy for." empty="No purchase orders yet" perms={['purchase.read']}
       rowKey={(row) => row.id}
+      emptyHint={<>Raise a purchase order from a confirmed <Link className="font-medium text-teal-700 hover:underline" href="/sales/orders">sales order</Link> to buy back-to-back, or start a standalone one with New purchase order. Suppliers come from <Link className="font-medium text-teal-700 hover:underline" href="/masters/party">Suppliers &amp; partners</Link>.</>}
       actions={me?.permissions.includes('purchase.write') && (
         <Link href="/purchasing/new" className="inline-flex h-8 items-center rounded-md bg-teal-700 px-3 text-[13px] font-medium text-white hover:bg-teal-800">New purchase order</Link>
       )}

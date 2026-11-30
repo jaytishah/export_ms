@@ -11,7 +11,8 @@ export default function DocumentsPage() {
     <Register<DocumentListRow>
       title="Document vault" endpoint="/v1/sales/documents" searchLabel="Search documents" placeholder="Search document, order, shipment or buyer"
       intro="Every issued export document revision, filed by shipment. Issued revisions never change; out-of-date ones are kept for the record."
-      empty="No documents issued yet." rowKey={(row) => row.revisionId}
+      empty="No documents issued yet" rowKey={(row) => row.revisionId}
+      emptyHint={<>Commercial invoices and packing lists are issued from a sales order once packing is recorded. See <Link className="font-medium text-teal-700 hover:underline" href="/sales/orders">Sales orders</Link>.</>}
       columns={[
         { header: 'Document', cell: (row) => (
           <>

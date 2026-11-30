@@ -145,7 +145,9 @@ export default function EnquiriesPage() {
         </div>
         {isPending && <Spinner />}
         <ErrorNote error={error} />
-        {data?.rows.length === 0 && <Empty title={search ? 'No matching enquiries' : 'No enquiries yet'} />}
+        {data?.rows.length === 0 && <Empty title={search ? 'No matching enquiries' : 'No enquiries yet'}>
+          {!search && <>Record a buyer request with New enquiry. You need a <Link className="font-medium text-teal-700 hover:underline" href="/masters/buyer/new">buyer</Link> and a <Link className="font-medium text-teal-700 hover:underline" href="/masters/product/new">product</Link> first.</>}
+        </Empty>}
         {!!data?.rows.length && (
           <div className="overflow-x-auto">
             <table className="w-full min-w-[760px] text-left text-[13px]">

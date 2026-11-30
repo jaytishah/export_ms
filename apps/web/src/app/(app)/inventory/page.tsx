@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import type { StockBalance } from '@jahaaz/shared';
@@ -19,7 +20,7 @@ export default function StockPage() {
       <PageHeader title="Stock on hand"><p className="mt-0.5 text-[13px] text-muted">Balances from the stock ledger by product, location and batch. Receipts post here when goods are accepted.</p></PageHeader>
       <Input className="max-w-xs" aria-label="Search stock" placeholder="Search SKU or product" value={q} onChange={(e) => setQ(e.target.value)} />
       <ErrorNote error={stock.error} />
-      {stock.isPending ? <Spinner /> : !stock.data?.length ? <Empty title="No stock yet" /> : (
+      {stock.isPending ? <Spinner /> : !stock.data?.length ? <Card><Empty title="No stock yet">Stock arrives when goods are received against a purchase order that has been sent to the supplier. See <Link className="font-medium text-teal-700 hover:underline" href="/purchasing">Purchasing</Link>.</Empty></Card> : (
         <Card flush className="overflow-x-auto">
           <table className="w-full min-w-[640px] text-left text-[13px]">
             <thead className="bg-paper text-xs text-muted">
