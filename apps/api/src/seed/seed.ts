@@ -1,3 +1,4 @@
+import { config } from '../config';
 import 'reflect-metadata';
 import { eq } from 'drizzle-orm';
 import { sysDb, closeDb } from '../db/client';
@@ -211,6 +212,12 @@ export const TENANT_B: TenantSeed = {
 async function main() {
   await ensureStorage();
   await seedReference();
+  // Demo workspaces carry published passwords and a fixed TOTP secret: never in production.
+  if (process.argv.includes('--reference-only') || (config.production && process.env.ALLOW_DEV_SECRETS !== 'true')) {
+    console.log(JSON.stringify({ level: 'info', msg: 'reference data seeded; demo workspaces skipped' }));
+    await closeDb();
+    return;
+  }
   const a = await seedTenant(DEMO_TENANT);
   const b = await seedTenant(TENANT_B);
   console.log(JSON.stringify({

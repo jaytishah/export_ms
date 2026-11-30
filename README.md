@@ -2,9 +2,9 @@
 
 Export management system for Indian exporters: enquiry to realisation, with compliance, finance and a growth engine on one record.
 
-**Stage 1 (Foundation) is complete.** The Stage 2 workflow is available under **Sales & growth → Enquiries**. Open an enquiry to price a quotation, record buyer acceptance, create the pro forma invoice and order, record packing, and issue the commercial invoice and packing list. You can print the quote and pro forma and download each issued export document revision.
+**Stage 1 (Foundation) is complete.** The Stage 2 workflow is available under **Sales & growth → Enquiries**. Open an enquiry to price a quotation, record buyer acceptance, create the pro forma invoice and order, record packing, and issue the commercial invoice and packing list. Quotes choose LUT or IGST treatment, and every quote revision, the pro forma and each issued export document download as PDF. **Leads & pipeline** shows deals on a Kanban board over stages you configure.
 
-[Architecture](docs/ARCHITECTURE.md) · [Data model](docs/DATA_MODEL.md) · [Feature coverage](docs/FEATURE_COVERAGE.md) · [Decisions](docs/DECISIONS.md)
+[Deploy](docs/DEPLOY.md) · [Architecture](docs/ARCHITECTURE.md) · [Data model](docs/DATA_MODEL.md) · [Feature coverage](docs/FEATURE_COVERAGE.md) · [Decisions](docs/DECISIONS.md)
 
 ## Run locally with PostgreSQL
 

@@ -1,4 +1,5 @@
 import 'reflect-metadata';
+import { assertProductionConfig } from './config';
 import { setTimeout as wait } from 'node:timers/promises';
 import { NestFactory } from '@nestjs/core';
 import { AppModule } from './app';
@@ -10,6 +11,7 @@ import { processNextJob } from './jobs/queues';
 import { relayOutbox, runQueuedEvent, sweepClocks } from './jobs/consumers';
 
 async function main() {
+  assertProductionConfig();
   const app = await NestFactory.createApplicationContext(AppModule, { logger: ['error', 'warn'] });
   const imports = app.get(ImportService);
   const documents = app.get(TradeDocumentsService);

@@ -12,6 +12,7 @@
     "db:generate": "drizzle-kit generate",
     "db:migrate": "node dist/db/migrate.js",
     "db:seed": "node dist/seed/seed.js",
+    "db:seed:reference": "node dist/seed/seed.js --reference-only",
     "test": "vitest run"
   },
   "dependencies": {

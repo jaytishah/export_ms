@@ -1,9 +1,10 @@
 import { createApp } from './app';
-import { config } from './config';
+import { assertProductionConfig, config } from './config';
 import { ensureStorage } from './core/files';
 import { metrics } from './core/metrics';
 
 async function main() {
+  assertProductionConfig();
   await ensureStorage();
   const app = await createApp();
   app.enableShutdownHooks();

@@ -58,6 +58,14 @@ export class AppModule {}
 
 export async function createApp(): Promise<INestApplication> {
   const app = await NestFactory.create(AppModule, { logger: ['error', 'warn'] });
+  // Behind a reverse proxy, TRUST_PROXY=<hops> makes req.ip the client address (login throttling, session audit).
+  if (process.env.TRUST_PROXY) app.getHttpAdapter().getInstance().set('trust proxy', Number(process.env.TRUST_PROXY) || process.env.TRUST_PROXY);
+  app.use((_req: unknown, res: Response, next: () => void) => {
+    res.setHeader('x-content-type-options', 'nosniff');
+    res.setHeader('x-frame-options', 'DENY');
+    res.setHeader('referrer-policy', 'no-referrer');
+    next();
+  });
   app.use(cookieParser());
   app.use(metrics.middleware);
   app.use(contextMiddleware);

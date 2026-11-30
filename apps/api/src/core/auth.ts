@@ -18,7 +18,7 @@ import { randomToken, seal, sha256, unseal, uuidv7 } from './util';
 
 authenticator.options = { window: 1 };
 
-// ponytail: in-process attempt counter; move to Redis when running more than one API instance.
+// ponytail: in-process attempt counter; move it to a PostgreSQL table when running more than one API instance.
 const attempts = new Map<string, { n: number; until: number }>();
 function throttle(key: string) {
   const now = Date.now();

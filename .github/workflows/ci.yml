@@ -1,0 +1,62 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 3s --health-timeout 3s --health-retries 30
+    env:
+      PGPASSWORD: postgres
+      DATABASE_URL: postgres://jahaaz_app:jahaaz_app@127.0.0.1:5432/jahaaz
+      SYS_DATABASE_URL: postgres://jahaaz:jahaaz@127.0.0.1:5432/jahaaz
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Create database roles
+        run: psql -h 127.0.0.1 -U postgres -d postgres -v ON_ERROR_STOP=1 -f infra/local/setup.sql
+      - run: npm ci --no-audit --no-fund
+      - name: Install Chromium for PDF rendering and browser tests
+        run: npx playwright install --with-deps chromium
+      - run: npm run build
+      - run: npm run lint
+      - run: npm run typecheck
+      - name: Unit and API tests (tenant isolation gate included)
+        run: npm test
+      - name: Migrate and seed the demo workspace
+        run: npm run db:migrate && npm run db:seed
+      - name: Browser tests against the built app
+        run: |
+          mkdir -p .data/logs
+          npm run start -w @jahaaz/api > .data/logs/api.log 2>&1 &
+          npm run start:worker -w @jahaaz/api > .data/logs/worker.log 2>&1 &
+          (cd apps/web && npx next start -H 127.0.0.1 -p 3100 > ../../.data/logs/web.log 2>&1 &)
+          for i in $(seq 1 60); do curl -sf http://127.0.0.1:3100/login > /dev/null && curl -sf http://127.0.0.1:4000/ready > /dev/null && break; sleep 1; done
+          npx playwright test
+      - name: Upload logs and traces on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ci-failure
+          path: |
+            .data/logs
+            test-results
+          retention-days: 7
