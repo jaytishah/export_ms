@@ -4,7 +4,8 @@ import request from 'supertest';
 import { createApp } from '../app';
 import { processNextJob } from '../jobs/queues';
 import { TradeDocumentsService } from '../modules/trade-documents';
-import { closeDb } from '../db/client';
+import { closeDb, sysDb } from '../db/client';
+import { sql } from 'drizzle-orm';
 import { iso6346CheckDigit } from '@jahaaz/shared';
 import { DEMO } from './seed';
 
@@ -40,6 +41,8 @@ async function main() {
   if ((existing.total ?? existing.rows?.length ?? 0) > 0) {
     const issued = await issueDemoDocuments(a, app.get(TradeDocumentsService));
     await seedDemoLeads(a);
+  await assignDemoBuyers();
+    await assignDemoBuyers();
     await seedDemoQuality(a);
     console.log(JSON.stringify({ level: 'info', msg: 'demo activity already present', documentsIssuedFor: issued }));
     await app.close(); await closeDb(); return;
@@ -313,6 +316,13 @@ async function seedDemoLeads(a: Agent) {
     const l = byName(name);
     await ok(a.patch(`/v1/leads/${l.id}`).send({ version: l.version, ...body }), `lead ${name}`);
   }
+}
+
+/** Gives the demo buyers to the sales executive so that `own`-scoped user also sees a full demo. */
+async function assignDemoBuyers() {
+  await sysDb().execute(sql`update mdm.buyer b set owner_id = u.id, updated_at = now() from core."user" u
+    where u.email = 'sales@demo.jahaaz.local' and b.owner_id is distinct from u.id
+      and b.tenant_id = (select m.tenant_id from core.membership m where m.user_id = u.id limit 1)`);
 }
 
 main().catch(async (e) => {
