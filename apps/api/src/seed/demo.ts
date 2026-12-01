@@ -39,6 +39,7 @@ async function main() {
   const existing = await ok(a.get('/v1/sales/enquiries').query({ q: 'Demo:' }), 'check');
   if ((existing.total ?? existing.rows?.length ?? 0) > 0) {
     const issued = await issueDemoDocuments(a, app.get(TradeDocumentsService));
+    await seedDemoLeads(a);
     console.log(JSON.stringify({ level: 'info', msg: 'demo activity already present', documentsIssuedFor: issued }));
     await app.close(); await closeDb(); return;
   }
@@ -229,6 +230,7 @@ async function main() {
   await workOrder(gvt, '600', 9, 'Next week: GVT for the Doha project');
 
   await issueDemoDocuments(a, app.get(TradeDocumentsService));
+  await seedDemoLeads(a);
   console.log(JSON.stringify({ level: 'info', msg: 'demo activity seeded', enquiries: Object.keys(deals).length, shipments: Object.keys(shipped).length }));
   await app.close();
   await closeDb();
@@ -276,6 +278,38 @@ async function issueDemoDocuments(a: Agent, docs: TradeDocumentsService) {
     done.push(title);
   }
   return done;
+}
+
+/** Leads from every channel for the Leads inbox. Skips if any lead exists. */
+async function seedDemoLeads(a: Agent) {
+  if (((await ok(a.get('/v1/leads'), 'leads')).total ?? 0) > 0) return;
+  const L = (source: string, name: string, company: string, email: string, phone: string, country: string, productInterest: string, message: string, tags: string[] = []) =>
+    ({ source, name, company, email, phone, country, productInterest, message, tags });
+  await ok(a.post('/v1/leads/bulk').send({ rows: [
+    L('indiamart', 'Yusuf Al Farsi', 'Muscat Tile Centre LLC', 'yusuf@muscattile.example', '+968 2400 0101', 'OM', 'GVT 600×1200 polished', 'Importer in Oman. Need CIF Sohar price for 2 × 40HC and samples.', ['gcc']),
+    L('website', 'Elena Rossi', 'Casa Bella Interiors', 'elena@casabella.example', '+39 02 0000 0202', 'IT', 'Wood-look planks', 'Showroom owner. Please send catalogue and price list.', ['eu']),
+    L('whatsapp', 'Ahmed Khan', 'AK Builders', 'ahmed@akbuilders.example', '+971 50 000 0303', 'AE', 'Outdoor anti-skid 20 mm', 'Project in Dubai Hills, 6000 sqm. What is your best rate?', ['project']),
+    L('trade_fair', 'Daniel Weber', 'Weber Fliesen GmbH', 'd.weber@weberfliesen.example', '+49 89 0000 0404', 'DE', 'Large slabs', 'Met at Cersaie booth. Interested in distribution for Bavaria.', ['cersaie', 'distributor']),
+    L('alibaba', 'Grace Mensah', 'Accra Home Depot', 'grace@accrahome.example', '+233 30 000 0505', 'GH', 'Wall tiles 300×600', 'Distributor. FOB Mundra price for 1 × 20GP please.', ['africa']),
+    L('email', 'Sarah Mitchell', 'Coastal Renovations Inc.', 'sarah@coastalreno.example', '+1 305 000 0606', 'US', 'Porcelain pavers', 'Retail chain in Florida, reorder every quarter. Can you quote landed Miami?', ['usa']),
+    L('referral', 'Rahul Menon', 'Menon Trading FZE', 'rahul@menontrading.example', '+971 4 000 0707', 'AE', 'GVT 600×600', 'Referred by Al Noor Ceramics. Trader looking for a second source.', ['referral']),
+    L('ads', 'Fatima Zahra', 'Casablanca Ceramique', 'fz@casaceramique.example', '+212 522 000 808', 'MA', 'Glazed vitrified tiles', 'Saw your ad. Send price and minimum order.', ['meta-ads']),
+    L('tradeindia', 'Peter Novak', 'Novak Stavby s.r.o.', 'peter@novakstavby.example', '+420 2 0000 0909', 'CZ', 'Slabs 800×1600', 'Contractor for a hotel. Need samples and lead time.', ['eu', 'project']),
+    L('website', "Liam O'Connor", 'Emerald Tiles Ltd', 'liam@emeraldtiles.example', '+353 1 000 1010', 'IE', 'Bathroom wall tiles', 'Please call me back about pricing.', ['eu']),
+    L('csv', 'Nguyen Van An', 'Saigon Build JSC', 'an.nguyen@saigonbuild.example', '+84 28 0000 1111', 'VN', 'GVT 600×600', 'From the Vietbuild visitor list.', ['asean']),
+    L('manual', 'Omar Siddiqui', 'Karachi Floors', 'omar@karachifloors.example', '+92 21 0000 1212', 'PK', 'Ceramic floor tiles', 'Called the office asking for a distributor price.', []),
+  ] }), 'demo leads');
+  const leads = (await ok(a.get('/v1/leads'), 'leads')).rows as { id: string; version: number; name: string }[];
+  const byName = (n: string) => leads.find((l) => l.name === n)!;
+  for (const [name, body] of [
+    ['Yusuf Al Farsi', { status: 'qualified', note: 'Called. 2 × 40HC monthly from February; samples couriered.' }],
+    ['Ahmed Khan', { status: 'contacted', note: 'Sent rate card on WhatsApp; site visit next week.' }],
+    ['Daniel Weber', { status: 'contacted', note: 'Shared distributor terms by email.' }],
+    ['Omar Siddiqui', { status: 'lost', lostReason: 'Price too high versus local supply' }],
+  ] as const) {
+    const l = byName(name);
+    await ok(a.patch(`/v1/leads/${l.id}`).send({ version: l.version, ...body }), `lead ${name}`);
+  }
 }
 
 main().catch(async (e) => {
