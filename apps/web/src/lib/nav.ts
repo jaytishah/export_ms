@@ -19,6 +19,7 @@ export const NAV: NavGroup[] = [
     { label: 'Contacts', href: '/masters/contact', stage: 1, perm: 'buyers.read' },
     { label: 'Enquiries', href: '/sales/enquiries', stage: 2, perm: ['buyers.read', 'products.read'] },
     { label: 'Leads inbox', href: '/leads', stage: 6, perm: 'leads.read' },
+    { label: 'Calendar & targets', href: '/calendar', stage: 6, perm: 'leads.read' },
     { label: 'Deals pipeline', href: '/sales/pipeline', stage: 2, perm: ['buyers.read', 'products.read'] },
     { label: 'Pipeline stages', href: '/masters/pipeline_stage', stage: 2, perm: 'company.read' },
     { label: 'Costing & quotes', href: '/sales/quotations', stage: 2, perm: ['buyers.read', 'products.read'] },
