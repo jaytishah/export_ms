@@ -79,3 +79,49 @@ export const productionReport = mfg.table('production_report', {
   index('production_report_wo_idx').on(t.work_order_id),
   check('production_report_quantities', sql`${t.produced_qty} >= 0 and ${t.scrap_qty} >= 0 and ${t.produced_qty} + ${t.scrap_qty} > 0`),
 ]);
+
+/**
+ * Quality inspection of a lot (3.3.4): sample against an accept/reject plan, defects by class, verdict. A failed
+ * inspection puts the lot on QC hold.
+ */
+export const qcInspection = mfg.table('qc_inspection', {
+  id: uuid('id').primaryKey(),
+  tenant_id: uuid('tenant_id').notNull(),
+  stage: text('stage').$type<'incoming' | 'in_process' | 'pre_shipment'>().notNull(),
+  product_id: uuid('product_id').notNull().references(() => product.id),
+  location_id: uuid('location_id').notNull().references(() => location.id),
+  batch: text('batch'),
+  work_order_id: uuid('work_order_id').references(() => workOrder.id),
+  lot_size: integer('lot_size').notNull(),
+  sample_size: integer('sample_size').notNull(),
+  accept_no: integer('accept_no').notNull(),
+  critical: integer('critical').notNull().default(0),
+  major: integer('major').notNull().default(0),
+  minor: integer('minor').notNull().default(0),
+  result: text('result').$type<'pass' | 'fail'>().notNull(),
+  reasons: text('reasons').array().notNull().default(sql`'{}'`),
+  note: text('note'),
+  ...auditCols(),
+}, (t) => [
+  index('qc_inspection_lot_idx').on(t.tenant_id, t.product_id, t.batch),
+  check('qc_inspection_sizes', sql`${t.lot_size} > 0 and ${t.sample_size} > 0 and ${t.sample_size} <= ${t.lot_size} and ${t.accept_no} >= 0`),
+]);
+
+/**
+ * QC hold (3.3.5, BR-15): while active, the lot at that location cannot be issued, transferred, reserved or
+ * adjusted down. A batchless hold covers every batch. Released back to stock, or rejected and written off.
+ */
+export const qcHold = mfg.table('qc_hold', {
+  id: uuid('id').primaryKey(),
+  tenant_id: uuid('tenant_id').notNull(),
+  product_id: uuid('product_id').notNull().references(() => product.id),
+  location_id: uuid('location_id').notNull().references(() => location.id),
+  batch: text('batch'),
+  inspection_id: uuid('inspection_id').references(() => qcInspection.id),
+  reason: text('reason').notNull(),
+  status: text('status').$type<'active' | 'released' | 'rejected'>().notNull().default('active'),
+  decision_note: text('decision_note'),
+  decided_at: ts('decided_at'),
+  decided_by: uuid('decided_by'),
+  ...auditCols(),
+}, (t) => [index('qc_hold_place_idx').on(t.tenant_id, t.product_id, t.location_id, t.status)]);
