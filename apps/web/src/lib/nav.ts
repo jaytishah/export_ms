@@ -49,8 +49,8 @@ export const NAV: NavGroup[] = [
   { label: 'Finance & realisation', items: [
     { label: 'Exchange rates', href: '/masters/fx_rate', stage: 1, perm: 'reference.read' },
     { label: 'Bank accounts', href: '/masters/bank_account', stage: 1, perm: 'company.read' },
-    { label: 'Ledger & realisation', stage: 5 },
-    { label: 'Incentives', stage: 5 },
+    { label: 'Ledger & realisation', href: '/finance', stage: 5, perm: 'finance.read' },
+    { label: 'Incentives', href: '/finance#incentives', stage: 5, perm: 'finance.read' },
   ] },
   { label: 'Communications & service', items: [
     { label: 'Inbox', stage: 6 },
