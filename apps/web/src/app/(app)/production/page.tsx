@@ -20,6 +20,7 @@ export default function WorkOrdersPage() {
       rowKey={(row) => row.id}
       emptyHint={<>A work order needs an active <Link className="font-medium text-teal-700 hover:underline" href="/production/boms">bill of materials</Link> for the product. Create one, activate it, then start a work order.</>}
       actions={<>
+        <Link href="/production/job-work" className={`${linkCls} border border-line bg-white hover:bg-navy-100/60`}>Job work</Link>
         <Link href="/production/planning" className={`${linkCls} border border-line bg-white hover:bg-navy-100/60`}>Planning &amp; trace</Link>
         <Link href="/production/boms" className={`${linkCls} border border-line bg-white hover:bg-navy-100/60`}>Bills of materials</Link>
         {canWrite && <Link href="/production/new" className={`${linkCls} bg-teal-700 text-white hover:bg-teal-800`}>New work order</Link>}
