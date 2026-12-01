@@ -41,7 +41,6 @@ async function main() {
   if ((existing.total ?? existing.rows?.length ?? 0) > 0) {
     const issued = await issueDemoDocuments(a, app.get(TradeDocumentsService));
     await seedDemoLeads(a);
-  await assignDemoBuyers();
     await assignDemoBuyers();
     await seedDemoQuality(a);
     await seedDemoJobWork(a);
