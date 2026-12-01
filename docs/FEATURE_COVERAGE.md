@@ -79,7 +79,7 @@ Source of truth: `tmp/export-feature-map/feature_map.json` (9 domains, 36 cards,
 | 2.1.2 | Signed contracts, revisions, renewals, clauses and linked LC terms | 2→5 | S·A | Partial | Clause library (terms of kind clause; five sample clauses as platform data, workspaces add their own). Orders select clauses; the sales contract PDF prints parties, ports, terms, lines, payment schedule and the clauses with seller and buyer signature blocks, following the order revision (`trade.spec.ts`, `e2e/stage-2`). Signed-copy upload, renewals and LC linking are planned. |
 | 2.1.3 | Currency, Incoterms, ports, inspection, tolerance and delivery schedules | 2 | S·A | Partial | Order terms: Indian port of loading, port of discharge, final destination, latest shipment date, partial/transhipment, tolerance and inspection. They print on the invoice with country of origin and final destination; changes mark documents stale and issue requires them (`trade.spec.ts`, `e2e/stage-2`). Delivery schedules (split deliveries) are planned. |
 | 2.1.4 | Order changes with buyer confirmation, approval and downstream checks | 2 | S·A·J | Partial | Amending an order revises the accepted quote with a required reason, then re-approval and buyer acceptance. Only then do the PI and order follow it, and issued documents go out of date. Issuing is blocked while an amendment is pending (`trade.spec.ts`, `e2e/stage-2`). Quantity changes and a field-level diff view are planned. |
-| 2.1.5 | Stock reservation and availability, credit holds and make-or-buy shortage queues | 3 | S·A·J | Planned | Reservation + shortage queue St3; credit hold St2 (limit vs open orders), AR-based St5 |
+| 2.1.5 | Stock reservation and availability, credit holds and make-or-buy shortage queues | 3 | S·A·J | Partial | Stock reservations against a sales order by location and batch; available = on hand − active reservations, enforced on adjustments, transfers and other reservations; release (`purchasing.spec.ts`, not yet run). Shortage queue and credit holds planned. |
 | 2.1.6 | Recurring orders, split or merged orders, backorders and partial shipments | 4 | S·A | Planned | Split/merge, backorder, partial shipments via shipment lines (BR-12) |
 | 2.1.7 | Advance, LC, CAD and TT payment milestones, plus quantity closeout | 2→5 | S·A·J | Partial | St2 built: the order carries a payment plan (advance, TT, CAD, LC, DA shares totalling 100%, each due days after order, dispatch or BL). Amounts follow the revision the order follows, and the first post-order milestone runs a collection clock (`trade.spec.ts`, `e2e/stage-2`). St5: receipts close milestones; quantity closeout. |
 
@@ -100,8 +100,8 @@ Source of truth: `tmp/export-feature-map/feature_map.json` (9 domains, 36 cards,
 | ID | Feature | Stage | Delivered as | Status | Notes |
 |---|---|---|---|---|---|
 | 2.3.1 | Import PO, supplier documents, Bill of Entry, clearance and GRN | 3 | S·A | Planned | BoE register |
-| 2.3.2 | Assessable value, customs duty and import IGST input credit | 3 | S·A | Planned | Customs duty + IGST calc (unit tests); rates are effective-dated rules |
-| 2.3.3 | Allocate duty, freight and insurance by quantity, value or weight | 3 | S·A | Planned | landedCost calculator (BlueLink 9.4) |
+| 2.3.2 | Assessable value, customs duty and import IGST input credit | 3 | S·A | Partial | `importDuty` calculator: BCD, SWS on BCD, IGST and cess on the duty-inclusive value, input credit (`calc.test.ts`); Calculators page. Bill of Entry capture planned. |
+| 2.3.3 | Allocate duty, freight and insurance by quantity, value or weight | 3 | S·A | Partial | `landedCost` allocates charges by quantity, value or weight with exact largest-remainder rounding (`calc.test.ts`); Calculators page. Posting to receipts planned. |
 | 2.3.4 | Landed-cost accruals, receipt costing updates and variance reconciliation | 3→5 | S·A | Planned | Costing in St3; GL accruals and variance postings St5 |
 | 2.3.5 | AA or EPCG duty-free imports, licence balances and item linkage | 4 | S·A | Planned | Licence register + item linkage St4; balances ledger St5 |
 | 2.3.6 | IDPMS and outward remittance matching, BoE and import registers | 5 | S·A | Planned | Outward remittance + IDPMS reconciliation |
@@ -111,7 +111,7 @@ Source of truth: `tmp/export-feature-map/feature_map.json` (9 domains, 36 cards,
 | ID | Feature | Stage | Delivered as | Status | Notes |
 |---|---|---|---|---|---|
 | 2.4.1 | Domestic quotations, proforma invoices, GST tax invoices and vendor bills | 3 | S·A | Planned | Domestic doc types reuse document engine |
-| 2.4.2 | State-aware CGST, SGST and IGST, separate series and partial fulfilment | 3 | S·A | Planned | gst calculator; separate number series |
+| 2.4.2 | State-aware CGST, SGST and IGST, separate series and partial fulfilment | 3 | S·A | Partial | `gstSplit`: CGST/SGST halves that sum exactly within a state, IGST across states or to a SEZ (`calc.test.ts`); Calculators page. Separate number series planned. |
 | 2.4.3 | Credit or debit notes, returns, shortage and damage claims with evidence | 5 | S·A | Planned | Credit/debit notes post to GL; claims with evidence |
 | 2.4.4 | Merchant-export procurement, supplier declarations and concessional GST clocks | 3 | S·A·J | Planned | Merchant-export 0.1% GST supplier clock (SAMPLE 90-day rule) |
 | 2.4.5 | Linked import and export legs for merchanting trade, with deadline tracking | 5 | S·A·J | Planned | Linked import/export legs + outlay/completion clocks |
@@ -127,9 +127,9 @@ Source of truth: `tmp/export-feature-map/feature_map.json` (9 domains, 36 cards,
 | 3.1.2 | Receipt, put-away, pick, transfer, outward challan and adjustment | 3 | S·A | Partial | Receipt (GRN), adjustments with a required reason, and transfers between locations as paired ledger entries; never below zero per location and batch (serialised by advisory lock); movement history with who, when and why (`purchasing.spec.ts`, `e2e/stage-3-purchasing`). Put-away, pick and outward challan are planned. |
 | 3.1.3 | Barcode and QR scanning, cycle or physical counts and variance approvals | 3 | S·A | Planned | Browser camera / keyboard-wedge scanning; offline in PWA St7 |
 | 3.1.4 | Lot, batch, serial and expiry, supplier-to-buyer traceability and recalls | 3 | S·A | Planned | Forward/backward trace (AT-05) |
-| 3.1.5 | FIFO, weighted average and lot valuation, FEFO picking and ageing | 3 | S·A·J | Planned | Cost layers per BlueLink 9.4 |
-| 3.1.6 | In-transit, bonded and quarantine stock, low-stock and slow-moving alerts | 3 | S·A·J | Planned | Alerts via jobs |
-| 3.1.7 | Reorder levels, replenishment suggestions and stock-out controls | 3 | S·A·J | Planned |  |
+| 3.1.5 | FIFO, weighted average and lot valuation, FEFO picking and ageing | 3 | S·A·J | Partial | `fifoIssue` and `weightedAverage` valuation helpers (`calc.test.ts`). Cost layers on the stock ledger planned. |
+| 3.1.6 | In-transit, bonded and quarantine stock, low-stock and slow-moving alerts | 3 | S·A·J | Partial | Low-stock list via reorder suggestions on the Stock page (`purchasing.spec.ts`, not yet run). In-transit, bonded, quarantine and slow-moving alerts planned. |
+| 3.1.7 | Reorder levels, replenishment suggestions and stock-out controls | 3 | S·A·J | Partial | Reorder level and quantity on products; suggestions from on hand + open PO quantity (`GET /v1/inventory/reorder`, `purchasing.spec.ts`, not yet run). |
 
 ### Planning & production
 
@@ -159,9 +159,9 @@ Source of truth: `tmp/export-feature-map/feature_map.json` (9 domains, 36 cards,
 |---|---|---|---|---|---|
 | 3.4.1 | Auto-cartonisation and palletisation, mixed-SKU cartons and carton series | 2→3 | S·A | Partial | St2 built: single-SKU package series numbered consecutively across lines, and shipping marks printed under Marks & Nos. on the invoice and packing list (`trade.test.ts`, `trade.spec.ts`, `e2e/stage-2`). St3: auto-cartonisation, mixed SKU, pallets. |
 | 3.4.2 | Pack count, tare, net and gross weights, actual weighbridge entry and CBM | 2→3 | S·A | Partial | Packing defaults from the product master configuration. Changes require an audited reason (`trade.spec.ts`). |
-| 3.4.3 | Buyer marks, GS1/SSCC labels, barcode scans and pick-to-pack validation | 3 | S·A | Planned | GS1/SSCC label generation (check digit unit-tested) |
+| 3.4.3 | Buyer marks, GS1/SSCC labels, barcode scans and pick-to-pack validation | 3 | S·A | Partial | GS1 check digit and 18-digit SSCC generation, checked against GS1 published examples (`calc.test.ts`); SSCC list on the Calculators page. Label printing and scan validation planned. |
 | 3.4.4 | Detailed or summary packing lists, load plans and container payload checks | 2→3 | S·A | Planned | St2: detailed + summary packing list. St3: load plan + payload checks |
-| 3.4.5 | 2D/3D stuffing plan, weight distribution, seal checks and VGM | 3 | S·A | Planned | 2D stuffing plan, weight distribution, seal check, VGM calc. 3D view deferred |
+| 3.4.5 | 2D/3D stuffing plan, weight distribution, seal checks and VGM | 3 | S·A | Partial | SOLAS method 2 VGM with headroom against max gross mass (`calc.test.ts`); Calculators page. Stuffing plan planned. |
 | 3.4.6 | Dispatch readiness, loading photos and stock posting at billing or stuffing | 3→4 | S·A | Planned | Readiness + loading photos St3; stock posting at billing/stuffing (setting) St4 |
 
 ## Documentation & compliance
