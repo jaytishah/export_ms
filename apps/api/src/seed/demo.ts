@@ -229,6 +229,14 @@ async function main() {
   // Draft: planned for next week.
   await workOrder(gvt, '600', 9, 'Next week: GVT for the Doha project');
 
+  // --- Quality: passed incoming and pre-shipment checks, one failed slab lot on hold, one manual hold ------
+  const inspect = (body: Record<string, unknown>) => ok(a.post('/v1/quality/inspections').send({ locationId: morbi, ...body }), 'inspection');
+  await inspect({ stage: 'incoming', productId: clay, batch: 'CLY-2611', lotSize: 600, sampleSize: 80, acceptNo: 5, major: 2, minor: 4, note: 'Moisture 6.1%, plasticity within spec' });
+  await inspect({ stage: 'incoming', productId: glaze, batch: 'GLZ-2611', lotSize: 60, sampleSize: 13, acceptNo: 1, minor: 1 });
+  await inspect({ stage: 'pre_shipment', productId: gvt, batch: 'WO-2611-G1', lotSize: 388, sampleSize: 50, acceptNo: 3, major: 1, minor: 6, workOrderId: done.id, note: 'Shade, calibre and flatness checked against buyer spec' });
+  await inspect({ stage: 'in_process', productId: slab, batch: 'WO-2612-S1', lotSize: 120, sampleSize: 32, acceptNo: 2, major: 4, minor: 3, workOrderId: running.id, note: 'Polish gloss below 85 GU on 4 slabs' });
+  await ok(a.post('/v1/quality/holds').send({ productId: glazeAlt, locationId: morbi, batch: 'GLZ-2609', reason: 'Awaiting lab report on frit fusion range' }), 'hold');
+
   await issueDemoDocuments(a, app.get(TradeDocumentsService));
   await seedDemoLeads(a);
   console.log(JSON.stringify({ level: 'info', msg: 'demo activity seeded', enquiries: Object.keys(deals).length, shipments: Object.keys(shipped).length }));
