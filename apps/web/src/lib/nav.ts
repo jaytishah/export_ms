@@ -59,11 +59,12 @@ export const NAV: NavGroup[] = [
   { label: 'Intelligence & controls', items: [
     { label: 'Audit log', href: '/audit', stage: 1, perm: 'audit.read' },
     { label: 'Background jobs', href: '/admin/jobs', stage: 1, perm: 'admin.jobs' },
-    { label: 'Workflows & AI', stage: 6 },
+    { label: 'Workflows & AI', href: '/assistant', stage: 6, perm: 'buyers.read' },
   ] },
   { label: 'Platform', items: [
     { label: 'All master data', href: '/masters', stage: 1 },
     { label: 'Imports', href: '/imports', stage: 1, perm: 'imports.run' },
+    { label: 'Integrations', href: '/integrations', stage: 7 },
     { label: 'Settings', href: '/settings', stage: 1 },
   ] },
 ];
