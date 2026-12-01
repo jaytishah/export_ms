@@ -1,6 +1,6 @@
 import { sql } from 'drizzle-orm';
-import { boolean, check, date, index, integer, jsonb, numeric, pgSchema, text, unique, uuid } from 'drizzle-orm/pg-core';
-import type { CommercialSnapshot, LeadNote, LeadSource, LeadStatus, QuoteDraft, QuoteStatus, SampleStatus } from '@jahaaz/shared';
+import { boolean, check, date, index, integer, jsonb, numeric, pgSchema, text, timestamp, unique, uuid } from 'drizzle-orm/pg-core';
+import type { CommercialSnapshot, LeadNote, LeadRuleConfig, LeadSource, LeadStatus, QuoteDraft, QuoteStatus, SampleStatus } from '@jahaaz/shared';
 import { auditCols } from './core';
 import { buyer, currency, legal_entity, pipeline_stage, product, uom } from './masters';
 
@@ -124,5 +124,19 @@ export const leadForm = sales.table('lead_form', {
   name: text('name').notNull(),
   source: text('source').$type<LeadSource>().notNull().default('website'),
   active: boolean('active').notNull().default(true),
+  ...auditCols(),
+});
+
+/** Lead automation rule (8.3.1): conditions and actions, run in sort order on every new lead. */
+export const leadRule = sales.table('lead_rule', {
+  id: uuid('id').primaryKey(),
+  tenant_id: uuid('tenant_id').notNull(),
+  name: text('name').notNull(),
+  active: boolean('active').notNull().default(true),
+  sort_order: integer('sort_order').notNull().default(0),
+  conditions: jsonb('conditions').$type<LeadRuleConfig['conditions']>().notNull(),
+  actions: jsonb('actions').$type<LeadRuleConfig['actions']>().notNull(),
+  runs: integer('runs').notNull().default(0),
+  last_run_at: timestamp('last_run_at', { withTimezone: true }),
   ...auditCols(),
 });

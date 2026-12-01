@@ -67,3 +67,42 @@ export interface LeadRow {
   buyerId: string | null; enquiryId: string | null; createdAt: string;
 }
 export interface LeadList { rows: LeadRow[]; bySource: Record<string, number>; byStatus: Record<string, number>; total: number }
+
+/** An automation rule run on every new lead, in order (8.3.1 for the leads inbox). Every condition set must match. */
+export const LeadRuleSchema = z.object({
+  name: z.string().trim().min(2, 'Name the rule').max(80),
+  active: z.boolean().default(true),
+  conditions: z.object({
+    sources: z.array(z.enum(LEAD_SOURCES)).max(11).default([]),
+    grades: z.array(z.enum(['A', 'B', 'C', 'D'])).max(4).default([]),
+    countries: z.array(z.string().trim().toUpperCase().regex(/^[A-Z]{2}$/)).max(50).default([]),
+    /** Matched case-insensitively against the message, product interest and company. */
+    keyword: z.string().trim().max(60).optional().transform((v) => v || undefined),
+  }).default({ sources: [], grades: [], countries: [] }),
+  actions: z.object({
+    /** One person, or several to share leads in turn (round robin). */
+    assignTo: z.array(z.uuid()).max(20).default([]),
+    addTags: z.array(z.string().trim().min(1).max(40)).max(8).default([]),
+    setStatus: z.enum(['contacted', 'qualified']).optional(),
+    taskTitle: z.string().trim().max(160).optional().transform((v) => v || undefined),
+    taskDueDays: z.number().int().min(0).max(60).default(1),
+  }).refine((a) => a.assignTo.length || a.addTags.length || a.setStatus || a.taskTitle, 'Choose at least one action'),
+});
+export type LeadRuleInput = z.input<typeof LeadRuleSchema>;
+export type LeadRuleConfig = z.output<typeof LeadRuleSchema>;
+export interface LeadRuleView extends LeadRuleConfig { id: string; version: number; runs: number; lastRunAt: string | null }
+
+/** Does a new lead satisfy every condition of a rule? Empty condition lists match anything. */
+export function ruleMatches(c: LeadRuleConfig['conditions'], l: { source: LeadSource; grade: string; country?: string | null; message?: string | null; productInterest?: string | null; company?: string | null }) {
+  if (c.sources.length && !c.sources.includes(l.source)) return false;
+  if (c.grades.length && !c.grades.includes(l.grade as 'A')) return false;
+  if (c.countries.length && !(l.country && c.countries.includes(l.country.toUpperCase()))) return false;
+  if (c.keyword) {
+    const hay = `${l.message ?? ''} ${l.productInterest ?? ''} ${l.company ?? ''}`.toLowerCase();
+    if (!hay.includes(c.keyword.toLowerCase())) return false;
+  }
+  return true;
+}
+
+/** Round robin: the run count picks whose turn it is. */
+export const nextAssignee = (assignTo: string[], runs: number) => (assignTo.length ? assignTo[runs % assignTo.length]! : null);
