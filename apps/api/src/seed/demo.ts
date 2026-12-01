@@ -40,6 +40,7 @@ async function main() {
   if ((existing.total ?? existing.rows?.length ?? 0) > 0) {
     const issued = await issueDemoDocuments(a, app.get(TradeDocumentsService));
     await seedDemoLeads(a);
+    await seedDemoQuality(a);
     console.log(JSON.stringify({ level: 'info', msg: 'demo activity already present', documentsIssuedFor: issued }));
     await app.close(); await closeDb(); return;
   }
@@ -229,16 +230,10 @@ async function main() {
   // Draft: planned for next week.
   await workOrder(gvt, '600', 9, 'Next week: GVT for the Doha project');
 
-  // --- Quality: passed incoming and pre-shipment checks, one failed slab lot on hold, one manual hold ------
-  const inspect = (body: Record<string, unknown>) => ok(a.post('/v1/quality/inspections').send({ locationId: morbi, ...body }), 'inspection');
-  await inspect({ stage: 'incoming', productId: clay, batch: 'CLY-2611', lotSize: 600, sampleSize: 80, acceptNo: 5, major: 2, minor: 4, note: 'Moisture 6.1%, plasticity within spec' });
-  await inspect({ stage: 'incoming', productId: glaze, batch: 'GLZ-2611', lotSize: 60, sampleSize: 13, acceptNo: 1, minor: 1 });
-  await inspect({ stage: 'pre_shipment', productId: gvt, batch: 'WO-2611-G1', lotSize: 388, sampleSize: 50, acceptNo: 3, major: 1, minor: 6, workOrderId: done.id, note: 'Shade, calibre and flatness checked against buyer spec' });
-  await inspect({ stage: 'in_process', productId: slab, batch: 'WO-2612-S1', lotSize: 120, sampleSize: 32, acceptNo: 2, major: 4, minor: 3, workOrderId: running.id, note: 'Polish gloss below 85 GU on 4 slabs' });
-  await ok(a.post('/v1/quality/holds').send({ productId: glazeAlt, locationId: morbi, batch: 'GLZ-2609', reason: 'Awaiting lab report on frit fusion range' }), 'hold');
 
   await issueDemoDocuments(a, app.get(TradeDocumentsService));
   await seedDemoLeads(a);
+  await seedDemoQuality(a);
   console.log(JSON.stringify({ level: 'info', msg: 'demo activity seeded', enquiries: Object.keys(deals).length, shipments: Object.keys(shipped).length }));
   await app.close();
   await closeDb();
@@ -325,3 +320,25 @@ main().catch(async (e) => {
   await closeDb().catch(() => undefined);
   process.exit(1);
 });
+
+/** Quality demo: passed incoming and pre-shipment checks, a failed slab lot on hold, a manual hold. Skips if any inspection exists. */
+async function seedDemoQuality(a: Agent) {
+  if ((await ok<unknown[]>(a.get('/v1/quality/inspections'), 'qc check')).length) return;
+  const id = async (kind: string, q: string) => {
+    const rows: { id: string; sku?: string }[] = (await ok(a.get(`/v1/masters/${kind}`).query({ q }), `find ${kind} ${q}`)).rows ?? [];
+    const row = kind === 'product' ? rows.find((r) => r.sku === q) : rows[0];
+    if (!row) throw new Error(`demo seed: no ${kind} matching "${q}"`);
+    return row.id as string;
+  };
+  const wo = async (status: string, sku: string) => (await ok(a.get('/v1/production/work-orders').query({ status, q: sku }), 'wo find')).rows?.[0]?.id as string | undefined;
+  const [morbi, clay, glaze, glazeAlt, gvt, slab] = await Promise.all([
+    id('location', 'Morbi'), id('product', 'RM-CLAY-BALL'), id('product', 'RM-GLAZE-WHT'), id('product', 'RM-GLAZE-WHT2'), id('product', 'TILE-PGVT-6060'), id('product', 'TILE-SLAB-60120'),
+  ]);
+  const [done, running] = await Promise.all([wo('completed', 'TILE-PGVT-6060'), wo('released', 'TILE-SLAB-60120')]);
+  const inspect = (body: Record<string, unknown>) => ok(a.post('/v1/quality/inspections').send({ locationId: morbi, ...body }), 'inspection');
+  await inspect({ stage: 'incoming', productId: clay, batch: 'CLY-2611', lotSize: 600, sampleSize: 80, acceptNo: 5, major: 2, minor: 4, note: 'Moisture 6.1%, plasticity within spec' });
+  await inspect({ stage: 'incoming', productId: glaze, batch: 'GLZ-2611', lotSize: 60, sampleSize: 13, acceptNo: 1, minor: 1 });
+  await inspect({ stage: 'pre_shipment', productId: gvt, batch: 'WO-2611-G1', lotSize: 388, sampleSize: 50, acceptNo: 3, major: 1, minor: 6, workOrderId: done, note: 'Shade, calibre and flatness checked against buyer spec' });
+  await inspect({ stage: 'in_process', productId: slab, batch: 'WO-2612-S1', lotSize: 120, sampleSize: 32, acceptNo: 2, major: 4, minor: 3, workOrderId: running, note: 'Polish gloss below 85 GU on 4 slabs' });
+  await ok(a.post('/v1/quality/holds').send({ productId: glazeAlt, locationId: morbi, batch: 'GLZ-2609', reason: 'Awaiting lab report on frit fusion range' }), 'hold');
+}
