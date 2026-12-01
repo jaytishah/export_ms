@@ -66,6 +66,21 @@ export const shipmentMilestone = lgx.table('shipment_milestone', {
   ...auditCols(),
 }, (t) => [unique('shipment_milestone_kind_uq').on(t.shipment_id, t.kind)]);
 
+/** Foreign inward remittance from a buyer (6.3.4) with its split across shipments (6.3.5). */
+export const remittance = ord.table('remittance', {
+  id: uuid('id').primaryKey(),
+  tenant_id: uuid('tenant_id').notNull(),
+  received_on: date('received_on').notNull(),
+  currency: text('currency').notNull(),
+  amount_fc: numeric('amount_fc', { precision: 18, scale: 2 }).notNull(),
+  inr_rate: numeric('inr_rate', { precision: 12, scale: 4 }).notNull(),
+  bank_charges_fc: numeric('bank_charges_fc', { precision: 18, scale: 2 }).notNull().default('0'),
+  reference: text('reference').notNull(),
+  irm_number: text('irm_number'),
+  allocations: jsonb('allocations').$type<{ shipmentId: string; amountFc: string }[]>().notNull().default(sql`'[]'::jsonb`),
+  ...auditCols(),
+}, (t) => [check('remittance_positive', sql`${t.amount_fc} > 0`)]);
+
 export const tradeDocument = doc.table('document', {
   id: uuid('id').primaryKey(),
   tenant_id: uuid('tenant_id').notNull(),
