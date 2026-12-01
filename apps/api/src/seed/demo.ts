@@ -364,9 +364,18 @@ async function seedDemoJobWork(a: Agent) {
     return row.id;
   };
   const [entityId, morbi, slab, hs, box] = await Promise.all([find('legal_entity', ''), find('location', 'Morbi'), find('product', 'TILE-SLAB-60120'), find('hs_code', '69072100'), find('uom', 'BOX')]);
-  const raw = (await ok(a.post('/v1/masters/product').send({ sku: 'SLAB-60120-RAW', name: 'Porcelain slab 600×1200 mm, unrectified', hs_code_id: hs, base_uom_id: box, batch_tracked: true, expiry_tracked: false, scomet_flag: false }), 'raw slab')).id as string;
-  await ok(a.post('/v1/inventory/adjustments').send({ productId: raw, locationId: morbi, batch: 'RAW-2611', quantity: '900', reason: 'Opening stock from physical count (demo)' }), 'raw stock');
-  const worker = (await ok(a.post('/v1/masters/party').send({ kind: 'job_worker', legal_name: 'Shree Ambica Rectification Works' }), 'job worker')).id as string;
+  // Find-or-create everything, so a run that failed half-way (or a tenant seeded before job work existed) completes.
+  const series: { doc_type: string; fy: string; legal_entity_id: string }[] = (await ok(a.get('/v1/masters/number_series').query({ pageSize: 200 }), 'series')).rows ?? [];
+  if (!series.some((r) => r.doc_type === 'job_work' && r.fy === '2026-27' && r.legal_entity_id === entityId)) {
+    await ok(a.post('/v1/masters/number_series').send({ legal_entity_id: entityId, doc_type: 'job_work', fy: '2026-27', prefix: 'JW/GJ/26-27/', padding: 3, next_value: 1 }), 'jw series');
+  }
+  let raw = await find('product', 'SLAB-60120-RAW').catch(() => null);
+  if (!raw) {
+    raw = (await ok(a.post('/v1/masters/product').send({ sku: 'SLAB-60120-RAW', name: 'Porcelain slab 600×1200 mm, unrectified', hs_code_id: hs, base_uom_id: box, batch_tracked: true, expiry_tracked: false, scomet_flag: false }), 'raw slab')).id as string;
+    await ok(a.post('/v1/inventory/adjustments').send({ productId: raw, locationId: morbi, batch: 'RAW-2611', quantity: '900', reason: 'Opening stock from physical count (demo)' }), 'raw stock');
+  }
+  const worker = await find('party', 'Shree Ambica Rectification Works').catch(async () =>
+    (await ok(a.post('/v1/masters/party').send({ kind: 'job_worker', legal_name: 'Shree Ambica Rectification Works' }), 'job worker')).id as string);
   const { id } = await ok(a.post('/v1/production/job-work').send({
     entityId, partyId: worker, process: 'Edge rectification and calibration', inputProductId: raw, outputProductId: slab, locationId: morbi,
     yieldPct: '97', allowedWastagePct: '1.5', ratePerUnit: '18', note: 'Rate per box returned; transport by party',
