@@ -91,6 +91,8 @@ export interface GoodsReceiptView {
 
 export interface StockBalance {
   productId: string; sku: string; description: string; unit: string; locationId: string; locationName: string; batch: string | null; quantity: string;
+  /** Held for sales orders; available = quantity − reserved. */
+  reserved: string; available: string;
 }
 
 /** A product whose stock on hand plus open purchase orders has fallen below its reorder level (3.1.7). */
@@ -110,6 +112,16 @@ export const StockTransferSchema = z.object({
   quantity: z.string().trim().regex(/^\d{1,12}(\.\d{1,6})?$/, 'Enter a quantity').refine((v) => /[1-9]/.test(v), 'Enter a quantity above zero'),
   note: z.string().trim().max(240).optional(),
 }).refine((v) => v.fromLocationId !== v.toLocationId, { message: 'Choose a different destination', path: ['toLocationId'] });
+
+export const StockReservationSchema = z.object({
+  salesOrderId: z.uuid(), productId: z.uuid(), locationId: z.uuid(), batch: z.string().trim().max(60).optional(),
+  quantity: z.string().trim().regex(/^\d{1,12}(\.\d{1,6})?$/, 'Enter a quantity').refine((v) => /[1-9]/.test(v), 'Enter a quantity above zero'),
+});
+
+export interface StockReservationView {
+  id: string; salesOrderId: string; salesOrderNumber: string; productId: string; sku: string; locationName: string; batch: string | null;
+  quantity: string; createdBy: string | null; createdAt: string;
+}
 
 export interface StockMovement {
   id: string; kind: 'receipt' | 'adjustment' | 'issue' | 'transfer'; quantity: string; batch: string | null; locationName: string;

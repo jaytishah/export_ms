@@ -1,14 +1,15 @@
 import { Body, Controller, Get, Param, ParseUUIDPipe, Post, Query } from '@nestjs/common';
 import { and, asc, desc, eq, ilike, inArray, isNull, or, sql } from 'drizzle-orm';
 import { z } from 'zod';
-import { Dec, GoodsReceiptSchema, StockAdjustmentSchema, StockTransferSchema, type GoodsReceiptView, type ReorderSuggestion, type StockBalance, type StockMovement } from '@jahaaz/shared';
+import { Dec, GoodsReceiptSchema, StockAdjustmentSchema, StockReservationSchema, StockTransferSchema, type StockReservationView, type GoodsReceiptView, type ReorderSuggestion, type StockBalance, type StockMovement } from '@jahaaz/shared';
 import { ctx, db } from '../core/context';
 import { badRequest, conflict, notFound } from '../core/errors';
 import { Can } from '../core/http';
 import { nextNumber } from '../core/numbering';
 import { emit } from '../core/platform';
 import { fyOf, uuidv7 } from '../core/util';
-import { goodsReceipt, goodsReceiptLine, location, product, purchaseOrder, purchaseOrderLine, stockEntry, uom } from '../db/schema';
+import { goodsReceipt, goodsReceiptLine, location, product, purchaseOrder, purchaseOrderLine, salesOrder, stockEntry, stockReservation, uom } from '../db/schema';
+import { salesOrderOptions } from './purchasing';
 
 /** Quantity received so far per PO line (accepted and rejected alike count against the order). */
 export async function receivedByLine(poLineIds: string[]) {
@@ -107,9 +108,12 @@ export class InventoryController {
     const { q, locationId } = StockQuery.parse(query);
     const pattern = q ? `%${q.replace(/[\\%_]/g, '\\$&')}%` : undefined;
     const quantity = sql<string>`trim_scale(sum(${stockEntry.quantity}))::text`;
+    const held = sql`(select coalesce(sum(r.quantity), 0) from inv.stock_reservation r where r.released_at is null
+      and r.product_id = ${stockEntry.product_id} and r.location_id = ${stockEntry.location_id} and r.batch is not distinct from ${stockEntry.batch})`;
     return db().select({
       productId: stockEntry.product_id, sku: sql<string>`${product.sku}`, description: sql<string>`${product.name}`, unit: sql<string>`${uom.code}`,
       locationId: stockEntry.location_id, locationName: sql<string>`${location.name}`, batch: stockEntry.batch, quantity,
+      reserved: sql<string>`trim_scale(${held})::text`, available: sql<string>`trim_scale(sum(${stockEntry.quantity}) - ${held})::text`,
     }).from(stockEntry).innerJoin(product, eq(product.id, stockEntry.product_id)).innerJoin(uom, eq(uom.id, sql`${product.base_uom_id}`))
       .innerJoin(location, eq(location.id, stockEntry.location_id))
       .where(and(locationId ? eq(stockEntry.location_id, locationId) : undefined,
@@ -200,6 +204,61 @@ export class StockMovesController {
   }
 }
 
+/** Reservations hold available stock for a sales order until released (2.1.5). */
+@Controller('v1/inventory/reservations')
+export class StockReservationsController {
+  /** Sales orders to reserve against, for warehouse staff who cannot see purchasing. */
+  @Get('orders') @Can('inventory.read')
+  orders(@Query() query: unknown) {
+    return salesOrderOptions(query);
+  }
+
+  @Get() @Can('inventory.read')
+  async list(@Query() query: unknown): Promise<StockReservationView[]> {
+    const { salesOrderId, productId } = z.object({ salesOrderId: z.uuid().optional(), productId: z.uuid().optional() }).parse(query);
+    const rows = await db().select({
+      id: stockReservation.id, salesOrderId: stockReservation.sales_order_id, salesOrderNumber: salesOrder.number, productId: stockReservation.product_id,
+      sku: sql<string>`${product.sku}`, locationName: sql<string>`${location.name}`, batch: stockReservation.batch,
+      quantity: sql<string>`trim_scale(${stockReservation.quantity})::text`,
+      createdBy: sql<string | null>`(select u.name from core."user" u where u.id = ${stockReservation.created_by})`, createdAt: stockReservation.created_at,
+    }).from(stockReservation).innerJoin(salesOrder, eq(salesOrder.id, stockReservation.sales_order_id))
+      .innerJoin(product, eq(product.id, stockReservation.product_id)).innerJoin(location, eq(location.id, stockReservation.location_id))
+      .where(and(isNull(stockReservation.released_at), salesOrderId ? eq(stockReservation.sales_order_id, salesOrderId) : undefined,
+        productId ? eq(stockReservation.product_id, productId) : undefined))
+      .orderBy(desc(stockReservation.created_at)).limit(500);
+    return rows.map((r) => ({ ...r, createdAt: r.createdAt.toISOString() }));
+  }
+
+  @Post() @Can('inventory.read', 'inventory.write')
+  async reserve(@Body() body: unknown) {
+    const input = StockReservationSchema.parse(body);
+    const [order] = await db().select({ id: salesOrder.id }).from(salesOrder).where(eq(salesOrder.id, input.salesOrderId));
+    if (!order) throw badRequest('Choose a sales order', { salesOrderId: 'Unknown sales order' });
+    await checkPlace(input.productId, [input.locationId]);
+    const batch = input.batch || null;
+    await lockStock(input.productId, input.locationId, batch);
+    await ensureAvailable(input.productId, input.locationId, batch, input.quantity);
+    const c = ctx();
+    const id = uuidv7();
+    await db().insert(stockReservation).values({
+      id, tenant_id: c.tenantId!, sales_order_id: input.salesOrderId, product_id: input.productId, location_id: input.locationId,
+      batch, quantity: input.quantity, created_by: c.userId, updated_by: c.userId,
+    });
+    await emit({ type: 'inv.stock.reserved', aggregateType: 'inv.stock_reservation', aggregateId: id, payload: { salesOrderId: input.salesOrderId } });
+    return { id };
+  }
+
+  @Post(':id/release') @Can('inventory.read', 'inventory.write')
+  async release(@Param('id', ParseUUIDPipe) id: string) {
+    const c = ctx();
+    const [row] = await db().update(stockReservation).set({ released_at: new Date(), released_by: c.userId, updated_by: c.userId, updated_at: new Date(), version: sql`${stockReservation.version} + 1` })
+      .where(and(eq(stockReservation.id, id), isNull(stockReservation.released_at))).returning({ id: stockReservation.id });
+    if (!row) throw notFound('Active reservation');
+    await emit({ type: 'inv.stock.released', aggregateType: 'inv.stock_reservation', aggregateId: id });
+    return { id };
+  }
+}
+
 function entry(productId: string, locationId: string, batch: string | null, quantity: string, kind: 'adjustment' | 'transfer', refType: string, refId: string, note: string | null) {
   const c = ctx();
   return { id: uuidv7(), tenant_id: c.tenantId!, product_id: productId, location_id: locationId, batch, quantity, kind, ref_type: refType, ref_id: refId, note, created_by: c.userId };
@@ -211,9 +270,15 @@ async function lockStock(productId: string, locationId: string, batch: string | 
 }
 
 async function ensureAvailable(productId: string, locationId: string, batch: string | null, needed: string) {
-  const [row] = await db().select({ qty: sql<string>`coalesce(sum(${stockEntry.quantity}), 0)::text` }).from(stockEntry)
-    .where(and(eq(stockEntry.product_id, productId), eq(stockEntry.location_id, locationId), batch ? eq(stockEntry.batch, batch) : isNull(stockEntry.batch)));
-  if (new Dec(row!.qty).lt(needed)) throw badRequest(`Only ${new Dec(row!.qty).toFixed(6).replace(/\.?0+$/, '')} in stock there${batch ? ` for batch ${batch}` : ''}`, { quantity: 'Not enough stock' });
+  const [row] = await db().execute<{ qty: string; held: string }>(sql`
+    select (select coalesce(sum(quantity), 0) from inv.stock_entry where product_id = ${productId} and location_id = ${locationId} and batch is not distinct from ${batch})::text as qty,
+           (select coalesce(sum(quantity), 0) from inv.stock_reservation where released_at is null and product_id = ${productId}
+              and location_id = ${locationId} and batch is not distinct from ${batch})::text as held`).then((r) => r.rows);
+  const free = new Dec(row!.qty).minus(row!.held);
+  if (free.lt(needed)) {
+    const held = new Dec(row!.held).gt(0) ? ` (${new Dec(row!.held).toFixed(6).replace(/\.?0+$/, '')} more is reserved for orders)` : '';
+    throw badRequest(`Only ${free.toFixed(6).replace(/\.?0+$/, '')} available there${batch ? ` for batch ${batch}` : ''}${held}`, { quantity: 'Not enough stock' });
+  }
 }
 
 async function checkPlace(productId: string, locationIds: string[]) {

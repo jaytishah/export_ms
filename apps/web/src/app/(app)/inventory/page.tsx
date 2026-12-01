@@ -45,9 +45,9 @@ export default function StockPage() {
       <ErrorNote error={stock.error} />
       {stock.isPending ? <Spinner /> : !stock.data?.length ? <Card><Empty title="No stock yet">Stock arrives when goods are received against a purchase order that has been sent to the supplier. See <Link className="font-medium text-teal-700 hover:underline" href="/purchasing">Purchasing</Link>.</Empty></Card> : (
         <Card flush className="overflow-x-auto">
-          <table className="w-full min-w-[640px] text-left text-[13px]">
+          <table className="w-full min-w-[760px] text-left text-[13px]">
             <thead className="bg-paper text-xs text-muted">
-              <tr><th scope="col" className="px-4 py-2">Product</th><th scope="col" className="px-4 py-2">Location</th><th scope="col" className="px-4 py-2">Batch</th><th scope="col" className="px-4 py-2 text-right">Quantity</th><th scope="col" className="sr-only">Actions</th></tr>
+              <tr><th scope="col" className="px-4 py-2">Product</th><th scope="col" className="px-4 py-2">Location</th><th scope="col" className="px-4 py-2">Batch</th><th scope="col" className="px-4 py-2 text-right">On hand</th><th scope="col" className="px-4 py-2 text-right">Reserved</th><th scope="col" className="px-4 py-2 text-right">Available</th><th scope="col" className="sr-only">Actions</th></tr>
             </thead>
             <tbody className="divide-y divide-line">
               {stock.data.map((row) => (
@@ -55,7 +55,9 @@ export default function StockPage() {
                   <td className="px-4 py-2.5">{row.sku}<span className="block text-xs text-muted">{row.description}</span></td>
                   <td className="px-4 py-2.5">{row.locationName}</td>
                   <td className="px-4 py-2.5">{row.batch ?? '—'}</td>
-                  <td className="tnum px-4 py-2.5 text-right">{fmtQuantity(row.quantity)} {row.unit}</td>
+                  <td className="tnum px-4 py-2.5 text-right">{fmtQuantity(row.quantity)}</td>
+                  <td className="tnum px-4 py-2.5 text-right text-muted">{/[1-9]/.test(row.reserved) ? fmtQuantity(row.reserved) : '—'}</td>
+                  <td className="tnum px-4 py-2.5 text-right font-medium">{fmtQuantity(row.available)} {row.unit}</td>
                   <td className="px-4 py-2.5"><StockActions row={row} canWrite={!!me?.permissions.includes('inventory.write')} /></td>
                 </tr>
               ))}

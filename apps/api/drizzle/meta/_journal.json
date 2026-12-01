@@ -127,6 +127,13 @@
       "when": 1796097724391,
       "tag": "0017_product_reorder",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1796098345553,
+      "tag": "0018_stock_reservation",
+      "breakpoints": true
     }
   ]
 }

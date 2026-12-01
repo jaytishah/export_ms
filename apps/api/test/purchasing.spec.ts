@@ -183,4 +183,24 @@ describe('purchase orders', () => {
     expect((await (await login(B_OWNER)).get('/v1/inventory/reorder').expect(200)).body.some((r: { productId: string }) => r.productId === productId)).toBe(false);
     await (await login(A_SALES)).get('/v1/inventory/reorder').expect(403);
   });
+
+  it('reserves stock for a sales order so nothing else can take it, until released', async () => {
+    const owner = await login(A_OWNER);
+    const [morbi, productId] = await Promise.all([first(owner, 'location', 'Morbi'), first(owner, 'product', 'TILE-PGVT-6060')]);
+    const [order] = (await owner.get('/v1/inventory/reservations/orders').expect(200)).body;
+    expect(order).toBeTruthy();
+    const place = { productId, locationId: morbi, batch: 'RES-1' };
+    await owner.post('/v1/inventory/adjustments').send({ ...place, quantity: '10', reason: 'Opening stock for reservation' }).expect(201);
+    const { body: { id } } = await owner.post('/v1/inventory/reservations').send({ ...place, salesOrderId: order.id, quantity: '6' }).expect(201);
+    const row = (await owner.get('/v1/inventory/stock').query({ q: 'TILE-PGVT-6060' }).expect(200)).body
+      .find((r: { batch: string | null; locationId: string }) => r.batch === 'RES-1' && r.locationId === morbi);
+    expect(row).toMatchObject({ quantity: '10', reserved: '6', available: '4' });
+    await owner.post('/v1/inventory/reservations').send({ ...place, salesOrderId: order.id, quantity: '5' }).expect(400);
+    await owner.post('/v1/inventory/adjustments').send({ ...place, quantity: '-5', reason: 'Would eat reserved stock' }).expect(400);
+    expect((await owner.get('/v1/inventory/reservations').query({ salesOrderId: order.id }).expect(200)).body.map((r: { id: string }) => r.id)).toContain(id);
+    await (await login(B_OWNER)).post(`/v1/inventory/reservations/${id}/release`).expect(404);
+    await owner.post(`/v1/inventory/reservations/${id}/release`).expect(201);
+    await owner.post(`/v1/inventory/reservations/${id}/release`).expect(404);
+    await owner.post('/v1/inventory/adjustments').send({ ...place, quantity: '-10', reason: 'Reservation released, stock written off' }).expect(201);
+  });
 });

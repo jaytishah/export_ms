@@ -2,7 +2,7 @@ import { sql } from 'drizzle-orm';
 import { check, date, index, integer, numeric, pgSchema, text, uuid } from 'drizzle-orm/pg-core';
 import { auditCols, ts } from './core';
 import { legal_entity, location, product, uom } from './masters';
-import { purchaseOrder, purchaseOrderLine } from './trade';
+import { purchaseOrder, purchaseOrderLine, salesOrder } from './trade';
 
 export const inv = pgSchema('inv');
 
@@ -56,4 +56,25 @@ export const stockEntry = inv.table('stock_entry', {
 }, (t) => [
   index('stock_entry_balance_idx').on(t.tenant_id, t.product_id, t.location_id),
   check('stock_entry_nonzero', sql`${t.quantity} <> 0`),
+]);
+
+/**
+ * Stock held for a sales order (2.1.5). Active while released_at is null; available stock is the ledger
+ * balance minus active reservations, so adjustments, transfers and other orders cannot take it.
+ */
+export const stockReservation = inv.table('stock_reservation', {
+  id: uuid('id').primaryKey(),
+  tenant_id: uuid('tenant_id').notNull(),
+  sales_order_id: uuid('sales_order_id').notNull().references(() => salesOrder.id),
+  product_id: uuid('product_id').notNull().references(() => product.id),
+  location_id: uuid('location_id').notNull().references(() => location.id),
+  batch: text('batch'),
+  quantity: numeric('quantity', { precision: 18, scale: 6 }).notNull(),
+  released_at: ts('released_at'),
+  released_by: uuid('released_by'),
+  ...auditCols(),
+}, (t) => [
+  index('stock_reservation_place_idx').on(t.tenant_id, t.product_id, t.location_id),
+  index('stock_reservation_order_idx').on(t.sales_order_id),
+  check('stock_reservation_positive', sql`${t.quantity} > 0`),
 ]);

@@ -201,11 +201,8 @@ export class PurchasingController {
   }
 }
 
-/** Sales orders as purchasing sees them: enough to link a PO and pre-fill its lines, nothing commercial. */
-@Controller('v1/purchasing/sales-orders') @Can('purchase.read')
-export class PurchasingSalesOrdersController {
-  @Get()
-  async list(@Query() query: unknown) {
+/** Recent sales orders matching a number or buyer name, for pickers: no commercial fields. */
+export async function salesOrderOptions(query: unknown) {
     const { q } = z.object({ q: z.string().trim().max(160).optional() }).parse(query);
     const pattern = q ? `%${q.replace(/[\\%_]/g, '\\$&')}%` : undefined;
     return db().select({ id: salesOrder.id, number: salesOrder.number, buyerName: sql<string>`${buyer.legal_name}` }).from(salesOrder)
@@ -213,6 +210,14 @@ export class PurchasingSalesOrdersController {
       .innerJoin(opportunity, eq(opportunity.id, quotation.opportunity_id)).innerJoin(buyer, eq(buyer.id, opportunity.buyer_id))
       .where(pattern ? or(ilike(salesOrder.number, pattern), ilike(sql`${buyer.legal_name}`, pattern)) : undefined)
       .orderBy(desc(salesOrder.created_at)).limit(30);
+}
+
+/** Sales orders as purchasing sees them: enough to link a PO and pre-fill its lines, nothing commercial. */
+@Controller('v1/purchasing/sales-orders') @Can('purchase.read')
+export class PurchasingSalesOrdersController {
+  @Get()
+  list(@Query() query: unknown) {
+    return salesOrderOptions(query);
   }
 
   /** Products and quantities ordered by the buyer, to start a back-to-back purchase order. */
