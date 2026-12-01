@@ -10,6 +10,7 @@ import { Badge, Button, Card, DocField, ErrorNote, Field, Input, PageHeader, Spi
 import { api } from '@/lib/api';
 import { fmtAmount, fmtDate, fmtQuantity } from '@/lib/format';
 import { useMe } from '@/lib/providers';
+import { InvoiceCheck } from './invoice-check';
 import { Receipts, ReceiveGoods } from './receive';
 
 const tone: Record<PurchaseStatus, 'neutral' | 'teal' | 'ok' | 'warn'> = { draft: 'neutral', approved: 'teal', sent: 'teal', closed: 'ok', cancelled: 'warn' };
@@ -108,6 +109,7 @@ export default function PurchaseOrderPage() {
           </div>
         </Card>
       )}
+      {!editing && o.receipts.length > 0 && can('purchase.read') && <InvoiceCheck key={o.version} order={o} />}
     </div>
   );
 }

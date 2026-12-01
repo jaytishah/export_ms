@@ -1,6 +1,6 @@
 'use client';
 import { useState } from 'react';
-import { gstSplit, importDuty, landedCost, sscc, vgm, type LandedCostBasis } from '@jahaaz/shared';
+import { compareQuotes, gstSplit, importDuty, landedCost, sscc, vgm, type LandedCostBasis, type SupplierQuote } from '@jahaaz/shared';
 import { Card, DocField, Field, Input, PageHeader, Select } from '@/components/ui';
 import { fmtAmount } from '@/lib/format';
 
@@ -176,12 +176,61 @@ function VgmCard() {
   );
 }
 
+function QuotesCard() {
+  const [rows, setRows] = useState<SupplierQuote[]>([
+    { supplier: 'Supplier A', unitPrice: '92', leadDays: 25, quality: 75, creditDays: 0 },
+    { supplier: 'Supplier B', unitPrice: '100', leadDays: 10, quality: 90, creditDays: 30 },
+    { supplier: 'Supplier C', unitPrice: '97', leadDays: 15, quality: 85, creditDays: 45 },
+  ]);
+  const [w, setW] = useState({ price: 50, lead: 20, quality: 20, credit: 10 });
+  const ok = new Set(rows.map((r) => r.supplier.trim())).size === rows.length && rows.every((r) => r.supplier.trim() && /^\d+(\.\d+)?$/.test(r.unitPrice.trim()));
+  const ranked = ok ? compareQuotes(rows.map((r) => ({ ...r, unitPrice: r.unitPrice.trim() })), w) : [];
+  const rank = new Map(ranked.map((r) => [r.supplier, r]));
+  const set = (i: number, patch: Partial<SupplierQuote>) => setRows(rows.map((r, j) => (j === i ? { ...r, ...patch } : r)));
+  const n = (v: string) => Math.max(0, Number(v) || 0);
+  return (
+    <Card title="Compare supplier quotes" className="lg:col-span-2">
+      <div className="overflow-x-auto">
+        <table className="w-full min-w-[720px] text-left text-[13px]">
+          <thead className="text-xs text-muted"><tr><th className="py-1">Supplier</th><th>Unit price</th><th>Lead days</th><th>Quality (0–100)</th><th>Credit days</th><th className="text-right">Score</th><th className="text-right">Rank</th></tr></thead>
+          <tbody>
+            {rows.map((r, i) => {
+              const out = rank.get(r.supplier);
+              return (
+                <tr key={i} className={out?.rank === 1 ? 'bg-teal-50' : ''}>
+                  <td className="py-1 pr-2"><Input aria-label={`Supplier ${i + 1}`} value={r.supplier} onChange={(e) => set(i, { supplier: e.target.value })} /></td>
+                  <td className="pr-2"><Input aria-label={`Price ${i + 1}`} inputMode="decimal" value={r.unitPrice} onChange={(e) => set(i, { unitPrice: e.target.value })} /></td>
+                  <td className="pr-2"><Input aria-label={`Lead days ${i + 1}`} inputMode="numeric" value={r.leadDays} onChange={(e) => set(i, { leadDays: n(e.target.value) })} /></td>
+                  <td className="pr-2"><Input aria-label={`Quality ${i + 1}`} inputMode="numeric" value={r.quality} onChange={(e) => set(i, { quality: Math.min(100, n(e.target.value)) })} /></td>
+                  <td className="pr-2"><Input aria-label={`Credit days ${i + 1}`} inputMode="numeric" value={r.creditDays} onChange={(e) => set(i, { creditDays: n(e.target.value) })} /></td>
+                  <td className="tnum text-right font-medium">{out?.score ?? ''}</td>
+                  <td className="tnum text-right">{out ? `#${out.rank}` : ''}</td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+      <div className="mt-3 flex flex-wrap items-end gap-3">
+        {(['price', 'lead', 'quality', 'credit'] as const).map((k) => (
+          <label key={k} className="flex flex-col gap-1 text-xs text-muted capitalize">{k} weight
+            <Input className="w-20" inputMode="numeric" value={w[k]} onChange={(e) => setW({ ...w, [k]: n(e.target.value) })} /></label>
+        ))}
+        <button type="button" className="text-[13px] font-medium text-teal-700 hover:underline" onClick={() => setRows([...rows, { supplier: `Supplier ${String.fromCharCode(65 + rows.length)}`, unitPrice: '', leadDays: 0, quality: 0, creditDays: 0 }])}>Add supplier</button>
+        {rows.length > 2 && <button type="button" className="text-[13px] text-muted hover:underline" onClick={() => setRows(rows.slice(0, -1))}>Remove last</button>}
+      </div>
+      {!ok && <Problem text="Give every supplier a unique name and a unit price." />}
+      <p className="mt-2 text-xs text-muted">Each criterion scores 0–100 against the best quote, then the weights combine them.</p>
+    </Card>
+  );
+}
+
 export default function ToolsPage() {
   return (
     <div className="space-y-4">
-      <PageHeader title="Calculators"><p className="mt-0.5 text-[13px] text-muted">Import duty, landed cost, domestic GST, carton labels and container weight. Nothing here is saved.</p></PageHeader>
+      <PageHeader title="Calculators"><p className="mt-0.5 text-[13px] text-muted">Import duty, landed cost, domestic GST, supplier quote comparison, carton labels and container weight. Nothing here is saved.</p></PageHeader>
       <div className="grid items-start gap-4 lg:grid-cols-2">
-        <DutyCard /><GstCard /><LandedCard /><LabelsCard /><VgmCard />
+        <DutyCard /><GstCard /><LandedCard /><QuotesCard /><LabelsCard /><VgmCard />
       </div>
     </div>
   );

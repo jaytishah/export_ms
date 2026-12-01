@@ -22,7 +22,7 @@ export default function StockPage() {
       <PageHeader title="Stock on hand"><p className="mt-0.5 text-[13px] text-muted">Balances from the stock ledger by product, location and batch. Receipts post here when goods are accepted.</p></PageHeader>
       {!!reorder.data?.length && (
         <Card flush className="overflow-x-auto" title={`Reorder suggestions · ${reorder.data.length}`}
-          actions={me?.permissions.includes('purchase.write') && <Link href="/purchasing/new" className="text-[13px] font-medium text-teal-700 hover:underline">New purchase order</Link>}>
+          actions={me?.permissions.includes('purchase.write') && <Link href="/purchasing/new?from=reorder" className="text-[13px] font-medium text-teal-700 hover:underline">Draft a purchase order for these</Link>}>
           <table className="w-full min-w-[640px] text-left text-[13px]">
             <thead className="bg-paper text-xs text-muted">
               <tr><th scope="col" className="px-4 py-2">Product</th><th scope="col" className="px-4 py-2 text-right">On hand</th><th scope="col" className="px-4 py-2 text-right">On order</th><th scope="col" className="px-4 py-2 text-right">Reorder level</th><th scope="col" className="px-4 py-2 text-right">Suggested order</th></tr>

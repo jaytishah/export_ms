@@ -7,3 +7,4 @@ export * from './enquiries';
 export * from './trade';
 export * from './purchasing';
 export * from './calc';
+export * from './procure';
