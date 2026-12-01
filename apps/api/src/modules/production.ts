@@ -2,7 +2,7 @@ import { Body, Controller, Get, Param, ParseUUIDPipe, Post, Query } from '@nestj
 import { aliasedTable, and, asc, count, desc, eq, ilike, inArray, isNull, or, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import {
-  Dec, MaterialIssueSchema, ProductionReportSchema, SaveBomSchema, SaveWorkOrderSchema, WorkOrderCommandSchema, bomRequirements, explodeBom, yieldReport,
+  Dec, MaterialIssueSchema, runMrp, trace as traceLots, type TraceEdge, ProductionReportSchema, SaveBomSchema, SaveWorkOrderSchema, WorkOrderCommandSchema, bomRequirements, explodeBom, yieldReport,
   type BomShape, type BomView, type WorkOrderRow, type WorkOrderStatus, type WorkOrderView,
 } from '@jahaaz/shared';
 import { ctx, db } from '../core/context';
@@ -328,3 +328,85 @@ export class WorkOrdersController {
   }
 }
 
+
+/**
+ * MRP run (3.2.1): demand is open sales-order lines (order quantity less stock already reserved for that order) on
+ * orders not yet stuffed, due on the order's latest shipment date (or today + 30); supply is free stock, open PO
+ * balance and open work-order balance. Nothing is written: the planner turns lines into POs and work orders.
+ */
+@Controller('v1/production/mrp') @Can('production.read')
+export class MrpController {
+  @Get()
+  async run(@Query() query: unknown) {
+    // ponytail: one make/buy lead time for every product; add per-product lead times to the product master when planners need them.
+    const { makeDays, buyDays } = z.object({ makeDays: z.coerce.number().int().min(0).max(365).default(7), buyDays: z.coerce.number().int().min(0).max(365).default(14) }).parse(query);
+    const today = indiaDate();
+    const fallbackDue = new Date(Date.parse(`${today}T00:00:00Z`) + 30 * 86_400_000).toISOString().slice(0, 10);
+    const [orders, stock, onPo, onWo, products, boms] = await Promise.all([
+      db().execute<{ id: string; number: string; latest: string | null; lines: { productId: string; quantity: string }[]; reserved: Record<string, string> | null }>(sql`
+        select so.id, so.number, so.terms->>'latestShipment' as latest, r.snapshot->'lines' as lines,
+               (select jsonb_object_agg(x.product_id, x.qty) from (select product_id, sum(quantity)::text as qty from inv.stock_reservation
+                  where sales_order_id = so.id and released_at is null group by product_id) x) as reserved
+        from ord.sales_order so join ord.proforma_invoice p on p.id = so.proforma_id join sales.quotation_revision r on r.id = p.quote_revision_id
+        left join lgx.shipment s on s.sales_order_id = so.id
+        where s.id is null or s.state in ('planned', 'booked', 'ready')`),
+      db().execute<{ product_id: string; qty: string }>(sql`
+        select e.product_id, (sum(e.quantity) - coalesce((select sum(r.quantity) from inv.stock_reservation r where r.product_id = e.product_id and r.released_at is null), 0))::text as qty
+        from inv.stock_entry e group by e.product_id`),
+      db().execute<{ product_id: string; qty: string }>(sql`
+        select l.product_id, greatest(sum(l.quantity - coalesce((select sum(g.received_qty) from inv.goods_receipt_line g where g.po_line_id = l.id), 0)), 0)::text as qty
+        from ord.purchase_order_line l join ord.purchase_order po on po.id = l.purchase_order_id
+        where po.status in ('draft', 'approved', 'sent') group by l.product_id`),
+      db().execute<{ product_id: string; qty: string }>(sql`
+        select w.product_id, greatest(sum(w.planned_qty - coalesce((select sum(r.produced_qty) from mfg.production_report r where r.work_order_id = w.id), 0)), 0)::text as qty
+        from mfg.work_order w where w.status in ('draft', 'released') group by w.product_id`),
+      db().select({ id: product.id, sku: sql<string>`${product.sku}`, name: sql<string>`${product.name}`, unit: sql<string>`${uom.code}`, moq: sql<string | null>`trim_scale(${product.reorder_qty})::text` })
+        .from(product).innerJoin(uom, eq(uom.id, sql`${product.base_uom_id}`)),
+      activeBoms(),
+    ]);
+    const demands = orders.rows.flatMap((o) => o.lines.map((l) => {
+      const open = new Dec(l.quantity).minus(o.reserved?.[l.productId] ?? '0');
+      return { productId: l.productId, quantity: trim(open.toString()), dueOn: o.latest ?? fallbackDue, ref: o.number };
+    }).filter((d) => new Dec(d.quantity).gt(0)));
+    const onOrder: Record<string, string> = {};
+    for (const r of [...onPo.rows, ...onWo.rows]) onOrder[r.product_id] = new Dec(onOrder[r.product_id] ?? '0').plus(r.qty).toString();
+    const info = new Map(products.map((p) => [p.id, p]));
+    const planned = runMrp({
+      demands, onHand: Object.fromEntries(stock.rows.map((r) => [r.product_id, r.qty])), onOrder, bomOf: (id) => boms.get(id),
+      leadTimeDays: Object.fromEntries(products.map((p) => [p.id, boms.has(p.id) ? makeDays : buyDays])),
+      moq: Object.fromEntries(products.filter((p) => p.moq).map((p) => [p.id, p.moq!])), today,
+    });
+    return {
+      today, makeDays, buyDays, demandLines: demands.length,
+      planned: planned.map((o) => ({ ...o, sku: info.get(o.productId)?.sku, description: info.get(o.productId)?.name, unit: info.get(o.productId)?.unit }))
+        .sort((a, b) => a.startBy.localeCompare(b.startBy) || a.level - b.level),
+    };
+  }
+}
+
+/**
+ * Lot genealogy (3.1.4): edges from the stock ledger. Supplier → lot on receipt, issued lot → produced lot on a
+ * work order, lot → sales order where stock of that batch is reserved. Nodes are `SKU:batch`.
+ */
+@Controller('v1/production/trace') @Can('production.read')
+export class TraceController {
+  @Get()
+  async trace(@Query() query: unknown) {
+    const { sku, batch, direction } = z.object({ sku: z.string().trim().min(1).max(60), batch: z.string().trim().min(1).max(60), direction: z.enum(['forward', 'backward']).default('forward') }).parse(query);
+    const edges = await db().execute<TraceEdge & Record<string, unknown>>(sql`
+      select 'party:' || pt.legal_name as "from", p.sku || ':' || e.batch as "to", 'receipt' as kind, g.number as ref
+      from inv.stock_entry e join inv.goods_receipt g on g.id = e.ref_id join ord.purchase_order po on po.id = g.purchase_order_id
+      join mdm.party pt on pt.id = po.supplier_id join mdm.product p on p.id = e.product_id
+      where e.kind = 'receipt' and e.batch is not null
+      union
+      select ip.sku || ':' || i.batch, op.sku || ':' || o.batch, 'consumed', w.number
+      from inv.stock_entry i join inv.stock_entry o on o.ref_id = i.ref_id and o.kind = 'production' and o.batch is not null
+      join mfg.work_order w on w.id = i.ref_id join mdm.product ip on ip.id = i.product_id join mdm.product op on op.id = o.product_id
+      where i.kind = 'issue' and i.ref_type = 'mfg.work_order' and i.batch is not null
+      union
+      select p.sku || ':' || r.batch, 'order:' || so.number, 'shipped', so.number
+      from inv.stock_reservation r join ord.sales_order so on so.id = r.sales_order_id join mdm.product p on p.id = r.product_id
+      where r.batch is not null`);
+    return { start: `${sku}:${batch}`, direction, ...traceLots(edges.rows, `${sku}:${batch}`, direction) };
+  }
+}

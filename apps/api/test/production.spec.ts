@@ -59,10 +59,10 @@ describe('bills of materials and work orders', () => {
     await owner.post(`/v1/production/work-orders/${created.id}/status`).send({ action: 'release', version: 1 }).expect(201);
     await owner.post(`/v1/production/work-orders/${created.id}/issues`).send({ version: 2, lines: [{ productId: clay, quantity: '1300' }] }).expect(400);
     for (const [productId, quantity] of [[clay, '2000'], [glazeAlt, '20']] as const) {
-      await owner.post('/v1/inventory/adjustments').send({ productId, locationId: morbi, quantity, reason: 'Opening stock' }).expect(201);
+      await owner.post('/v1/inventory/adjustments').send({ productId, locationId: morbi, quantity, batch: 'L1', reason: 'Opening stock' }).expect(201);
     }
     await owner.post(`/v1/production/work-orders/${created.id}/issues`).send({ version: 2, lines: [{ productId: tile, quantity: '1' }] }).expect(400);
-    await owner.post(`/v1/production/work-orders/${created.id}/issues`).send({ version: 2, lines: [{ productId: clay, quantity: '1300' }, { productId: glazeAlt, quantity: '15' }] }).expect(201);
+    await owner.post(`/v1/production/work-orders/${created.id}/issues`).send({ version: 2, lines: [{ productId: clay, quantity: '1300', batch: 'L1' }, { productId: glazeAlt, quantity: '15', batch: 'L1' }] }).expect(201);
     expect((await read()).materials).toMatchObject([{ issuedQty: '1300', shortQty: '0' }, { issuedQty: '15', shortQty: '0' }]);
 
     // Cancelling after issue is refused; scrap needs a reason; output enters stock; completion closes it.
@@ -77,6 +77,14 @@ describe('bills of materials and work orders', () => {
     const moves = (await owner.get('/v1/inventory/movements').query({ productId: clay }).expect(200)).body;
     expect(moves[0]).toMatchObject({ kind: 'issue', quantity: '-1300', reference: created.number });
     await owner.post(`/v1/production/work-orders/${created.id}/reports`).send({ version: 5, producedQty: '1' }).expect(409);
+
+    // Lot trace: the clay lot went into the work-order lot, and back again.
+    expect((await owner.get('/v1/production/trace').query({ sku: 'RM-CLAY', batch: 'L1' }).expect(200)).body.nodes).toEqual(['TILE-PGVT-6060:WO-LOT-1']);
+    expect((await owner.get('/v1/production/trace').query({ sku: 'TILE-PGVT-6060', batch: 'WO-LOT-1', direction: 'backward' }).expect(200)).body.nodes)
+      .toEqual(expect.arrayContaining(['RM-CLAY:L1', 'RM-GLAZE-ALT:L1']));
+
+    // MRP runs over the tenant's open orders and supply.
+    expect((await owner.get('/v1/production/mrp').expect(200)).body).toMatchObject({ makeDays: 7, buyDays: 14, planned: expect.any(Array) });
 
     // Sales staff cannot see production; the other tenant cannot see this work order.
     const sales = await login(A_SALES);
