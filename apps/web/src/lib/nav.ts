@@ -42,7 +42,7 @@ export const NAV: NavGroup[] = [
   ] },
   { label: 'Freight & logistics', items: [
     { label: 'Ports', href: '/masters/port', stage: 1, perm: 'reference.read' },
-    { label: 'Shipments', stage: 4 },
+    { label: 'Shipments', href: '/shipments', stage: 4, perm: 'shipments.read' },
     { label: 'Freight RFQs', stage: 4 },
   ] },
   { label: 'Finance & realisation', items: [

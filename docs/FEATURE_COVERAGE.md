@@ -233,21 +233,21 @@ Source of truth: `tmp/export-feature-map/feature_map.json` (9 domains, 36 cards,
 | ID | Feature | Stage | Delivered as | Status | Notes |
 |---|---|---|---|---|---|
 | 5.2.1 | Link multiple orders or invoices to a shipment, or split quantities across shipments | 2→4 | S·A | Partial | Order confirmation creates one numbered shipment that owns packing and the document history (`trade.spec.ts`). |
-| 5.2.2 | Sea FCL/LCL, air, road, courier and post modes | 4 | S·A | Planned |  |
-| 5.2.3 | Carrier booking, voyage or flight, ETD/ETA, CFS or ICD and cutoff tracking | 4 | S·A·J | Planned | Cut-offs become clocks |
-| 5.2.4 | Factory, dock and air handling, stuffing plan, container and seal register | 4 | S·A | Planned |  |
+| 5.2.2 | Sea FCL/LCL, air, road, courier and post modes | 4 | S·A | Partial | Sea FCL/LCL, air, road and courier modes on the shipment booking (`shipping.test.ts`, `shipments.spec.ts` not yet run). |
+| 5.2.3 | Carrier booking, voyage or flight, ETD/ETA, CFS or ICD and cutoff tracking | 4 | S·A·J | Partial | Carrier, booking number, vessel or flight, voyage, ports, ETD/ETA; document, VGM and gate-in cut-offs as deadline clocks closed by gate-in or departure (`shipping.test.ts`, `shipments.spec.ts` not yet run). CFS/ICD detail planned. |
+| 5.2.4 | Factory, dock and air handling, stuffing plan, container and seal register | 4 | S·A | Partial | Container and seal register with ISO 6346 check-digit validation and tare (`shipping.test.ts`, `shipments.spec.ts` not yet run). Stuffing plan via Calculators (loadability). |
 | 5.2.5 | Inland truck, driver, LR, e-way bill and transporter tracking | 4 | S·A | Planned | e-way bill via adapter |
-| 5.2.6 | B/L draft review and approval, amendments and original, telex or eBL references | 4 | S·A | Planned | BL draft approval workflow |
+| 5.2.6 | B/L draft review and approval, amendments and original, telex or eBL references | 4 | S·A | Partial | B/L or AWB number and type (original, telex, sea waybill, eB/L) on the booking (`shipping.test.ts`, `shipments.spec.ts` not yet run). Draft review and amendments planned. |
 
 ### Tracking & delivery
 
 | ID | Feature | Stage | Delivered as | Status | Notes |
 |---|---|---|---|---|---|
-| 5.3.1 | Milestones from empty pickup and gate-in through departure and transshipment | 4 | S·A·J | Planned |  |
-| 5.3.2 | Arrival, discharge, gate-out, delivery and empty return timeline | 4 | S·A·J | Planned |  |
-| 5.3.3 | Carrier and courier feeds, map view, tracking links and manual updates | 4 | S·A·J | Planned | Carrier/Courier adapters (mock scripted milestones); map view; manual entry |
+| 5.3.1 | Milestones from empty pickup and gate-in through departure and transshipment | 4 | S·A·J | Partial | Milestones from cargo ready, empty pickup, stuffing, gate-in and LEO through departure and transshipment; state follows the furthest milestone (`shipping.test.ts`, `shipments.spec.ts` not yet run). |
+| 5.3.2 | Arrival, discharge, gate-out, delivery and empty return timeline | 4 | S·A·J | Partial | Arrival, discharge, gate-out, delivery and empty return on the same timeline (`shipping.test.ts`, `shipments.spec.ts` not yet run). |
+| 5.3.3 | Carrier and courier feeds, map view, tracking links and manual updates | 4 | S·A·J | Partial | Manual milestone updates with who and when (`shipping.test.ts`, `shipments.spec.ts` not yet run). Carrier feeds and map planned. |
 | 5.3.4 | ETA changes, port congestion, rollover, holds and buyer notifications | 4 | S·A·J | Planned | ETA change → buyer-update draft (sent only after approval) |
-| 5.3.5 | Cutoff, demurrage and detention clocks with free days and estimated charges | 4 | S·A·J | Planned | Free-day clocks with projected charges |
+| 5.3.5 | Cutoff, demurrage and detention clocks with free days and estimated charges | 4 | S·A·J | Partial | Demurrage and detention estimate from discharge, gate-out and empty return with free days and daily rates, running until return (`shipping.test.ts`, `shipments.spec.ts` not yet run). |
 | 5.3.6 | Proof of delivery, delivery exceptions, claims and shipment closeout | 4 | S·A | Planned | POD, exceptions, claims, closeout |
 
 ### Portals & marketplaces
