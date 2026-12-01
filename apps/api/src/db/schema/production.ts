@@ -1,7 +1,7 @@
 import { sql } from 'drizzle-orm';
 import { check, date, index, integer, numeric, pgSchema, text, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
 import { auditCols, ts } from './core';
-import { legal_entity, location, product } from './masters';
+import { legal_entity, location, party, product } from './masters';
 import { salesOrder } from './trade';
 
 export const mfg = pgSchema('mfg');
@@ -125,3 +125,44 @@ export const qcHold = mfg.table('qc_hold', {
   decided_by: uuid('decided_by'),
   ...auditCols(),
 }, (t) => [index('qc_hold_place_idx').on(t.tenant_id, t.product_id, t.location_id, t.status)]);
+
+/** Job-work order (3.3.1): material sent to a job worker for a process and returned processed. */
+export const jobWork = mfg.table('job_work_order', {
+  id: uuid('id').primaryKey(),
+  tenant_id: uuid('tenant_id').notNull(),
+  entity_id: uuid('entity_id').notNull().references(() => legal_entity.id),
+  fy: text('fy').notNull(),
+  number: text('number').notNull(),
+  status: text('status').$type<'open' | 'closed'>().notNull().default('open'),
+  party_id: uuid('party_id').notNull().references(() => party.id),
+  process: text('process').notNull(),
+  input_product_id: uuid('input_product_id').notNull().references(() => product.id),
+  output_product_id: uuid('output_product_id').notNull().references(() => product.id),
+  location_id: uuid('location_id').notNull().references(() => location.id),
+  goods_kind: text('goods_kind').$type<'input' | 'capital_goods'>().notNull().default('input'),
+  yield_pct: numeric('yield_pct', { precision: 5, scale: 2 }).notNull(),
+  allowed_wastage_pct: numeric('allowed_wastage_pct', { precision: 5, scale: 2 }).notNull().default('0'),
+  rate_per_unit: numeric('rate_per_unit', { precision: 18, scale: 4 }).notNull().default('0'),
+  note: text('note'),
+  ...auditCols(),
+}, (t) => [
+  uniqueIndex('job_work_number_uq').on(t.tenant_id, t.entity_id, t.number),
+  check('job_work_yield', sql`${t.yield_pct} > 0 and ${t.yield_pct} <= 100`),
+]);
+
+/** Challans out and returns in against a job-work order (3.3.2). Stock moves are in inv.stock_entry. */
+export const jobWorkMovement = mfg.table('job_work_movement', {
+  id: uuid('id').primaryKey(),
+  tenant_id: uuid('tenant_id').notNull(),
+  job_work_id: uuid('job_work_id').notNull().references(() => jobWork.id),
+  kind: text('kind').$type<'sent' | 'processed' | 'unprocessed' | 'wastage'>().notNull(),
+  quantity: numeric('quantity', { precision: 18, scale: 6 }).notNull(),
+  batch: text('batch'),
+  challan: text('challan'),
+  moved_on: date('moved_on', { mode: 'string' }).notNull(),
+  due_on: date('due_on', { mode: 'string' }),
+  ...auditCols(),
+}, (t) => [
+  index('job_work_movement_order_idx').on(t.job_work_id),
+  check('job_work_movement_positive', sql`${t.quantity} > 0`),
+]);
