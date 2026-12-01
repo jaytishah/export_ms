@@ -186,6 +186,45 @@ async function main() {
     await ok(a.post('/v1/tasks').send({ subjectType: 'sales.opportunity', subjectId: deal.id, title, dueDate: ist(due) }), 'task');
   }
 
+  // --- Production: raw materials, active BOMs and work orders at different stages -------------------
+  const kg = await first('uom', 'KGS');
+  const lotOf = new Map<string, string>();
+  const raw = async (sku: string, name: string, stock: string, batch: string) => {
+    const id = (await ok(a.post('/v1/masters/product').send({ sku, name, hs_code_id: hs, base_uom_id: kg, batch_tracked: true, expiry_tracked: false, scomet_flag: false }), `material ${sku}`)).id as string;
+    await ok(a.post('/v1/inventory/adjustments').send({ productId: id, locationId: morbi, batch, quantity: stock, reason: 'Opening stock from physical count (demo)' }), `stock ${sku}`);
+    lotOf.set(id, batch);
+    return id;
+  };
+  const clay = await raw('RM-CLAY-BALL', 'Ball clay (Bikaner)', '60000', 'CLY-2611');
+  const feldspar = await raw('RM-FELDSPAR', 'Potash feldspar', '22000', 'FLD-2610');
+  const glaze = await raw('RM-GLAZE-WHT', 'White glaze frit', '1500', 'GLZ-2611');
+  const glazeAlt = await raw('RM-GLAZE-WHT2', 'White glaze frit (alternate mill)', '600', 'GLZ-2609');
+  const bom = async (productId: string, outputQty: string, lines: { componentId: string; quantity: string; scrapPct?: string; substituteId?: string }[], note: string) => {
+    const { id } = await ok(a.post('/v1/production/boms').send({ productId, outputQty, scrapPct: '1.5', note, lines }), 'bom');
+    await ok(a.post(`/v1/production/boms/${id}/activate`), 'bom activate');
+  };
+  await bom(slab, '100', [{ componentId: clay, quantity: '1900', scrapPct: '3' }, { componentId: feldspar, quantity: '620' }, { componentId: glaze, quantity: '38', substituteId: glazeAlt }], 'Kiln line 2, 1210 °C cycle');
+  await bom(gvt, '100', [{ componentId: clay, quantity: '940', scrapPct: '3' }, { componentId: feldspar, quantity: '300' }, { componentId: glaze, quantity: '22', substituteId: glazeAlt }], 'Kiln line 1, standard GVT body');
+  const workOrder = (productId: string, plannedQty: string, due: number, note: string) =>
+    ok(a.post('/v1/production/work-orders').send({ entityId, productId, locationId: morbi, plannedQty, dueOn: ist(due), note }), 'work order');
+  const issueAll = async (id: string, version: number) => {
+    const wo = await ok(a.get(`/v1/production/work-orders/${id}`), 'wo read');
+    await ok(a.post(`/v1/production/work-orders/${id}/issues`).send({ version, lines: wo.materials.map((m: { productId: string; requiredQty: string }) => ({ productId: m.productId, quantity: m.requiredQty, batch: lotOf.get(m.productId) })) }), 'issue');
+  };
+  // Completed: GVT run with a little kiln scrap.
+  const done = await workOrder(gvt, '400', -3, 'Replenish GVT stock for GCC repeat orders');
+  await ok(a.post(`/v1/production/work-orders/${done.id}/status`).send({ action: 'release', version: 1 }), 'release');
+  await issueAll(done.id, 2);
+  await ok(a.post(`/v1/production/work-orders/${done.id}/reports`).send({ version: 3, producedQty: '250', scrapQty: '6', scrapReason: 'Edge cracks after kiln', batch: 'WO-2611-G1' }), 'report');
+  await ok(a.post(`/v1/production/work-orders/${done.id}/reports`).send({ version: 4, producedQty: '138', batch: 'WO-2611-G1', complete: true }), 'complete');
+  // In progress: slabs released, material issued, first shift reported.
+  const running = await workOrder(slab, '300', 4, 'Slabs for the Houston and Hamburg orders');
+  await ok(a.post(`/v1/production/work-orders/${running.id}/status`).send({ action: 'release', version: 1 }), 'release');
+  await issueAll(running.id, 2);
+  await ok(a.post(`/v1/production/work-orders/${running.id}/reports`).send({ version: 3, producedQty: '120', scrapQty: '3', scrapReason: 'Polishing chips', batch: 'WO-2612-S1' }), 'report');
+  // Draft: planned for next week.
+  await workOrder(gvt, '600', 9, 'Next week: GVT for the Doha project');
+
   console.log(JSON.stringify({ level: 'info', msg: 'demo activity seeded', enquiries: Object.keys(deals).length, shipments: Object.keys(shipped).length }));
   await app.close();
   await closeDb();
