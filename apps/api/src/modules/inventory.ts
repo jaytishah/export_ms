@@ -195,7 +195,7 @@ export class StockMovesController {
     const rows = await db().select({
       id: stockEntry.id, kind: stockEntry.kind, quantity: sql<string>`trim_scale(${stockEntry.quantity})::text`, batch: stockEntry.batch,
       locationName: sql<string>`${location.name}`, note: stockEntry.note, refType: stockEntry.ref_type,
-      reference: sql<string | null>`coalesce((select g.number from inv.goods_receipt g where g.id = ${stockEntry.ref_id}), (select w.number from mfg.work_order w where w.id = ${stockEntry.ref_id}))`,
+      reference: sql<string | null>`coalesce((select g.number from inv.goods_receipt g where g.id = ${stockEntry.ref_id}), (select w.number from mfg.work_order w where w.id = ${stockEntry.ref_id}), (select j.number from mfg.job_work_order j where j.id = ${stockEntry.ref_id}))`,
       createdBy: sql<string | null>`(select u.name from core."user" u where u.id = ${stockEntry.created_by})`, createdAt: stockEntry.created_at,
     }).from(stockEntry).innerJoin(location, eq(location.id, stockEntry.location_id))
       .where(and(eq(stockEntry.product_id, productId), locationId ? eq(stockEntry.location_id, locationId) : undefined))

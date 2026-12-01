@@ -166,8 +166,8 @@ export async function seedTenant(s: TenantSeed) {
     });
     await make('location', { legal_entity_id: entityId, name: 'Morbi plant', kind: 'plant', state_code: s.entity.state_code, address: s.entity.address });
     await make('signatory', { legal_entity_id: entityId, name: 'Demo Owner', designation: 'Director', email: ownerEmail });
-    for (const doc_type of ['quotation', 'proforma_invoice', 'sales_order', 'commercial_invoice', 'packing_list', 'shipment', 'purchase_order', 'grn', 'work_order']) {
-      const prefix = { quotation: 'QT', proforma_invoice: 'PI', sales_order: 'SO', commercial_invoice: 'EXP', packing_list: 'PL', shipment: 'SHP', purchase_order: 'PO', grn: 'GRN', work_order: 'WO' }[doc_type]!;
+    for (const doc_type of ['quotation', 'proforma_invoice', 'sales_order', 'commercial_invoice', 'packing_list', 'shipment', 'purchase_order', 'grn', 'work_order', 'job_work']) {
+      const prefix = { quotation: 'QT', proforma_invoice: 'PI', sales_order: 'SO', commercial_invoice: 'EXP', packing_list: 'PL', shipment: 'SHP', purchase_order: 'PO', grn: 'GRN', work_order: 'WO', job_work: 'JW' }[doc_type]!;
       await make('number_series', { legal_entity_id: entityId, doc_type, fy: '2026-27', prefix: doc_type === 'shipment' ? 'SHP-' : `${prefix}/GJ/26-27/`, padding: 3, next_value: 1 });
     }
 

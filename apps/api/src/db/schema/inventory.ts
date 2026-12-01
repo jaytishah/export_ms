@@ -46,7 +46,7 @@ export const stockEntry = inv.table('stock_entry', {
   location_id: uuid('location_id').notNull().references(() => location.id),
   batch: text('batch'),
   quantity: numeric('quantity', { precision: 18, scale: 6 }).notNull(),
-  kind: text('kind').$type<'receipt' | 'adjustment' | 'issue' | 'transfer' | 'production'>().notNull(),
+  kind: text('kind').$type<'receipt' | 'adjustment' | 'issue' | 'transfer' | 'production' | 'job_work'>().notNull(),
   ref_type: text('ref_type').notNull(),
   ref_id: uuid('ref_id').notNull(),
   /** Why the stock moved (required for adjustments and transfers). */

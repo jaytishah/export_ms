@@ -7,7 +7,7 @@ import { Button, Dialog, ErrorNote, Field, Input, Select, Spinner } from '@/comp
 import { api, qs, type ListResponse, type Row } from '@/lib/api';
 import { fmtDateTime, fmtQuantity } from '@/lib/format';
 
-const KIND_LABEL: Record<StockMovement['kind'], string> = { receipt: 'Goods receipt', adjustment: 'Adjustment', issue: 'Issue to production', transfer: 'Transfer', production: 'Production output' };
+const KIND_LABEL: Record<StockMovement['kind'], string> = { receipt: 'Goods receipt', adjustment: 'Adjustment', issue: 'Issue to production', transfer: 'Transfer', production: 'Production output', job_work: 'Job work' };
 
 type Mode = 'adjust' | 'move' | 'reserve' | 'history';
 
