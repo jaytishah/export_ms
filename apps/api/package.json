@@ -13,6 +13,7 @@
     "db:migrate": "node dist/db/migrate.js",
     "db:seed": "node dist/seed/seed.js",
     "db:seed:reference": "node dist/seed/seed.js --reference-only",
+    "db:seed:demo": "node dist/seed/demo.js",
     "test": "vitest run"
   },
   "dependencies": {

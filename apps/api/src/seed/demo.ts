@@ -1,0 +1,198 @@
+import 'reflect-metadata';
+import { authenticator } from 'otplib';
+import request from 'supertest';
+import { createApp } from '../app';
+import { closeDb } from '../db/client';
+import { iso6346CheckDigit } from '@jahaaz/shared';
+import { DEMO } from './seed';
+
+/** A valid ISO 6346 container number for a sample owner code and serial. */
+const containerNo = (owner: string, serial: string) => `${owner}${serial}${iso6346CheckDigit(owner + serial)}`;
+
+/**
+ * Demo activity for the "Demo Ceramica" workspace: enquiries at every stage, quotes, orders, shipments at
+ * every point of their journey, buyer payments, stock, a purchase order with a receipt and tasks. It drives
+ * the real API in-process, so every record passes the same rules as one a user creates. Run after
+ * `db:migrate` and `db:seed`. Idempotent: it stops if the demo enquiries already exist. All data is SAMPLE.
+ */
+const OWNER = 'owner@demo.jahaaz.local';
+type Agent = ReturnType<typeof request.agent>;
+
+const ist = (offsetDays = 0) => new Date(Date.now() + 5.5 * 3_600_000 + offsetDays * 86_400_000).toISOString().slice(0, 10);
+
+async function ok<T = any>(p: Promise<request.Response>, what: string): Promise<T> { // eslint-disable-line @typescript-eslint/no-explicit-any
+  const r = await p;
+  if (r.status >= 300) throw new Error(`demo seed: ${what} failed (${r.status}): ${JSON.stringify(r.body).slice(0, 400)}`);
+  return r.body as T;
+}
+
+async function main() {
+  const app = await createApp();
+  await app.init();
+  const a: Agent = request.agent(app.getHttpServer());
+  await ok(a.post('/v1/auth/login').send({ email: OWNER, password: DEMO.password }), 'login');
+  const me = await ok(a.get('/v1/auth/me'), 'me');
+  if (me.mfa === 'verify') await ok(a.post('/v1/auth/mfa/verify').send({ code: authenticator.generate(DEMO.ownerTotpSecret) }), 'mfa');
+
+  const existing = await ok(a.get('/v1/sales/enquiries').query({ q: 'Demo:' }), 'check');
+  if ((existing.total ?? existing.rows?.length ?? 0) > 0) {
+    console.log(JSON.stringify({ level: 'info', msg: 'demo activity already present; nothing to do' }));
+    await app.close(); await closeDb(); return;
+  }
+
+  const first = async (kind: string, q = '') => {
+    const body = await ok(a.get(`/v1/masters/${kind}`).query({ q }), `find ${kind} ${q}`);
+    if (!body.rows?.[0]) throw new Error(`demo seed: no ${kind} matching "${q}"`);
+    return body.rows[0].id as string;
+  };
+
+  // --- Masters: more products, with reorder levels -------------------------------------------------
+  const [hs, box, entityId, morbi, usd, eur, cif, fob, supplierId] = await Promise.all([
+    first('hs_code', '69072100'), first('uom', 'BOX'), first('legal_entity'), first('location', 'Morbi'),
+    first('currency', 'USD'), first('currency', 'EUR'), first('term', 'CIF'), first('term', 'FOB'), first('party', 'Sample Packaging'),
+  ]);
+  const product = async (sku: string, name: string, gross: string, reorder: [string, string] | null) => {
+    const found = (await ok(a.get('/v1/masters/product').query({ q: sku }), 'product')).rows?.find((r: { sku: string }) => r.sku === sku);
+    if (found) return found.id as string;
+    return (await ok(a.post('/v1/masters/product').send({
+      sku, name, export_description: name, hs_code_id: hs, base_uom_id: box, uqc: 'SQM', uqc_per_base: '1.440000',
+      net_wt: String(Number(gross) - 0.5), gross_wt: gross, batch_tracked: true, expiry_tracked: false, scomet_flag: false,
+      ...(reorder ? { reorder_level: reorder[0], reorder_qty: reorder[1] } : {}),
+    }), `product ${sku}`)).id as string;
+  };
+  const gvt = await first('product', 'TILE-PGVT-6060');
+  const slab = await product('TILE-SLAB-60120', 'Polished porcelain slab 600×1200 mm', '28.5', ['900', '1200']);
+  const wall = await product('TILE-WALL-3060', 'Glossy ceramic wall tile 300×600 mm', '15.2', ['2500', '3000']);
+  const deck = await product('TILE-OUT-6060R', 'Anti-skid outdoor porcelain 600×600×20 mm', '22.0', ['600', '800']);
+
+  // --- Stock on hand -------------------------------------------------------------------------------
+  for (const [productId, qty, batch] of [[gvt, '5200', 'LOT-2611-A'], [slab, '640', 'LOT-2611-B'], [wall, '4100', 'LOT-2610-C'], [deck, '380', 'LOT-2609-D']] as const) {
+    await ok(a.post('/v1/inventory/adjustments').send({ productId, locationId: morbi, batch, quantity: qty, reason: 'Opening stock from physical count (demo)' }), 'stock');
+  }
+
+  // --- Enquiries through the sales workflow --------------------------------------------------------
+  const buyer = (name: string) => first('buyer', name);
+  const flow = async (o: {
+    title: string; buyer: string; lines: [string, string, string][]; currency?: string; incoterm?: string; place: string;
+    until: number; stop: 'enquiry' | 'draft' | 'sent' | 'order';
+  }) => {
+    const buyerId = await buyer(o.buyer);
+    const { id } = await ok(a.post('/v1/sales/enquiries').send({ title: o.title, buyerId, lines: o.lines.map(([productId, quantity]) => ({ productId, quantity })) }), `enquiry ${o.title}`);
+    if (o.stop === 'enquiry') return { id, order: null };
+    const path = `/v1/sales/enquiries/${id}/trade`;
+    const ws = await ok(a.get(path), 'workspace');
+    await ok(a.post(`${path}/quote`).send({
+      expectedRevision: 0, entityId, currencyId: o.currency ?? usd, incotermId: o.incoterm ?? cif, namedPlace: o.place,
+      paymentTerms: '30% advance TT, 70% against BL copy', validUntil: ist(o.until), fxRate: o.currency === eur ? '91.20' : '84.10',
+      fxBufferPct: '1', marginPct: '18', freightInr: '95000', insuranceInr: '6500', taxTreatment: 'lut',
+      lines: ws.enquiry.lines.map((l: { lineId: string }, i: number) => ({ lineId: l.lineId, unitCostInr: o.lines[i]![2] })),
+    }), `quote ${o.title}`);
+    if (o.stop === 'draft') return { id, order: null };
+    for (const action of ['approve', 'mark_sent'] as const) await ok(a.post(`${path}/quote/status`).send({ action, revision: 1 }), `${action} ${o.title}`);
+    if (o.stop === 'sent') return { id, order: null };
+    await ok(a.post(`${path}/quote/status`).send({ action: 'accept', revision: 1, reference: 'Buyer email confirmation' }), 'accept');
+    await ok(a.post(`${path}/proforma`).send({}), 'proforma');
+    await ok(a.post(`${path}/order`).send({ buyerPo: `PO-${Math.floor(1000 + Math.random() * 8999)}` }), 'order');
+    const order = (await ok(a.get(path), 'order read')).order;
+    return { id, order: order as { id: string; number: string } };
+  };
+
+  const deals = {
+    alNoor: await flow({ title: 'Demo: Al Noor repeat order, GVT 600×600', buyer: 'Al Noor', lines: [[gvt, '1536', '410']], place: 'Jebel Ali', until: 20, stop: 'order' }),
+    riyadh: await flow({ title: 'Demo: Riyadh showroom project, slabs', buyer: 'Riyadh Home', lines: [[slab, '720', '980'], [gvt, '800', '410']], place: 'Jeddah', until: 25, stop: 'order' }),
+    doha: await flow({ title: 'Demo: Doha tower lobby, outdoor and slabs', buyer: 'Doha Elite', lines: [[deck, '900', '760'], [slab, '600', '980']], place: 'Hamad Port', until: 30, stop: 'order' }),
+    houston: await flow({ title: 'Demo: Brightline Q1 stocking order', buyer: 'Brightline', lines: [[gvt, '3072', '400'], [wall, '1500', '290']], place: 'Houston', until: 30, stop: 'order' }),
+    lagos: await flow({ title: 'Demo: Prime Imports wall tiles', buyer: 'Lagos Prime', lines: [[wall, '2600', '285']], incoterm: fob, place: 'Mundra', until: 15, stop: 'order' }),
+    hamburg: await flow({ title: 'Demo: Hanseatic premium slab range', buyer: 'Hanseatic', lines: [[slab, '480', '1010']], currency: eur, incoterm: fob, place: 'Mundra', until: 21, stop: 'sent' }),
+    sydney: await flow({ title: 'Demo: Tile Gallery outdoor range', buyer: 'Sydney Tile', lines: [[deck, '640', '770']], incoterm: fob, place: 'Mundra', until: 5, stop: 'sent' }),
+    london: await flow({ title: 'Demo: Thames Interiors retail sample order', buyer: 'Thames', lines: [[wall, '400', '300']], place: 'Felixstowe', until: 14, stop: 'draft' }),
+    singapore: await flow({ title: 'Demo: Marina Bay hotel refurbishment', buyer: 'Marina Bay', lines: [[gvt, '1200', '0']], place: 'Singapore', until: 0, stop: 'enquiry' }),
+    nairobi: await flow({ title: 'Demo: BuildMart first enquiry', buyer: 'Nairobi', lines: [[wall, '1800', '0']], place: 'Mombasa', until: 0, stop: 'enquiry' }),
+  };
+
+  // Spread open enquiries across pipeline stages and give them a value, so the board and donuts have shape.
+  for (const [deal, stageIndex, value] of [[deals.singapore, 1, '58000'], [deals.nairobi, 0, '24000']] as const) {
+    const d = await ok(a.get(`/v1/sales/enquiries/${deal.id}/deal`), 'deal');
+    const open = d.stages.filter((s: { outcome: string }) => s.outcome === 'open');
+    await ok(a.patch(`/v1/sales/enquiries/${deal.id}/deal`).send({
+      expectedVersion: d.deal.version, stageId: open[Math.min(stageIndex, open.length - 1)].id, estimateValue: value, estimateCurrencyId: usd,
+      expectedClose: ist(45), nextStep: 'Send samples and price list', nextStepDue: ist(3),
+    }), 'deal stage');
+  }
+
+  // --- Shipments at every point of the journey -----------------------------------------------------
+  const shipmentOf = async (orderNumber: string) => (await ok(a.get('/v1/shipments').query({ q: orderNumber }), 'shipment'))[0] as { id: string; number: string };
+  const book = async (orderNumber: string, b: Record<string, unknown>, milestones: [string, number][]) => {
+    const s = await shipmentOf(orderNumber);
+    await ok(a.put(`/v1/shipments/${s.id}/booking`).send({ version: 1, mode: 'sea_fcl', carrier: 'Sample Ocean Line', forwarder: 'Sample Freight Forwarders',
+      portOfLoading: 'Mundra', freeDaysDemurrage: 5, freeDaysDetention: 7, demurrageRateInr: '1800', detentionRateInr: '950', ...b }), `book ${s.number}`);
+    for (const [kind, offset] of milestones) await ok(a.post(`/v1/shipments/${s.id}/milestones`).send({ kind, occurredOn: ist(offset) }), `${kind} ${s.number}`);
+    return s;
+  };
+  const shipped = {
+    alNoor: await book(deals.alNoor.order!.number, { bookingNo: 'MUN-BK-40211', vessel: 'MV Sample Horizon', voyage: '118W', portOfDischarge: 'Jebel Ali',
+      etd: ist(-42), eta: ist(-36), blNumber: 'SOLMUN0040211', blType: 'telex', containers: [{ number: containerNo('SOLU', '104420'), type: '20GP', seal: 'IN-SL-77812' }] },
+      [['ready', -46], ['stuffed', -44], ['gate_in', -43], ['leo', -43], ['departed', -42], ['arrived', -36], ['discharged', -36], ['gate_out', -33], ['delivered', -32], ['empty_returned', -30]]),
+    riyadh: await book(deals.riyadh.order!.number, { bookingNo: 'MUN-BK-40388', vessel: 'MV Sample Crescent', voyage: '044E', portOfDischarge: 'Jeddah',
+      etd: ist(-24), eta: ist(-11), containers: [{ number: containerNo('SOLU', '106631'), type: '20GP', seal: 'IN-SL-78020' }, { number: containerNo('SOLU', '106644'), type: '20GP', seal: 'IN-SL-78021' }] },
+      [['ready', -28], ['stuffed', -26], ['gate_in', -25], ['leo', -25], ['departed', -24], ['arrived', -11], ['discharged', -11], ['gate_out', -2]]),
+    doha: await book(deals.doha.order!.number, { bookingNo: 'MUN-BK-40502', vessel: 'MV Sample Pearl', voyage: '209W', portOfDischarge: 'Hamad Port',
+      etd: ist(-6), eta: ist(5), containers: [{ number: containerNo('SOLU', '208114'), type: '20GP', seal: 'IN-SL-78311' }, { number: containerNo('SOLU', '208127'), type: '20GP', seal: 'IN-SL-78312' }] },
+      [['ready', -10], ['stuffed', -8], ['gate_in', -7], ['leo', -7], ['departed', -6]]),
+    houston: await book(deals.houston.order!.number, { bookingNo: 'NSA-BK-77120', vessel: 'MV Sample Liberty', voyage: '031W',
+      portOfLoading: 'Nhava Sheva (JNPT)', portOfDischarge: 'Houston', etd: ist(9), eta: ist(41),
+      docCutoff: `${ist(2)}T17:00`, vgmCutoff: `${ist(4)}T12:00`, gateCutoff: `${ist(6)}T18:00` }, [['ready', -1]]),
+    lagos: await book(deals.lagos.order!.number, { bookingNo: 'MUN-BK-31877', vessel: 'MV Sample Atlantic', voyage: '512S', portOfDischarge: 'Lagos (Apapa)',
+      etd: ist(-470), eta: ist(-440) }, [['stuffed', -473], ['gate_in', -472], ['leo', -471], ['departed', -470], ['arrived', -440], ['discharged', -440], ['gate_out', -436], ['delivered', -434]]),
+  };
+
+  // Stock held for the Houston order until it ships.
+  await ok(a.post('/v1/inventory/reservations').send({ salesOrderId: deals.houston.order!.id, productId: gvt, locationId: morbi, batch: 'LOT-2611-A', quantity: '3072' }), 'reserve');
+
+  // --- Buyer payments --------------------------------------------------------------------------
+  const register = await ok(a.get('/v1/finance/realisation'), 'register') as { shipmentId: string; currency: string; invoiceFc: string }[];
+  const invoice = (id: string) => register.find((r) => r.shipmentId === id)!;
+  const pay = async (shipmentId: string, share: number, daysAgo: number, ref: string, rate: string) => {
+    const inv = invoice(shipmentId);
+    const amount = (Number(inv.invoiceFc) * share).toFixed(2);
+    await ok(a.post('/v1/finance/remittances').send({ receivedOn: ist(-daysAgo), currency: inv.currency, amountFc: amount, inrRate: rate, bankChargesFc: '0',
+      reference: ref, irmNumber: `IRM-SAMPLE-${ref.slice(-4)}`, allocations: [{ shipmentId, amountFc: amount }] }), `payment ${ref}`);
+  };
+  await pay(shipped.alNoor.id, 0.3, 50, 'UTR-SBIN-2611-4021', '83.95');
+  await pay(shipped.alNoor.id, 0.7, 20, 'UTR-SBIN-2611-4377', '84.32');
+  await pay(shipped.riyadh.id, 0.3, 30, 'SWIFT-MT103-88120', '84.05');
+  await pay(shipped.lagos.id, 0.35, 460, 'UTR-SBIN-2508-1190', '82.70');
+  await ok(a.post('/v1/finance/remittances').send({ receivedOn: ist(-4), currency: 'USD', amountFc: '7200.00', inrRate: '84.40', bankChargesFc: '25',
+    reference: 'SWIFT-MT103-90417', irmNumber: 'IRM-SAMPLE-0417' }), 'advance');
+
+  // --- Purchasing: a purchase order part-received ----------------------------------------------
+  const po = await ok(a.post('/v1/purchasing/orders').send({
+    expectedVersion: 0, entityId, supplierId, deliveryLocationId: morbi, expectedDate: ist(4), terms: 'Deliver palletised and shrink-wrapped; 30 days credit.',
+    salesOrderId: deals.houston.order!.id, lines: [{ productId: wall, quantity: '1500', unitPrice: '268.50', gstPct: '18' }, { productId: deck, quantity: '400', unitPrice: '702.00', gstPct: '18' }],
+  }), 'purchase order');
+  await ok(a.post(`/v1/purchasing/orders/${po.id}/status`).send({ action: 'approve', version: 1 }), 'po approve');
+  await ok(a.post(`/v1/purchasing/orders/${po.id}/status`).send({ action: 'mark_sent', version: 2 }), 'po send');
+  const poView = await ok(a.get(`/v1/purchasing/orders/${po.id}`), 'po read');
+  await ok(a.post(`/v1/purchasing/orders/${po.id}/receipts`).send({ poVersion: poView.version, receivedOn: ist(-1), supplierChallan: 'DC-SAMPLE-2211', lines: [
+    { poLineId: poView.lines[0].lineId, receivedQty: '1000', acceptedQty: '960', rejectReason: 'Chipped edges on 40 boxes', batch: 'SUP-2611-W' },
+    { poLineId: poView.lines[1].lineId, receivedQty: '0', acceptedQty: '0' },
+  ] }), 'goods receipt');
+
+  // --- Tasks on Home -----------------------------------------------------------------------------
+  for (const [deal, title, due] of [
+    [deals.hamburg, 'Call Katrin about the slab quote before it lapses', 2], [deals.sydney, 'Send DAFF packing declaration template', 1],
+    [deals.london, 'Approve the Thames quotation margin', 0], [deals.singapore, 'Courier sample boxes to Marina Bay', 3],
+  ] as const) {
+    await ok(a.post('/v1/tasks').send({ subjectType: 'sales.opportunity', subjectId: deal.id, title, dueDate: ist(due) }), 'task');
+  }
+
+  console.log(JSON.stringify({ level: 'info', msg: 'demo activity seeded', enquiries: Object.keys(deals).length, shipments: Object.keys(shipped).length }));
+  await app.close();
+  await closeDb();
+}
+
+main().catch(async (e) => {
+  console.error(e);
+  await closeDb().catch(() => undefined);
+  process.exit(1);
+});

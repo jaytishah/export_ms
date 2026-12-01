@@ -14,6 +14,7 @@
     "db:migrate": "npm run db:migrate -w @jahaaz/api",
     "db:seed": "npm run db:seed -w @jahaaz/api",
     "db:seed:reference": "npm run db:seed:reference -w @jahaaz/api",
+    "db:seed:demo": "npm run db:seed:demo -w @jahaaz/api",
     "typecheck": "npm run typecheck --workspaces --if-present",
     "lint": "npm run lint --workspaces --if-present",
     "test": "npm run test -w @jahaaz/shared && npm run test -w @jahaaz/api",
