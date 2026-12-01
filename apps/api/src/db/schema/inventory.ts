@@ -78,3 +78,35 @@ export const stockReservation = inv.table('stock_reservation', {
   index('stock_reservation_order_idx').on(t.sales_order_id),
   check('stock_reservation_positive', sql`${t.quantity} > 0`),
 ]);
+
+/**
+ * Cycle or physical count (3.1.3): book quantities are frozen per product and batch when the sheet is opened;
+ * counted quantities are entered, and posting turns each difference into an adjustment. Variances beyond the
+ * tolerance need an explicit approval with a reason.
+ */
+export const stockCount = inv.table('stock_count', {
+  id: uuid('id').primaryKey(),
+  tenant_id: uuid('tenant_id').notNull(),
+  location_id: uuid('location_id').notNull().references(() => location.id),
+  status: text('status').$type<'open' | 'posted' | 'cancelled'>().notNull().default('open'),
+  tolerance_pct: numeric('tolerance_pct', { precision: 5, scale: 2 }).notNull().default('0.5'),
+  note: text('note'),
+  approval_note: text('approval_note'),
+  posted_at: ts('posted_at'),
+  posted_by: uuid('posted_by'),
+  ...auditCols(),
+}, (t) => [index('stock_count_place_idx').on(t.tenant_id, t.location_id, t.status)]);
+
+export const stockCountLine = inv.table('stock_count_line', {
+  id: uuid('id').primaryKey(),
+  tenant_id: uuid('tenant_id').notNull(),
+  count_id: uuid('count_id').notNull().references(() => stockCount.id),
+  product_id: uuid('product_id').notNull().references(() => product.id),
+  batch: text('batch'),
+  book_qty: numeric('book_qty', { precision: 18, scale: 6 }).notNull(),
+  counted_qty: numeric('counted_qty', { precision: 18, scale: 6 }),
+  ...auditCols(),
+}, (t) => [
+  index('stock_count_line_count_idx').on(t.count_id),
+  check('stock_count_line_counted_nonnegative', sql`${t.counted_qty} is null or ${t.counted_qty} >= 0`),
+]);

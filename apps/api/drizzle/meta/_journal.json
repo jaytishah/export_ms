@@ -190,6 +190,13 @@
       "when": 1796118911966,
       "tag": "0026_appointments_targets",
       "breakpoints": true
+    },
+    {
+      "idx": 27,
+      "version": "7",
+      "when": 1796118936222,
+      "tag": "0027_stock_count",
+      "breakpoints": true
     }
   ]
 }
