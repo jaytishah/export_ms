@@ -1,0 +1,188 @@
+'use client';
+import { useState } from 'react';
+import { gstSplit, importDuty, landedCost, sscc, vgm, type LandedCostBasis } from '@jahaaz/shared';
+import { Card, DocField, Field, Input, PageHeader, Select } from '@/components/ui';
+import { fmtAmount } from '@/lib/format';
+
+/** Runs a calculation and turns a validation error into a message instead of a crash. */
+function attempt<T>(fn: () => T): { ok: T } | { error: string } {
+  try { return { ok: fn() }; } catch (e) {
+    const issues = (e as { issues?: { message: string }[] }).issues;
+    return { error: issues?.[0]?.message ?? (e as Error).message };
+  }
+}
+
+const num = (label: string, value: string, set: (v: string) => void, help?: string) => (
+  <Field label={label} help={help}><Input inputMode="decimal" value={value} onChange={(e) => set(e.target.value)} /></Field>
+);
+const Result = ({ children }: { children: React.ReactNode }) => <div className="mt-4 grid grid-cols-2 gap-3 rounded-md bg-paper p-3 sm:grid-cols-3">{children}</div>;
+const Problem = ({ text }: { text: string }) => <p className="mt-4 text-[13px] text-bad" role="alert">{text}</p>;
+
+function DutyCard() {
+  const [av, setAv] = useState('100000');
+  const [bcd, setBcd] = useState('10');
+  const [sws, setSws] = useState('10');
+  const [igst, setIgst] = useState('18');
+  const r = attempt(() => importDuty({ assessableValue: av, bcdPct: bcd, swsPctOfBcd: sws, igstPct: igst }));
+  return (
+    <Card title="Import duty">
+      <div className="grid grid-cols-2 gap-3">
+        {num('Assessable value (INR, CIF)', av, setAv)}{num('Basic customs duty %', bcd, setBcd)}
+        {num('Social welfare surcharge % of BCD', sws, setSws)}{num('IGST %', igst, setIgst)}
+      </div>
+      {'error' in r ? <Problem text={r.error} /> : (
+        <Result>
+          <DocField label="BCD" value={fmtAmount(r.ok.bcd)} /><DocField label="SWS" value={fmtAmount(r.ok.sws)} />
+          <DocField label="IGST" value={fmtAmount(r.ok.igst)} /><DocField label="Total duty" value={<b>{fmtAmount(r.ok.totalDuty)}</b>} />
+          <DocField label="Input credit (IGST)" value={fmtAmount(r.ok.inputCredit)} /><DocField label="Cost into stock" value={fmtAmount(r.ok.cost)} />
+        </Result>
+      )}
+      <p className="mt-2 text-xs text-muted">Rates are inputs. Take them from the regulatory rules for the HS code and verify before filing.</p>
+    </Card>
+  );
+}
+
+interface Line { label: string; quantity: string; value: string; weightKg: string }
+
+function LandedCard() {
+  const [basis, setBasis] = useState<LandedCostBasis>('value');
+  const [charges, setCharges] = useState('Freight 12000\nInsurance 800\nCustoms duty 30980\nClearing 4500');
+  const [lines, setLines] = useState<Line[]>([
+    { label: 'Glaze A', quantity: '1000', value: '60000', weightKg: '1100' },
+    { label: 'Frit B', quantity: '500', value: '40000', weightKg: '520' },
+  ]);
+  const parsed = charges.split('\n').map((l) => l.trim()).filter(Boolean).map((l) => {
+    const m = /^(.*?)\s+(-?[\d.]+)$/.exec(l);
+    return { label: m?.[1] ?? l, amount: m?.[2] ?? '' };
+  });
+  const r = attempt(() => landedCost({ basis, charges: parsed, lines }));
+  const edit = (i: number, k: keyof Line, v: string) => setLines(lines.map((l, j) => (j === i ? { ...l, [k]: v } : l)));
+  return (
+    <Card title="Landed cost" className="lg:col-span-2">
+      <div className="grid gap-4 md:grid-cols-[14rem_minmax(0,1fr)]">
+        <div className="space-y-3">
+          <Field label="Allocate charges by">
+            <Select value={basis} onChange={(e) => setBasis(e.target.value as LandedCostBasis)}>
+              <option value="value">Value</option><option value="quantity">Quantity</option><option value="weight">Weight</option>
+            </Select>
+          </Field>
+          <Field label="Charges, one per line" help="Name then amount in INR">
+            <textarea className="min-h-28 rounded-md border border-line px-2.5 py-1.5 text-[13px]" value={charges} onChange={(e) => setCharges(e.target.value)} />
+          </Field>
+        </div>
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[560px] text-left text-[13px]">
+            <thead className="text-xs text-muted"><tr><th className="py-1">Item</th><th>Quantity</th><th>Value (INR)</th><th>Weight (kg)</th><th className="text-right">Charges</th><th className="text-right">Unit cost</th></tr></thead>
+            <tbody>
+              {lines.map((l, i) => {
+                const out = 'ok' in r ? r.ok.lines[i] : undefined;
+                return (
+                  <tr key={i}>
+                    {(['label', 'quantity', 'value', 'weightKg'] as const).map((k) => (
+                      <td key={k} className="py-1 pr-2"><Input aria-label={`${k} line ${i + 1}`} value={l[k]} onChange={(e) => edit(i, k, e.target.value)} /></td>
+                    ))}
+                    <td className="tnum text-right">{out ? fmtAmount(out.charges) : ''}</td>
+                    <td className="tnum text-right font-medium">{out ? fmtAmount(out.unitCost, 4) : ''}</td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+          <div className="mt-2 flex gap-3 text-[13px]">
+            <button type="button" className="font-medium text-teal-700 hover:underline" onClick={() => setLines([...lines, { label: '', quantity: '', value: '', weightKg: '0' }])}>Add item</button>
+            {lines.length > 1 && <button type="button" className="text-muted hover:underline" onClick={() => setLines(lines.slice(0, -1))}>Remove last</button>}
+          </div>
+          {'error' in r ? <Problem text={r.error} /> : (
+            <Result>
+              <DocField label="Goods value" value={fmtAmount(r.ok.value)} /><DocField label="Charges" value={fmtAmount(r.ok.charges)} />
+              <DocField label="Landed cost" value={<b>{fmtAmount(r.ok.landed)}</b>} />
+            </Result>
+          )}
+        </div>
+      </div>
+    </Card>
+  );
+}
+
+function GstCard() {
+  const [taxable, setTaxable] = useState('10000');
+  const [rate, setRate] = useState('18');
+  const [from, setFrom] = useState('24');
+  const [to, setTo] = useState('27');
+  const [sez, setSez] = useState(false);
+  const r = attempt(() => gstSplit(taxable, rate, from, to, sez));
+  return (
+    <Card title="Domestic GST">
+      <div className="grid grid-cols-2 gap-3">
+        {num('Taxable value', taxable, setTaxable)}{num('GST rate %', rate, setRate)}
+        {num('Supplier state code', from, setFrom, 'e.g. 24 Gujarat')}{num('Place of supply state code', to, setTo, 'e.g. 27 Maharashtra')}
+      </div>
+      <label className="mt-3 flex items-center gap-2 text-[13px]"><input type="checkbox" checked={sez} onChange={(e) => setSez(e.target.checked)} /> Supply to a SEZ unit</label>
+      {'error' in r ? <Problem text={r.error} /> : (
+        <Result>
+          <DocField label="CGST" value={fmtAmount(r.ok.cgst)} /><DocField label="SGST" value={fmtAmount(r.ok.sgst)} />
+          <DocField label="IGST" value={fmtAmount(r.ok.igst)} /><DocField label="Total tax" value={<b>{fmtAmount(r.ok.tax)}</b>} />
+          <DocField label="Supply" value={r.ok.kind === 'intra' ? 'Within the state' : 'Inter-state'} />
+        </Result>
+      )}
+    </Card>
+  );
+}
+
+function LabelsCard() {
+  const [prefix, setPrefix] = useState('8901234');
+  const [ext, setExt] = useState('0');
+  const [start, setStart] = useState('1');
+  const [count, setCount] = useState('5');
+  const r = attempt(() => {
+    const n = Math.min(Math.max(Number(count) || 0, 0), 200);
+    return Array.from({ length: n }, (_, i) => sscc(Number(ext), prefix, Number(start) + i));
+  });
+  return (
+    <Card title="SSCC carton labels">
+      <div className="grid grid-cols-2 gap-3">
+        {num('GS1 company prefix', prefix, setPrefix, '7 to 10 digits from GS1 India')}{num('Extension digit', ext, setExt)}
+        {num('First serial', start, setStart)}{num('How many (max 200)', count, setCount)}
+      </div>
+      {'error' in r ? <Problem text={r.error} /> : (
+        <ol className="mt-4 max-h-48 space-y-1 overflow-y-auto rounded-md bg-paper p-3 font-mono text-[13px]">
+          {r.ok.map((code) => <li key={code}>(00) {code}</li>)}
+        </ol>
+      )}
+    </Card>
+  );
+}
+
+function VgmCard() {
+  const [cargo, setCargo] = useState('18500');
+  const [dunnage, setDunnage] = useState('150');
+  const [tare, setTare] = useState('3750');
+  const [max, setMax] = useState('30480');
+  const r = attempt(() => vgm([cargo], dunnage, tare, max));
+  return (
+    <Card title="Verified gross mass (VGM)">
+      <div className="grid grid-cols-2 gap-3">
+        {num('Cargo gross weight (kg)', cargo, setCargo, 'From the packing list')}{num('Dunnage and lashing (kg)', dunnage, setDunnage)}
+        {num('Container tare (kg)', tare, setTare, 'From the container door')}{num('Max gross mass (kg)', max, setMax)}
+      </div>
+      {'error' in r ? <Problem text={r.error} /> : (
+        <Result>
+          <DocField label="VGM" value={<b>{fmtAmount(r.ok.vgmKg)} kg</b>} />
+          <DocField label={r.ok.overweight ? 'Over the limit by' : 'Headroom'} value={<span className={r.ok.overweight ? 'text-bad' : ''}>{fmtAmount(r.ok.headroomKg.replace('-', ''))} kg</span>} />
+        </Result>
+      )}
+      <p className="mt-2 text-xs text-muted">SOLAS method 2. File the VGM with the shipping line before the cut-off.</p>
+    </Card>
+  );
+}
+
+export default function ToolsPage() {
+  return (
+    <div className="space-y-4">
+      <PageHeader title="Calculators"><p className="mt-0.5 text-[13px] text-muted">Import duty, landed cost, domestic GST, carton labels and container weight. Nothing here is saved.</p></PageHeader>
+      <div className="grid items-start gap-4 lg:grid-cols-2">
+        <DutyCard /><GstCard /><LandedCard /><LabelsCard /><VgmCard />
+      </div>
+    </div>
+  );
+}

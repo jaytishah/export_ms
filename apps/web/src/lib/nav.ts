@@ -37,6 +37,7 @@ export const NAV: NavGroup[] = [
     { label: 'Licences & registrations', href: '/masters/exporter_licence', stage: 1, perm: 'company.read' },
     { label: 'Regulatory rules', href: '/masters/rule', stage: 1, perm: 'reference.read' },
     { label: 'Document vault', href: '/documents', stage: 2, perm: ['buyers.read', 'products.read'] },
+    { label: 'Calculators', href: '/tools', stage: 3 },
     { label: 'Customs & GST', stage: 4 },
   ] },
   { label: 'Freight & logistics', items: [
