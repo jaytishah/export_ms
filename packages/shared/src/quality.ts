@@ -53,6 +53,31 @@ export function inspectionVerdict(plan: { accept: number; reject: number }, defe
   return { result: reasons.length ? 'fail' : 'pass', reasons };
 }
 
+const count = z.coerce.number().int().min(0).max(1_000_000);
+export const QcInspectionSchema = z.object({
+  stage: z.enum(['incoming', 'in_process', 'pre_shipment']),
+  productId: z.uuid('Choose a product'),
+  locationId: z.uuid('Choose a location'),
+  batch: z.string().trim().max(60).optional(),
+  workOrderId: z.uuid().optional(),
+  lotSize: z.coerce.number().int().min(1, 'Lot size must be at least 1').max(100_000_000),
+  sampleSize: z.coerce.number().int().min(1, 'Sample at least 1 unit').max(100_000_000),
+  acceptNo: count,
+  critical: count.default(0), major: count.default(0), minor: count.default(0),
+  note: z.string().trim().max(500).optional(),
+}).refine((v) => v.sampleSize <= v.lotSize, { path: ['sampleSize'], message: 'Sample cannot exceed the lot' });
+export const INSPECTION_STAGE_LABELS: Record<InspectionStage, string> = { incoming: 'Incoming', in_process: 'In process', pre_shipment: 'Pre-shipment' };
+
+export interface QcInspectionRow {
+  id: string; stage: InspectionStage; sku: string; description: string; locationName: string; batch: string | null;
+  lotSize: number; sampleSize: number; acceptNo: number; critical: number; major: number; minor: number;
+  result: 'pass' | 'fail'; reasons: string[]; workOrderNumber: string | null; holdId: string | null; createdAt: string;
+}
+export interface QcHoldRow {
+  id: string; version: number; sku: string; description: string; unit: string; locationName: string; batch: string | null; reason: string;
+  status: 'active' | 'released' | 'rejected'; heldQty: string; decisionNote: string | null; decidedAt: string | null; createdAt: string;
+}
+
 /* ---------- QC holds (3.3.5, BR-15) ---------- */
 
 export const QcHoldSchema = z.object({
@@ -62,6 +87,7 @@ export const QcHoldSchema = z.object({
   reason: z.string().trim().min(3, 'Say why the stock is on hold').max(240),
 });
 export const QcReleaseSchema = z.object({
+  version: z.number().int().positive(),
   decision: z.enum(['release', 'reject']),
   note: z.string().trim().min(3, 'Record the decision basis (test report, CAPA reference)').max(500),
 });

@@ -270,6 +270,11 @@ export async function lockStock(productId: string, locationId: string, batch: st
 }
 
 export async function ensureAvailable(productId: string, locationId: string, batch: string | null, needed: string) {
+  // BR-15: stock under an active QC hold cannot leave (a batchless hold covers every batch).
+  const [hold] = await db().execute<{ reason: string }>(sql`
+    select reason from mfg.qc_hold where status = 'active' and product_id = ${productId} and location_id = ${locationId}
+      and (batch is null or batch is not distinct from ${batch}) limit 1`).then((r) => r.rows);
+  if (hold) throw badRequest(`This stock is on QC hold${batch ? ` (batch ${batch})` : ''}: ${hold.reason}`, { quantity: 'On QC hold' });
   const [row] = await db().execute<{ qty: string; held: string }>(sql`
     select (select coalesce(sum(quantity), 0) from inv.stock_entry where product_id = ${productId} and location_id = ${locationId} and batch is not distinct from ${batch})::text as qty,
            (select coalesce(sum(quantity), 0) from inv.stock_reservation where released_at is null and product_id = ${productId}

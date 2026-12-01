@@ -149,8 +149,8 @@ Source of truth: `tmp/export-feature-map/feature_map.json` (9 domains, 36 cards,
 | 3.3.1 | Subcontractors, tailor or processor rates and job-work orders | 3 | S·A | Planned |  |
 | 3.3.2 | Material issue by challan, job-worker stock and processed goods receipt | 3 | S·A·J | Planned | Return clocks for inputs (1 yr) / capital goods (3 yr) — SAMPLE rules |
 | 3.3.3 | Yield, wastage, party payments, material reconciliation and ITC-04 working | 3 | S·A | Planned | ITC-04 working export |
-| 3.3.4 | Incoming, in-process and pre-shipment inspections with AQL sampling | 3 | S·A | Planned | AQL sampling tables as config |
-| 3.3.5 | QC holds and release, corrective action, evidence and batch test reports | 3 | S·A | Planned | QC hold blocks allocation (BR-15) |
+| 3.3.4 | Incoming, in-process and pre-shipment inspections with AQL sampling | 3 | S·A | Partial | Incoming, in-process and pre-shipment inspections recorded against an accept/reject plan with critical, major and minor defects; critical defects always fail, and a failed lot is put on hold automatically (`quality.spec.ts`, Quality page). The sampling engine reads lot size → code letter → plan with arrow resolution from a configurable table (`samplingPlan`, `planning.test.ts`); no standard's values are shipped and the plan is entered by hand until a tenant table is configured. |
+| 3.3.5 | QC holds and release, corrective action, evidence and batch test reports | 3 | S·A | Partial | Holds by product, location and batch (a batchless hold covers every batch), placed by hand or by a failed inspection; while active, issue, transfer, reservation and negative adjustment are refused (BR-15, enforced in `ensureAvailable`); release or reject needs a decision basis, and reject writes off the held balance (`quality.spec.ts`). CAPA records and attached test reports planned. |
 | 3.3.6 | External inspection bookings, COA and buyer quality specifications | 3 | S·A | Planned | Inspection booking adapter (mock); COA document from QC data |
 
 ### Packing & dispatch
