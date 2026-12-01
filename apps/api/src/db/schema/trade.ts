@@ -1,4 +1,4 @@
-import type { ExportDocumentKind, ExportDocumentSnapshot, Milestone, OrderTerms, PackingChange, PackingLine, PurchaseStatus } from '@jahaaz/shared';
+import type { ExportDocumentKind, ExportDocumentSnapshot, Milestone, OrderTerms, PackingChange, PackingLine, PurchaseStatus, MilestoneKey, ShipmentBooking, ShipmentState } from '@jahaaz/shared';
 import { sql } from 'drizzle-orm';
 import { check, customType, date, index, integer, jsonb, numeric, pgSchema, text, unique, uuid } from 'drizzle-orm/pg-core';
 import { auditCols, jobRun } from './core';
@@ -48,8 +48,23 @@ export const shipment = lgx.table('shipment', {
   packing_reason: text('packing_reason'),
   marks: text('marks'),
   issue_job_id: uuid('issue_job_id').references(() => jobRun.id),
+  /** Booking, routing and containers (Stage 4); null until booked. */
+  booking: jsonb('booking').$type<ShipmentBooking>(),
+  /** Derived from booking and milestones on every change (shipmentState). */
+  state: text('state').$type<ShipmentState>().notNull().default('planned'),
   ...auditCols(),
 }, (t) => [unique('shipment_number_uq').on(t.tenant_id, t.entity_id, t.fy, t.number)]);
+
+/** What happened to a shipment and when (5.3.1, 5.3.2). One row per kind; re-recording moves the date. */
+export const shipmentMilestone = lgx.table('shipment_milestone', {
+  id: uuid('id').primaryKey(),
+  tenant_id: uuid('tenant_id').notNull(),
+  shipment_id: uuid('shipment_id').notNull().references(() => shipment.id),
+  kind: text('kind').$type<MilestoneKey>().notNull(),
+  occurred_on: date('occurred_on').notNull(),
+  note: text('note'),
+  ...auditCols(),
+}, (t) => [unique('shipment_milestone_kind_uq').on(t.shipment_id, t.kind)]);
 
 export const tradeDocument = doc.table('document', {
   id: uuid('id').primaryKey(),

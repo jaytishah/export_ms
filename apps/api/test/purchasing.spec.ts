@@ -1,42 +1,16 @@
 import { afterAll, describe, expect, it } from 'vitest';
-import type { PurchaseOrderView, SavePurchaseOrder, TradeWorkspace } from '@jahaaz/shared';
+import type { PurchaseOrderView, SavePurchaseOrder } from '@jahaaz/shared';
 import { eq } from 'drizzle-orm';
 import { db, runInTenant, systemCtx } from '../src/core/context';
 import { closeDb } from '../src/db/client';
 import { stockEntry } from '../src/db/schema';
-import { A_OWNER, A_SALES, B_OWNER, getApp, login, tenantIdOf } from './helpers';
+import { A_OWNER, A_SALES, B_OWNER, first, getApp, login, salesOrderId, tenantIdOf } from './helpers';
 
 afterAll(async () => {
   await (await getApp()).close();
   await closeDb();
 });
 
-type Agent = Awaited<ReturnType<typeof login>>;
-const first = async (agent: Agent, kind: string, q = '', extra: Record<string, string> = {}) =>
-  (await agent.get(`/v1/masters/${kind}`).query({ q, ...extra }).expect(200)).body.rows[0].id as string;
-
-/** A confirmed sales order for the demo buyer, to buy against. */
-async function salesOrderId(owner: Agent) {
-  const [buyerId, productId, entityId, currencyId, incotermId] = await Promise.all([
-    first(owner, 'buyer', 'Gulf Demo'), first(owner, 'product', 'TILE-PGVT-6060'), first(owner, 'legal_entity'),
-    first(owner, 'currency', 'USD'), first(owner, 'term', 'CIF'),
-  ]);
-  const { body: { id } } = await owner.post('/v1/sales/enquiries').send({ title: 'Order to buy against', buyerId, lines: [{ productId, quantity: '100' }] }).expect(201);
-  const path = `/v1/sales/enquiries/${id}/trade`;
-  const read = async (): Promise<TradeWorkspace> => (await owner.get(path).expect(200)).body;
-  const [{ lineId }] = (await read()).enquiry.lines;
-  await owner.post(`${path}/quote`).send({
-    expectedRevision: 0, entityId, currencyId, incotermId, namedPlace: 'Jebel Ali', paymentTerms: 'TT',
-    validUntil: new Date(Date.now() + 7 * 86_400_000).toISOString().slice(0, 10), fxRate: '80', fxBufferPct: '0', marginPct: '20',
-    freightInr: '0', insuranceInr: '0', taxTreatment: 'lut', lines: [{ lineId, unitCostInr: '400' }],
-  }).expect(201);
-  for (const action of ['approve', 'mark_sent'] as const) await owner.post(`${path}/quote/status`).send({ action, revision: 1 }).expect(201);
-  await owner.post(`${path}/quote/status`).send({ action: 'accept', revision: 1, reference: 'Email' }).expect(201);
-  await owner.post(`${path}/proforma`).send({}).expect(201);
-  await owner.post(`${path}/order`).send({}).expect(201);
-  const order = (await read()).order!;
-  return { enquiryId: id as string, number: order.number, id: order.id };
-}
 
 describe('purchase orders', () => {
   it('drafts, edits, approves, sends and cancels a back-to-back PO with totals, PDF and isolation', async () => {

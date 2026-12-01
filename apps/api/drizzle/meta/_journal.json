@@ -134,6 +134,13 @@
       "when": 1796098345553,
       "tag": "0018_stock_reservation",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1796099763373,
+      "tag": "0019_shipment_logistics",
+      "breakpoints": true
     }
   ]
 }

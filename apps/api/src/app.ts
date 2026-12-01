@@ -20,6 +20,7 @@ import { PipelineController, PipelineService } from './modules/pipeline';
 import { SalesListsController } from './modules/sales-lists';
 import { SamplesController } from './modules/samples';
 import { TasksController } from './modules/tasks';
+import { ShipmentsController } from './modules/shipments';
 import { GoodsReceiptsController, InventoryController, StockMovesController, StockReservationsController } from './modules/inventory';
 import { PurchasingController, PurchasingSalesOrdersController } from './modules/purchasing';
 import { TradeController } from './modules/trade-controller';
@@ -50,7 +51,7 @@ class HealthController {
   controllers: [
     HealthController, AuthController, MastersController, AdminController, ImportsController, SearchController, AuditController,
     CommentsController, FilesController, AttachmentsController, NotificationsController, CustomFieldsController,
-    SavedViewsController, SettingsController, ClocksController, EnquiriesController, TradeController, PipelineController, SalesListsController, SamplesController, TasksController, PurchasingController, PurchasingSalesOrdersController, GoodsReceiptsController, InventoryController, StockMovesController, StockReservationsController,
+    SavedViewsController, SettingsController, ClocksController, EnquiriesController, TradeController, PipelineController, SalesListsController, SamplesController, TasksController, PurchasingController, PurchasingSalesOrdersController, GoodsReceiptsController, InventoryController, StockMovesController, StockReservationsController, ShipmentsController,
   ],
   providers: [
     AuthService, MastersService, ImportService, TradeService, TradeDocumentsService, PipelineService,
