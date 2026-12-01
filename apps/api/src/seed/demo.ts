@@ -42,6 +42,8 @@ async function main() {
     const issued = await issueDemoDocuments(a, app.get(TradeDocumentsService));
     await seedDemoLeads(a);
     await assignDemoBuyers();
+  await seedDemoCalendar(a);
+    await seedDemoCalendar(a);
     await seedDemoQuality(a);
     await seedDemoJobWork(a);
     console.log(JSON.stringify({ level: 'info', msg: 'demo activity already present', documentsIssuedFor: issued }));
@@ -324,6 +326,25 @@ async function assignDemoBuyers() {
   await sysDb().execute(sql`update mdm.buyer b set owner_id = u.id, updated_at = now() from core."user" u
     where u.email = 'sales@demo.jahaaz.local' and b.owner_id is distinct from u.id
       and b.tenant_id = (select m.tenant_id from core.membership m where m.user_id = u.id limit 1)`);
+}
+
+/** Meetings over the next two weeks and this month's targets, for the Calendar page. Skips if any meeting exists. */
+async function seedDemoCalendar(a: Agent) {
+  if (((await ok(a.get('/v1/appointments').query({ days: 60 }), 'appointments')) as unknown[]).length) return;
+  const at = (days: number, istTime: string) => new Date(`${ist(days)}T${istTime}:00+05:30`).toISOString();
+  for (const m of [
+    { title: 'Price call: 2 × 40HC GVT trial order', withName: 'Yusuf Al Farsi (Muscat Tile Centre)', startsAt: at(0, '16:30'), timeZone: 'Asia/Muscat', kind: 'video', meetingLink: 'https://meet.example.com/jahaaz-yusuf', minutes: 30 },
+    { title: 'Distributor terms for Bavaria', withName: 'Daniel Weber (Weber Fliesen)', startsAt: at(1, '14:00'), timeZone: 'Europe/Berlin', kind: 'video', meetingLink: 'https://meet.example.com/jahaaz-weber', minutes: 45 },
+    { title: 'Site visit follow-up, Dubai Hills project', withName: 'Ahmed Khan (AK Builders)', startsAt: at(2, '12:00'), timeZone: 'Asia/Dubai', kind: 'call', minutes: 20 },
+    { title: 'Quarterly reorder review', withName: 'Megan Carter (Brightline)', startsAt: at(3, '19:30'), timeZone: 'America/Chicago', kind: 'video', meetingLink: 'https://meet.example.com/jahaaz-brightline', minutes: 30 },
+    { title: 'Factory visit and slab inspection', withName: 'Hamad Al Thani (Doha Elite)', startsAt: at(6, '11:00'), timeZone: 'Asia/Qatar', kind: 'visit', minutes: 120 },
+    { title: 'Stand meetings at Coverings', withName: 'Trade fair visitors', startsAt: at(10, '20:00'), timeZone: 'America/New_York', kind: 'trade_fair', minutes: 240 },
+  ]) await ok(a.post('/v1/appointments').send(m), `meeting ${m.title}`);
+  const people = (await ok(a.get('/v1/people'), 'people')) as { userId: string; name: string }[];
+  const month = new Date().toISOString().slice(0, 7);
+  for (const [i, p] of people.entries()) {
+    await ok(a.post('/v1/targets').send({ userId: p.userId, month, currency: 'USD', orderValue: i === 0 ? '120000' : '80000', qualifiedLeads: i === 0 ? 12 : 8 }), `target ${p.name}`);
+  }
 }
 
 main().catch(async (e) => {
