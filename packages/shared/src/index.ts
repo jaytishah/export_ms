@@ -9,6 +9,8 @@ export * from './purchasing';
 export * from './calc';
 export * from './procure';
 export * from './production';
+export * from './planning';
+export * from './quality';
 export * from './shipping';
 export * from './finance';
 export * from './growth';
