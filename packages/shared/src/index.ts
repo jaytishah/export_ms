@@ -11,3 +11,4 @@ export * from './procure';
 export * from './production';
 export * from './shipping';
 export * from './finance';
+export * from './growth';
