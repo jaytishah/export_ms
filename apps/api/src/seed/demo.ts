@@ -44,6 +44,7 @@ async function main() {
   await assignDemoBuyers();
     await assignDemoBuyers();
     await seedDemoQuality(a);
+    await seedDemoJobWork(a);
     console.log(JSON.stringify({ level: 'info', msg: 'demo activity already present', documentsIssuedFor: issued }));
     await app.close(); await closeDb(); return;
   }
@@ -237,6 +238,7 @@ async function main() {
   await issueDemoDocuments(a, app.get(TradeDocumentsService));
   await seedDemoLeads(a);
   await seedDemoQuality(a);
+  await seedDemoJobWork(a);
   console.log(JSON.stringify({ level: 'info', msg: 'demo activity seeded', enquiries: Object.keys(deals).length, shipments: Object.keys(shipped).length }));
   await app.close();
   await closeDb();
@@ -351,4 +353,27 @@ async function seedDemoQuality(a: Agent) {
   await inspect({ stage: 'pre_shipment', productId: gvt, batch: 'WO-2611-G1', lotSize: 388, sampleSize: 50, acceptNo: 3, major: 1, minor: 6, workOrderId: done, note: 'Shade, calibre and flatness checked against buyer spec' });
   await inspect({ stage: 'in_process', productId: slab, batch: 'WO-2612-S1', lotSize: 120, sampleSize: 32, acceptNo: 2, major: 4, minor: 3, workOrderId: running, note: 'Polish gloss below 85 GU on 4 slabs' });
   await ok(a.post('/v1/quality/holds').send({ productId: glazeAlt, locationId: morbi, batch: 'GLZ-2609', reason: 'Awaiting lab report on frit fusion range' }), 'hold');
+}
+
+/** Job-work demo: slabs out for edge rectification, one partial return in, one challan still out. Skips if any order exists. */
+async function seedDemoJobWork(a: Agent) {
+  if ((await ok<unknown[]>(a.get('/v1/production/job-work'), 'jw check')).length) return;
+  const find = async (kind: string, q: string) => {
+    const rows: { id: string; sku?: string }[] = (await ok(a.get(`/v1/masters/${kind}`).query({ q }), `find ${kind} ${q}`)).rows ?? [];
+    const row = kind === 'product' ? rows.find((r) => r.sku === q) : rows[0];
+    if (!row) throw new Error(`demo seed: no ${kind} matching "${q}"`);
+    return row.id;
+  };
+  const [entityId, morbi, slab, hs, box] = await Promise.all([find('legal_entity', ''), find('location', 'Morbi'), find('product', 'TILE-SLAB-60120'), find('hs_code', '69072100'), find('uom', 'BOX')]);
+  const raw = (await ok(a.post('/v1/masters/product').send({ sku: 'SLAB-60120-RAW', name: 'Porcelain slab 600×1200 mm, unrectified', hs_code_id: hs, base_uom_id: box, batch_tracked: true, expiry_tracked: false, scomet_flag: false }), 'raw slab')).id as string;
+  await ok(a.post('/v1/inventory/adjustments').send({ productId: raw, locationId: morbi, batch: 'RAW-2611', quantity: '900', reason: 'Opening stock from physical count (demo)' }), 'raw stock');
+  const worker = (await ok(a.post('/v1/masters/party').send({ kind: 'job_worker', legal_name: 'Shree Ambica Rectification Works' }), 'job worker')).id as string;
+  const { id } = await ok(a.post('/v1/production/job-work').send({
+    entityId, partyId: worker, process: 'Edge rectification and calibration', inputProductId: raw, outputProductId: slab, locationId: morbi,
+    yieldPct: '97', allowedWastagePct: '1.5', ratePerUnit: '18', note: 'Rate per box returned; transport by party',
+  }), 'job work');
+  const day = (n: number) => new Date(Date.now() + 5.5 * 3_600_000 + n * 86_400_000).toISOString().slice(0, 10);
+  await ok(a.post(`/v1/production/job-work/${id}/send`).send({ version: 1, quantity: '500', batch: 'RAW-2611', sentOn: day(-12), vehicle: 'GJ-36-T-4471' }), 'challan 1');
+  await ok(a.post(`/v1/production/job-work/${id}/send`).send({ version: 2, quantity: '300', batch: 'RAW-2611', sentOn: day(-4), vehicle: 'GJ-36-T-4471' }), 'challan 2');
+  await ok(a.post(`/v1/production/job-work/${id}/receive`).send({ version: 3, processedQty: '465.6', wastageQty: '6', batch: 'JW-2611-R1', receivedOn: day(-2), partyChallan: 'SARW/118' }), 'return');
 }
