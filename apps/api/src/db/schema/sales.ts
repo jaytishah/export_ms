@@ -140,3 +140,35 @@ export const leadRule = sales.table('lead_rule', {
   last_run_at: timestamp('last_run_at', { withTimezone: true }),
   ...auditCols(),
 });
+
+/** Buyer and lead meetings (1.2.6). */
+export const appointment = sales.table('appointment', {
+  id: uuid('id').primaryKey(),
+  tenant_id: uuid('tenant_id').notNull(),
+  title: text('title').notNull(),
+  starts_at: timestamp('starts_at', { withTimezone: true }).notNull(),
+  minutes: integer('minutes').notNull().default(30),
+  time_zone: text('time_zone').notNull(),
+  kind: text('kind').$type<'call' | 'video' | 'visit' | 'trade_fair'>().notNull(),
+  meeting_link: text('meeting_link'),
+  lead_id: uuid('lead_id').references(() => lead.id),
+  buyer_id: uuid('buyer_id').references(() => buyer.id),
+  with_name: text('with_name').notNull(),
+  notes: text('notes'),
+  owner_id: uuid('owner_id'),
+  status: text('status').$type<'scheduled' | 'done' | 'cancelled'>().notNull().default('scheduled'),
+  outcome: text('outcome'),
+  ...auditCols(),
+}, (t) => [index('appointment_when_idx').on(t.tenant_id, t.starts_at)]);
+
+/** Monthly target per salesperson (1.2.6). */
+export const salesTarget = sales.table('target', {
+  id: uuid('id').primaryKey(),
+  tenant_id: uuid('tenant_id').notNull(),
+  user_id: uuid('user_id').notNull(),
+  month: text('month').notNull(),
+  currency: text('currency').notNull(),
+  order_value: numeric('order_value', { precision: 18, scale: 2 }).notNull(),
+  qualified_leads: integer('qualified_leads').notNull().default(0),
+  ...auditCols(),
+}, (t) => [unique('target_user_month_uq').on(t.tenant_id, t.user_id, t.month)]);

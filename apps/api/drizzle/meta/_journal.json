@@ -183,6 +183,13 @@
       "when": 1796117998237,
       "tag": "0025_job_work",
       "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1796118911966,
+      "tag": "0026_appointments_targets",
+      "breakpoints": true
     }
   ]
 }

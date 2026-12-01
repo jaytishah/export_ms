@@ -106,3 +106,40 @@ export function ruleMatches(c: LeadRuleConfig['conditions'], l: { source: LeadSo
 
 /** Round robin: the run count picks whose turn it is. */
 export const nextAssignee = (assignTo: string[], runs: number) => (assignTo.length ? assignTo[runs % assignTo.length]! : null);
+
+/** A call or meeting with a buyer or lead (1.2.6), stored in UTC and shown in both time zones. */
+export const AppointmentSchema = z.object({
+  title: z.string().trim().min(2, 'Say what the meeting is about').max(160),
+  startsAt: z.iso.datetime({ offset: true }),
+  minutes: z.number().int().min(10).max(480).default(30),
+  /** IANA zone of the other party, e.g. Asia/Dubai, so the invite reads in their local time. */
+  timeZone: z.string().trim().min(3).max(60).default('Asia/Kolkata'),
+  kind: z.enum(['call', 'video', 'visit', 'trade_fair']).default('video'),
+  meetingLink: z.url().optional().or(z.literal('').transform(() => undefined)),
+  leadId: z.uuid().optional(), buyerId: z.uuid().optional(),
+  withName: z.string().trim().min(2).max(120),
+  notes: z.string().trim().max(1000).optional(),
+});
+export type AppointmentInput = z.input<typeof AppointmentSchema>;
+export interface AppointmentView {
+  id: string; title: string; startsAt: string; minutes: number; timeZone: string; kind: 'call' | 'video' | 'visit' | 'trade_fair';
+  meetingLink: string | null; leadId: string | null; buyerId: string | null; withName: string; notes: string | null; ownerName: string | null;
+  status: 'scheduled' | 'done' | 'cancelled'; outcome: string | null;
+}
+
+/** Wall-clock time of an instant in a time zone, e.g. "Tue 2 Dec, 14:30". */
+export function localTime(iso: string, timeZone: string) {
+  return new Date(iso).toLocaleString('en-GB', { timeZone, weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', hour12: false });
+}
+
+/** Monthly sales target per person (1.2.6): won order value and new qualified leads. */
+export const TargetSchema = z.object({
+  userId: z.uuid(), month: z.string().regex(/^\d{4}-\d{2}$/, 'Use YYYY-MM'),
+  currency: z.string().trim().length(3).toUpperCase().default('USD'),
+  orderValue: z.string().trim().regex(/^\d{1,12}(\.\d{1,2})?$/, 'Enter an amount'),
+  qualifiedLeads: z.number().int().min(0).max(10_000).default(0),
+});
+export interface TargetProgress {
+  id: string; userId: string; name: string; month: string; currency: string;
+  orderValue: string; wonValue: string; qualifiedLeads: number; qualifiedDone: number; pct: number;
+}
