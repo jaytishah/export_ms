@@ -87,11 +87,11 @@ Source of truth: `tmp/export-feature-map/feature_map.json` (9 domains, 36 cards,
 
 | ID | Feature | Stage | Delivered as | Status | Notes |
 |---|---|---|---|---|---|
-| 2.2.1 | Purchase requests from orders, stock shortages or material planning | 3 | S·A·J | Planned | From SO shortage, reorder level or MRP |
-| 2.2.2 | Multi-vendor RFQs and comparisons by price, lead time, quality and terms | 3 | S·A | Planned | Comparison matrix price/lead time/quality/terms |
+| 2.2.1 | Purchase requests from orders, stock shortages or material planning | 3 | S·A·J | Partial | Draft a purchase order from the reorder suggestions, pre-filled at the suggested quantities (`/purchasing/new?from=reorder`). Requests from SO shortages and MRP planned. |
+| 2.2.2 | Multi-vendor RFQs and comparisons by price, lead time, quality and terms | 3 | S·A | Partial | Weighted comparison of supplier quotes on price, lead time, quality and credit (`compareQuotes`, `procure.test.ts`); Calculators page. Saved RFQs planned. |
 | 2.2.3 | POs, back-to-back SO links, drop-ship, approvals and delivery commitments | 3 | S·A | Partial | Purchase orders to suppliers or job workers with INR lines, GST slabs and totals; optional back-to-back link to a sales order with line copy; draft edits with version checks, approval (`purchase.approve`), sent, closed or cancelled with reason; supplier PDF; register and links from the sales order (`purchasing.test.ts`, `purchasing.spec.ts`, `e2e/stage-3-purchasing`). Drop-ship and delivery commitment tracking are planned. |
 | 2.2.4 | Goods receipt (GRN), supplier dispatch notices, rejects and receipt evidence | 3 | S·A | Partial | GRN against a sent PO: received, accepted and rejected quantities with reasons, batch and supplier challan; over-receipt refused; PO closes when fully received (`purchasing.spec.ts`, `e2e/stage-3-purchasing`). Photo evidence and supplier dispatch notices are planned. |
-| 2.2.5 | PO–invoice and PO–GRN–invoice matching, duplicate and variance review | 3 | S·A | Planned | Match logic + tolerance routing St3; AP posting St5 |
+| 2.2.5 | PO–invoice and PO–GRN–invoice matching, duplicate and variance review | 3 | S·A | Partial | Three-way match of a supplier invoice against PO rates and accepted receipts with tolerances and amount at risk (`threeWayMatch`, `procure.test.ts`) on the PO page; duplicate invoice-number normalisation (`invoiceKey`). Saving invoices and AP posting planned (St5). |
 | 2.2.6 | Purchase returns, vendor credits, service or job-work POs and advances | 3 | S·A | Planned | Advance postings St5 |
 | 2.2.7 | Supplier scorecards, approved products, GST or MSME profile and bank checks | 3 | S·A·J | Planned | Penny-drop bank check via adapter (mock); GSTIN status check adapter |
 
@@ -161,7 +161,7 @@ Source of truth: `tmp/export-feature-map/feature_map.json` (9 domains, 36 cards,
 | 3.4.2 | Pack count, tare, net and gross weights, actual weighbridge entry and CBM | 2→3 | S·A | Partial | Packing defaults from the product master configuration. Changes require an audited reason (`trade.spec.ts`). |
 | 3.4.3 | Buyer marks, GS1/SSCC labels, barcode scans and pick-to-pack validation | 3 | S·A | Partial | GS1 check digit and 18-digit SSCC generation, checked against GS1 published examples (`calc.test.ts`); SSCC list on the Calculators page. Label printing and scan validation planned. |
 | 3.4.4 | Detailed or summary packing lists, load plans and container payload checks | 2→3 | S·A | Planned | St2: detailed + summary packing list. St3: load plan + payload checks |
-| 3.4.5 | 2D/3D stuffing plan, weight distribution, seal checks and VGM | 3 | S·A | Partial | SOLAS method 2 VGM with headroom against max gross mass (`calc.test.ts`); Calculators page. Stuffing plan planned. |
+| 3.4.5 | 2D/3D stuffing plan, weight distribution, seal checks and VGM | 3 | S·A | Partial | SOLAS method 2 VGM and container loadability (best of six orientations, capped by payload, 20GP/40GP/40HC) (`calc.test.ts`); Calculators page. Mixed-load stuffing plan and seal checks planned; 3D view deferred. |
 | 3.4.6 | Dispatch readiness, loading photos and stock posting at billing or stuffing | 3→4 | S·A | Planned | Readiness + loading photos St3; stock posting at billing/stuffing (setting) St4 |
 
 ## Documentation & compliance

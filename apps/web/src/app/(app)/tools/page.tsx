@@ -1,6 +1,6 @@
 'use client';
 import { useState } from 'react';
-import { compareQuotes, gstSplit, importDuty, landedCost, sscc, vgm, type LandedCostBasis, type SupplierQuote } from '@jahaaz/shared';
+import { CONTAINERS, compareQuotes, gstSplit, loadability, type ContainerCode, importDuty, landedCost, sscc, vgm, type LandedCostBasis, type SupplierQuote } from '@jahaaz/shared';
 import { Card, DocField, Field, Input, PageHeader, Select } from '@/components/ui';
 import { fmtAmount } from '@/lib/format';
 
@@ -153,6 +153,38 @@ function LabelsCard() {
   );
 }
 
+function LoadCard() {
+  const [dims, setDims] = useState({ l: '60', w: '60', h: '10', kg: '30' });
+  const [code, setCode] = useState<ContainerCode>('20GP');
+  const [upright, setUpright] = useState(false);
+  const r = attempt(() => loadability({ lengthCm: Number(dims.l), widthCm: Number(dims.w), heightCm: Number(dims.h), grossKg: Number(dims.kg) || 0 }, code, upright));
+  const field = (k: keyof typeof dims, label: string) => num(label, dims[k], (v) => setDims({ ...dims, [k]: v }));
+  return (
+    <Card title="Container loading">
+      <div className="grid grid-cols-2 gap-3">
+        {field('l', 'Carton length (cm)')}{field('w', 'Carton width (cm)')}{field('h', 'Carton height (cm)')}{field('kg', 'Carton gross weight (kg)')}
+        <Field label="Container">
+          <Select value={code} onChange={(e) => setCode(e.target.value as ContainerCode)}>
+            {(Object.keys(CONTAINERS) as ContainerCode[]).map((c) => <option key={c} value={c}>{CONTAINERS[c].label}</option>)}
+          </Select>
+        </Field>
+        <label className="flex items-center gap-2 self-end pb-2 text-[13px]"><input type="checkbox" checked={upright} onChange={(e) => setUpright(e.target.checked)} /> This way up only</label>
+      </div>
+      {'error' in r ? <Problem text={r.error} /> : (
+        <Result>
+          <DocField label="Cartons" value={<b>{r.ok.count.toLocaleString('en-IN')}</b>} />
+          <DocField label="Layout" value={`${r.ok.along} × ${r.ok.across} × ${r.ok.layers} high`} />
+          <DocField label="Limited by" value={r.ok.limitedBy === 'weight' ? 'Payload' : 'Space'} />
+          <DocField label="Volume used" value={`${r.ok.volumeUsedPct}%`} />
+          <DocField label="Payload used" value={`${r.ok.weightUsedPct}%`} />
+          <DocField label="Cargo weight" value={`${fmtAmount(String(r.ok.cargoKg))} kg`} />
+        </Result>
+      )}
+      <p className="mt-2 text-xs text-muted">One carton size, stacked in a grid. Check the actual container&apos;s door plate for its payload.</p>
+    </Card>
+  );
+}
+
 function VgmCard() {
   const [cargo, setCargo] = useState('18500');
   const [dunnage, setDunnage] = useState('150');
@@ -228,9 +260,9 @@ function QuotesCard() {
 export default function ToolsPage() {
   return (
     <div className="space-y-4">
-      <PageHeader title="Calculators"><p className="mt-0.5 text-[13px] text-muted">Import duty, landed cost, domestic GST, supplier quote comparison, carton labels and container weight. Nothing here is saved.</p></PageHeader>
+      <PageHeader title="Calculators"><p className="mt-0.5 text-[13px] text-muted">Import duty, landed cost, domestic GST, supplier quote comparison, container loading, carton labels and container weight. Nothing here is saved.</p></PageHeader>
       <div className="grid items-start gap-4 lg:grid-cols-2">
-        <DutyCard /><GstCard /><LandedCard /><QuotesCard /><LabelsCard /><VgmCard />
+        <DutyCard /><GstCard /><LandedCard /><QuotesCard /><LoadCard /><VgmCard /><LabelsCard />
       </div>
     </div>
   );

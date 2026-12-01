@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { allocate, fifoIssue, gs1CheckDigit, gstSplit, importDuty, landedCost, sscc, vgm, weightedAverage } from './calc';
+import { allocate, fifoIssue, gs1CheckDigit, gstSplit, importDuty, landedCost, loadability, sscc, vgm, weightedAverage } from './calc';
 
 describe('allocation and landed cost', () => {
   it('splits so the parts always sum to the whole', () => {
@@ -64,5 +64,22 @@ describe('container and valuation', () => {
       .toEqual({ cost: '80.00', layers: [{ quantity: '5', unitCost: '6' }] });
     expect(() => fifoIssue([{ quantity: '1', unitCost: '5' }], '2')).toThrow();
     expect(weightedAverage('10', '5', '10', '7')).toBe('6.0000');
+  });
+});
+
+describe('container loadability', () => {
+  it('finds the best orientation and stops at the payload', () => {
+    const tiles = loadability({ lengthCm: 60, widthCm: 60, heightCm: 10, grossKg: 30 }, '20GP');
+    // space alone: 9 × 3 × 23 = 621 boxes flat; payload 28 200 kg ÷ 30 = 940, so space limits
+    expect(tiles).toMatchObject({ count: 621, limitedBy: 'space' });
+    const heavy = loadability({ lengthCm: 60, widthCm: 60, heightCm: 10, grossKg: 60 }, '20GP');
+    expect(heavy).toMatchObject({ count: 470, limitedBy: 'weight', weightUsedPct: 100 });
+  });
+
+  it('keeps upright-only cartons upright', () => {
+    const tall = { lengthCm: 40, widthCm: 30, heightCm: 100, grossKg: 1 };
+    expect(loadability(tall, '20GP', true).layers).toBe(2);
+    expect(loadability(tall, '20GP').count).toBeGreaterThanOrEqual(loadability(tall, '20GP', true).count);
+    expect(() => loadability({ ...tall, heightCm: 0 }, '20GP')).toThrow();
   });
 });

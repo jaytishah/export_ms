@@ -144,3 +144,39 @@ export function weightedAverage(onHandQty: string, onHandUnitCost: string, inQty
   if (q.lte(0)) return fix(new Dec(inUnitCost), 4);
   return fix(new Dec(onHandQty).times(onHandUnitCost).plus(new Dec(inQty).times(inUnitCost)).div(q), 4);
 }
+
+/** Inner dimensions (cm) and payload (kg) of common ISO containers; check the actual box before stuffing. */
+export const CONTAINERS = {
+  '20GP': { label: "20' standard", lengthCm: 590, widthCm: 235, heightCm: 239, payloadKg: 28_200, tareKg: 2_230 },
+  '40GP': { label: "40' standard", lengthCm: 1203, widthCm: 235, heightCm: 239, payloadKg: 26_700, tareKg: 3_750 },
+  '40HC': { label: "40' high cube", lengthCm: 1203, widthCm: 235, heightCm: 269, payloadKg: 26_460, tareKg: 3_900 },
+} as const;
+export type ContainerCode = keyof typeof CONTAINERS;
+
+/**
+ * Container loadability (3.4.5): the most cartons of one size that fit as a uniform grid in any of the six
+ * orientations (or only upright when the carton must not be tipped), capped by payload. A planning
+ * estimate: real stuffing loses a little to door clearance and mixed loads.
+ */
+export function loadability(carton: { lengthCm: number; widthCm: number; heightCm: number; grossKg: number }, code: ContainerCode, uprightOnly = false) {
+  const box = CONTAINERS[code];
+  const { lengthCm: l, widthCm: w, heightCm: h } = carton;
+  if (![l, w, h].every((d) => d > 0) || carton.grossKg < 0) throw new Error('Carton dimensions must be above zero');
+  const turns: [number, number, number][] = uprightOnly ? [[l, w, h], [w, l, h]] : [[l, w, h], [l, h, w], [w, l, h], [w, h, l], [h, l, w], [h, w, l]];
+  let best = { count: 0, along: 0, across: 0, layers: 0 };
+  for (const [a, b, c] of turns) {
+    const along = Math.floor(box.lengthCm / a), across = Math.floor(box.widthCm / b), layers = Math.floor(box.heightCm / c);
+    const count = along * across * layers;
+    if (count > best.count) best = { count, along, across, layers };
+  }
+  const byWeight = carton.grossKg > 0 ? Math.floor(box.payloadKg / carton.grossKg) : Infinity;
+  const count = Math.min(best.count, byWeight);
+  const cartonCbm = (l * w * h) / 1e6;
+  const boxCbm = (box.lengthCm * box.widthCm * box.heightCm) / 1e6;
+  return {
+    ...best, count, limitedBy: byWeight < best.count ? ('weight' as const) : ('space' as const),
+    volumeUsedPct: Math.round(((count * cartonCbm) / boxCbm) * 1000) / 10,
+    weightUsedPct: Math.round(((count * carton.grossKg) / box.payloadKg) * 1000) / 10,
+    cargoKg: Math.round(count * carton.grossKg * 100) / 100,
+  };
+}
