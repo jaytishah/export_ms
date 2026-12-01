@@ -164,3 +164,58 @@ export function jobWorkReconciliation(r: { sent: string; processedReturned: stri
     overReturned: withParty.lt(0),
   };
 }
+
+const qty = z.string().trim().regex(/^\d{1,12}(\.\d{1,6})?$/, 'Enter a quantity');
+const pct = z.string().trim().regex(/^\d{1,3}(\.\d{1,2})?$/, 'Enter a percentage').refine((v) => Number(v) <= 100, 'At most 100%');
+const isoDate = z.iso.date('Enter a date');
+
+/** Job-work order (3.3.1): material sent to a job worker for a process, returned as processed goods. */
+export const SaveJobWorkSchema = z.object({
+  entityId: z.uuid('Choose the company'),
+  partyId: z.uuid('Choose the job worker'),
+  process: z.string().trim().min(2, 'Name the process').max(120),
+  inputProductId: z.uuid('Choose the material sent'),
+  outputProductId: z.uuid('Choose the product returned'),
+  locationId: z.uuid('Choose the location material leaves from and returns to'),
+  goodsKind: z.enum(['input', 'capital_goods']).default('input'),
+  yieldPct: pct.refine((v) => Number(v) > 0, 'Yield must be above 0'),
+  allowedWastagePct: pct.default('0'),
+  ratePerUnit: z.string().trim().regex(/^\d{1,12}(\.\d{1,4})?$/, 'Enter a rate').default('0'),
+  note: z.string().trim().max(500).optional(),
+});
+export type SaveJobWork = z.input<typeof SaveJobWorkSchema>;
+
+export const JobWorkSendSchema = z.object({
+  version: z.number().int().positive(),
+  quantity: qty.refine((v) => /[1-9]/.test(v), 'Enter a quantity above zero'),
+  batch: z.string().trim().max(60).optional(),
+  sentOn: isoDate,
+  vehicle: z.string().trim().max(40).optional(),
+});
+export const JobWorkReceiveSchema = z.object({
+  version: z.number().int().positive(),
+  processedQty: qty.default('0'),
+  unprocessedQty: qty.default('0'),
+  wastageQty: qty.default('0'),
+  batch: z.string().trim().max(60).optional(),
+  receivedOn: isoDate,
+  partyChallan: z.string().trim().max(60).optional(),
+}).refine((v) => [v.processedQty, v.unprocessedQty, v.wastageQty].some((q) => /[1-9]/.test(q)), { path: ['processedQty'], message: 'Enter what came back' });
+
+export type JobWorkStatus = 'open' | 'closed';
+export interface JobWorkMovement {
+  id: string; kind: 'sent' | 'processed' | 'unprocessed' | 'wastage'; quantity: string; batch: string | null; challan: string | null;
+  on: string; dueOn: string | null; daysLeft: number | null;
+}
+export interface JobWorkView {
+  id: string; version: number; number: string; status: JobWorkStatus; partyId: string; partyName: string; process: string;
+  inputProductId: string; inputSku: string; inputName: string; outputProductId: string; outputSku: string; outputName: string; unit: string;
+  locationId: string; locationName: string; goodsKind: 'input' | 'capital_goods'; yieldPct: string; allowedWastagePct: string; ratePerUnit: string;
+  note: string | null; movements: JobWorkMovement[];
+  totals: { sent: string; processedReturned: string; unprocessedReturned: string; wastage: string };
+  reconciliation: ReturnType<typeof jobWorkReconciliation>; amountPayable: string; overdue: boolean; createdAt: string;
+}
+export interface JobWorkRow {
+  id: string; number: string; status: JobWorkStatus; partyName: string; process: string; inputSku: string; outputSku: string;
+  sent: string; processedReturned: string; nextDue: string | null;
+}

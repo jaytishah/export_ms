@@ -23,9 +23,10 @@ import { TasksController } from './modules/tasks';
 import { ShipmentsController } from './modules/shipments';
 import { FinanceController } from './modules/finance';
 import { AiController } from './modules/ai';
-import { LeadsController, PublicLeadFormsController } from './modules/leads';
+import { LeadRulesController, LeadsController, PublicLeadFormsController } from './modules/leads';
 import { BomsController, MrpController, TraceController, WorkOrdersController } from './modules/production';
 import { QualityController } from './modules/quality';
+import { JobWorkController } from './modules/job-work';
 import { GoodsReceiptsController, InventoryController, StockMovesController, StockReservationsController } from './modules/inventory';
 import { PurchasingController, PurchasingSalesOrdersController } from './modules/purchasing';
 import { TradeController } from './modules/trade-controller';
@@ -56,7 +57,7 @@ class HealthController {
   controllers: [
     HealthController, AuthController, MastersController, AdminController, ImportsController, SearchController, AuditController,
     CommentsController, FilesController, AttachmentsController, NotificationsController, CustomFieldsController,
-    SavedViewsController, SettingsController, ClocksController, EnquiriesController, TradeController, PipelineController, SalesListsController, SamplesController, TasksController, PurchasingController, PurchasingSalesOrdersController, GoodsReceiptsController, InventoryController, StockMovesController, StockReservationsController, ShipmentsController, FinanceController, AiController, LeadsController, PublicLeadFormsController, BomsController, WorkOrdersController, MrpController, TraceController, QualityController,
+    SavedViewsController, SettingsController, ClocksController, EnquiriesController, TradeController, PipelineController, SalesListsController, SamplesController, TasksController, PurchasingController, PurchasingSalesOrdersController, GoodsReceiptsController, InventoryController, StockMovesController, StockReservationsController, ShipmentsController, FinanceController, AiController, LeadRulesController, LeadsController, PublicLeadFormsController, BomsController, WorkOrdersController, MrpController, TraceController, QualityController, JobWorkController,
   ],
   providers: [
     AuthService, MastersService, ImportService, TradeService, TradeDocumentsService, PipelineService,
