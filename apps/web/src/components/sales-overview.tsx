@@ -2,7 +2,8 @@
 
 import { useQuery } from '@tanstack/react-query';
 import Link from 'next/link';
-import type { SalesOverview as Overview } from '@jahaaz/shared';
+import { Dec, type RealisationRow, type SalesOverview as Overview } from '@jahaaz/shared';
+import { useMe } from '@/lib/providers';
 import { BarList, Donut, SERIES, foldSlices } from '@/components/charts';
 import { Card, ErrorNote, Spinner } from '@/components/ui';
 import { api } from '@/lib/api';
@@ -27,6 +28,16 @@ export function SalesHeadline({ className }: { className?: string }) {
   const lead = d?.pipeline[0];
   const count = (o: string) => d?.stages.filter((s) => s.outcome === o).reduce((n, s) => n + s.deals, 0) ?? 0;
   const won = count('won'), lost = count('lost');
+  const { data: me } = useMe();
+  const fin = useQuery({ queryKey: ['finance', 'realisation'], queryFn: () => api<RealisationRow[]>('/v1/finance/realisation'), enabled: !!me?.permissions.includes('finance.read') });
+  const owed = (() => {
+    const rows = (fin.data ?? []).filter((r) => r.status !== 'not_shipped' && new Dec(r.outstandingFc).gt(0));
+    if (!rows.length) return null;
+    const cur = rows[0]!.currency;
+    const total = rows.filter((r) => r.currency === cur).reduce((n, r) => n.plus(r.outstandingFc), new Dec(0));
+    const late = rows.filter((r) => r.status === 'overdue').length;
+    return { value: `${cur} ${fmtAmount(total.toFixed(2), 0)}`, sub: late ? `${late} past the FEMA deadline` : `${rows.length} shipments awaiting payment` };
+  })();
   return (
     <section className={`overflow-hidden rounded-xl bg-gradient-to-br from-navy-950 via-navy-900 to-teal-800 p-2 shadow-sm ${className ?? ''}`}>
       {data.isPending ? <div className="p-4"><Spinner label="Loading sales overview" /></div> : !d ? <div className="bg-white p-4"><ErrorNote error={data.error} /></div> : (
@@ -36,8 +47,10 @@ export function SalesHeadline({ className }: { className?: string }) {
           <Kpi label="Weighted forecast" href="/sales/pipeline" value={lead ? `${lead.currency} ${fmtAmount(lead.weighted, 0)}` : '—'}
             sub="Value × stage probability" />
           <Kpi label="Open deals" href="/sales/enquiries" value={String(count('open'))} sub={`${won} won · ${lost} lost`} />
-          <Kpi label="Win rate" href="/sales/pipeline" value={won + lost ? `${Math.round((won / (won + lost)) * 100)}%` : '—'}
-            sub={won + lost ? `Of ${won + lost} closed deals` : 'No closed deals yet'} />
+          {owed ? <Kpi label="Owed by buyers" href="/finance" value={owed.value} sub={owed.sub} /> : (
+            <Kpi label="Win rate" href="/sales/pipeline" value={won + lost ? `${Math.round((won / (won + lost)) * 100)}%` : '—'}
+              sub={won + lost ? `Of ${won + lost} closed deals` : 'No closed deals yet'} />
+          )}
         </div>
       )}
     </section>

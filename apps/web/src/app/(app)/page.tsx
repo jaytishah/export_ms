@@ -8,6 +8,7 @@ import { api, qs, type ListResponse, type Row } from '@/lib/api';
 import { daysUntil, fmtDate, fmtDateTime } from '@/lib/format';
 import { useMe } from '@/lib/providers';
 import { Donut } from '@/components/charts';
+import { ShipmentLane } from '@/components/shipment-lane';
 import { NeedsAttention, SalesCharts, SalesHeadline } from '@/components/sales-overview';
 import { MyTasks } from '@/components/tasks';
 import { Badge, Card, Empty, PageHeader, Spinner, cx } from '@/components/ui';
@@ -57,15 +58,29 @@ export default function HomePage() {
   const notes = useQuery({ queryKey: ['notifications'], queryFn: () => api<Notification[]>('/v1/notifications') });
   const doneCount = counts.filter((c) => (c.data?.total ?? 0) > 0).length;
   const hour = new Date().getHours();
+  const weekDue = clocks.data ? clocks.data.filter((c) => { const d = daysUntil(c.due_at); return d >= 0 && d <= 7; }).length : null;
+  const overdue = clocks.data?.filter((c) => daysUntil(c.due_at) < 0).length ?? 0;
   const sales = !!me.data?.permissions.includes('buyers.read') && me.data.permissions.includes('products.read');
 
   return (
     <>
       <PageHeader
-        eyebrow={new Date().toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}
+        eyebrow={<span className="font-mono tracking-[0.08em] uppercase">{new Date().toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</span>}
         title={`Good ${hour < 12 ? 'morning' : hour < 17 ? 'afternoon' : 'evening'}, ${me.data?.user.name.split(' ')[0] ?? ''}`}
-      />
+        actions={(
+          <div className="flex flex-wrap gap-2">
+            {me.data?.permissions.includes('buyers.write') && <Link href="/sales/enquiries" className="inline-flex h-8 items-center rounded-md bg-teal-700 px-3 text-[13px] font-medium text-white hover:bg-teal-800">New enquiry</Link>}
+            {me.data?.permissions.includes('finance.write') && <Link href="/finance" className="inline-flex h-8 items-center rounded-md border border-line bg-white px-3 text-[13px] font-medium hover:bg-paper">Record a payment</Link>}
+          </div>
+        )}>
+        {weekDue !== null && (
+          <p className="mt-1 text-[13px] text-muted">
+            {weekDue === 0 ? 'Nothing falls due in the next 7 days.' : <><b className="font-semibold text-ink">{weekDue} {weekDue === 1 ? 'deadline' : 'deadlines'}</b> in the next 7 days{overdue ? <>, <b className="font-semibold text-bad">{overdue} overdue</b></> : ''}.</>}
+          </p>
+        )}
+      </PageHeader>
       {sales && <SalesHeadline className="mb-4" />}
+      {me.data?.permissions.includes('shipments.read') && <div className="mb-4"><ShipmentLane /></div>}
       <div className="mb-4 grid items-start gap-4 md:grid-cols-2 xl:grid-cols-3">
         {sales && <SalesCharts />}
         <Card title="Deadlines by urgency">
