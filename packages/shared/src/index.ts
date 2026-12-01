@@ -8,4 +8,6 @@ export * from './trade';
 export * from './purchasing';
 export * from './calc';
 export * from './procure';
+export * from './production';
 export * from './shipping';
+export * from './finance';
