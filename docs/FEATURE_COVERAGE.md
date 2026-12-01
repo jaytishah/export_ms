@@ -136,11 +136,11 @@ Source of truth: `tmp/export-feature-map/feature_map.json` (9 domains, 36 cards,
 | ID | Feature | Stage | Delivered as | Status | Notes |
 |---|---|---|---|---|---|
 | 3.2.1 | MRP from sales demand, lead times, available stock and open POs | 3 | S·A·J | Planned | MRP run job |
-| 3.2.2 | Multi-level BOM and recipes with versions, substitutes and scrap norms | 3 | S·A | Planned |  |
+| 3.2.2 | Multi-level BOM and recipes with versions, substitutes and scrap norms | 3 | S·A | Partial | Versioned BOMs (draft → active → superseded, one active per product), line and process scrap norms, named substitutes, multi-level explosion to bought-in items with sub-assemblies deepest first, cycles refused on activation (`production.test.ts`; `production.spec.ts` written, not yet run). Recipe yields by weight planned. |
 | 3.2.3 | Routing, work centres, capacity, supervisors and production schedules | 3 | S·A | Planned |  |
-| 3.2.4 | Work orders, production sheets, material issue and finished goods receipt | 3 | S·A | Planned |  |
-| 3.2.5 | Process and batch reports, yield, by-products, scrap and recoverable rejects | 3 | S·A | Planned | Yield tolerance review (BR-17) |
-| 3.2.6 | Work-in-progress valuation, production cost roll-up and SION tracking | 3→5 | S·A | Planned | WIP + cost roll-up St3; SION consumption vs AA ledger St5 |
+| 3.2.4 | Work orders, production sheets, material issue and finished goods receipt | 3 | S·A | Partial | Numbered work orders on the active BOM version: release, material issue against the BOM (substitutes count toward their component) drawing down plant stock under the stock lock, good output posted to stock by batch, cancel refused once stock has moved (`production.spec.ts`, not yet run). Printable production sheet planned. |
+| 3.2.5 | Process and batch reports, yield, by-products, scrap and recoverable rejects | 3 | S·A | Partial | Output reports with good and scrap quantities, scrap reason required, batch; yield vs good + scrap and plan attainment, flagged below a 95% tolerance (BR-17) (`production.test.ts`). By-products and recoverable rejects planned. |
+| 3.2.6 | Work-in-progress valuation, production cost roll-up and SION tracking | 3→5 | S·A | Partial | `costRollup`: material at unit cost plus conversion, spread over good output only (`production.test.ts`). WIP valuation needs cost layers on the stock ledger; SION consumption vs AA ledger St5. |
 
 ### Job work & quality
 

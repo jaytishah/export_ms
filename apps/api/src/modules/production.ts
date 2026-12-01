@@ -77,11 +77,18 @@ export class BomsController {
     const view = await loadBom(id);
     const boms = await activeBoms();
     boms.set(view.productId, { id, outputQty: view.outputQty, scrapPct: view.scrapPct, lines: view.lines });
+    let out: ReturnType<typeof explodeBom>;
     try {
-      return explodeBom(view.productId, qty, (p) => boms.get(p));
+      out = explodeBom(view.productId, qty, (p) => boms.get(p));
     } catch (e) {
       throw conflict((e as Error).message);
     }
+    const ids = [...out.bought, ...out.made].map((x) => x.productId);
+    const names = ids.length ? await db().select({ id: product.id, sku: sql<string>`${product.sku}`, description: sql<string>`${product.name}`, unit: sql<string>`${uom.code}` })
+      .from(product).innerJoin(uom, eq(uom.id, sql`${product.base_uom_id}`)).where(inArray(product.id, ids)) : [];
+    const info = new Map(names.map((n) => [n.id, n]));
+    const named = (rows: { productId: string; quantity: string }[]) => rows.map((r) => ({ ...r, sku: info.get(r.productId)?.sku ?? '', description: info.get(r.productId)?.description ?? '', unit: info.get(r.productId)?.unit ?? '' }));
+    return { bought: named(out.bought), made: named(out.made) };
   }
 
   /** Saves a new draft version. Earlier versions are never edited, so past work orders stay reproducible. */

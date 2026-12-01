@@ -37,7 +37,7 @@ describe('bills of materials and work orders', () => {
     const view: BomView = (await owner.get(`/v1/production/boms/${v1.id}`).expect(200)).body;
     expect(view).toMatchObject({ status: 'active', version: 1, outputQty: '10', lines: [{ sku: 'RM-CLAY', quantity: '135' }, { sku: 'RM-GLAZE', substituteSku: 'RM-GLAZE-ALT' }] });
     expect((await owner.get(`/v1/production/boms/${v1.id}/explode`).query({ qty: '100' }).expect(200)).body.bought)
-      .toEqual(expect.arrayContaining([{ productId: clay, quantity: '1445.85' }, { productId: glaze, quantity: '15.3' }]));
+      .toEqual(expect.arrayContaining([expect.objectContaining({ productId: clay, quantity: '1445.85', sku: 'RM-CLAY' }), expect.objectContaining({ productId: glaze, quantity: '15.3' })]));
 
     // Clay made from the tile would be a cycle.
     const { body: loop } = await owner.post('/v1/production/boms').send({ productId: clay, outputQty: '1', lines: [{ componentId: tile, quantity: '1' }] }).expect(201);
