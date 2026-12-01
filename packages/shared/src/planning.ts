@@ -1,3 +1,4 @@
+import { z } from 'zod';
 import { Dec } from './money';
 import type { BomShape } from './production';
 import { bomRequirements } from './production';
@@ -83,4 +84,36 @@ export function countVariance(lines: { key: string; book: string; counted: strin
     const needsApproval = !variance.isZero() && (pct === null || new Dec(pct).abs().gt(tolerancePct));
     return { key: l.key, variance: trim(variance), variancePct: pct, needsApproval };
   });
+}
+
+/* ---------- Count sheets (3.1.3) ---------- */
+
+export const OpenCountSchema = z.object({
+  locationId: z.uuid('Choose the location to count'),
+  /** Limit the sheet to some products (a cycle count); empty counts everything in stock there. */
+  productIds: z.array(z.uuid()).max(500).default([]),
+  tolerancePct: z.string().trim().regex(/^\d{1,2}(\.\d{1,2})?$/, 'Enter a percentage').default('0.5'),
+  note: z.string().trim().max(240).optional(),
+});
+export const RecordCountSchema = z.object({
+  version: z.number().int().positive(),
+  lines: z.array(z.object({ lineId: z.uuid(), countedQty: z.string().trim().regex(/^\d{1,12}(\.\d{1,6})?$/, 'Enter the counted quantity') })).min(1).max(500),
+});
+export const PostCountSchema = z.object({
+  version: z.number().int().positive(),
+  /** Required when any variance is beyond tolerance: who approved and why. */
+  approvalNote: z.string().trim().max(500).optional(),
+});
+
+export interface StockCountLineView {
+  id: string; productId: string; sku: string; description: string; unit: string; batch: string | null;
+  bookQty: string; countedQty: string | null; variance: string | null; variancePct: string | null; needsApproval: boolean;
+}
+export interface StockCountView {
+  id: string; version: number; status: 'open' | 'posted' | 'cancelled'; locationId: string; locationName: string; tolerancePct: string;
+  note: string | null; approvalNote: string | null; postedAt: string | null; createdAt: string; lines: StockCountLineView[];
+  summary: { lines: number; counted: number; withVariance: number; needApproval: number };
+}
+export interface StockCountRow {
+  id: string; status: 'open' | 'posted' | 'cancelled'; locationName: string; lines: number; counted: number; createdAt: string; postedAt: string | null;
 }

@@ -19,7 +19,7 @@ export default function StockPage() {
   if (me && !allowed) return <ErrorNote error={new Error('You do not have permission to view stock.')} />;
   return (
     <div className="max-w-5xl space-y-4">
-      <PageHeader title="Stock on hand"><p className="mt-0.5 text-[13px] text-muted">Balances from the stock ledger by product, location and batch. Receipts post here when goods are accepted.</p></PageHeader>
+      <PageHeader title="Stock on hand" actions={<Link href="/inventory/counts" className="inline-flex h-8 items-center rounded-md border border-line bg-white px-3 text-[13px] font-medium hover:bg-navy-100/60">Stock counts</Link>}><p className="mt-0.5 text-[13px] text-muted">Balances from the stock ledger by product, location and batch. Receipts post here when goods are accepted.</p></PageHeader>
       {!!reorder.data?.length && (
         <Card flush className="overflow-x-auto" title={`Reorder suggestions · ${reorder.data.length}`}
           actions={me?.permissions.includes('purchase.write') && <Link href="/purchasing/new?from=reorder" className="text-[13px] font-medium text-teal-700 hover:underline">Draft a purchase order for these</Link>}>
