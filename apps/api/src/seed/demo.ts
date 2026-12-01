@@ -2,6 +2,8 @@ import 'reflect-metadata';
 import { authenticator } from 'otplib';
 import request from 'supertest';
 import { createApp } from '../app';
+import { processNextJob } from '../jobs/queues';
+import { TradeDocumentsService } from '../modules/trade-documents';
 import { closeDb } from '../db/client';
 import { iso6346CheckDigit } from '@jahaaz/shared';
 import { DEMO } from './seed';
@@ -36,7 +38,8 @@ async function main() {
 
   const existing = await ok(a.get('/v1/sales/enquiries').query({ q: 'Demo:' }), 'check');
   if ((existing.total ?? existing.rows?.length ?? 0) > 0) {
-    console.log(JSON.stringify({ level: 'info', msg: 'demo activity already present; nothing to do' }));
+    const issued = await issueDemoDocuments(a, app.get(TradeDocumentsService));
+    console.log(JSON.stringify({ level: 'info', msg: 'demo activity already present', documentsIssuedFor: issued }));
     await app.close(); await closeDb(); return;
   }
 
@@ -225,9 +228,54 @@ async function main() {
   // Draft: planned for next week.
   await workOrder(gvt, '600', 9, 'Next week: GVT for the Doha project');
 
+  await issueDemoDocuments(a, app.get(TradeDocumentsService));
   console.log(JSON.stringify({ level: 'info', msg: 'demo activity seeded', enquiries: Object.keys(deals).length, shipments: Object.keys(shipped).length }));
   await app.close();
   await closeDb();
+}
+
+/**
+ * Export documents for the demo orders (Document vault): pack configuration for every demo product, order
+ * terms with ports, default packing, then the commercial invoice and packing list, built in-process so the
+ * worker need not be running. Skips orders that already have documents.
+ */
+async function issueDemoDocuments(a: Agent, docs: TradeDocumentsService) {
+  const master = async (kind: string, q: string) => (await ok(a.get(`/v1/masters/${kind}`).query({ q }), kind)).rows?.[0]?.id as string | undefined;
+  for (const [sku, gross, l, w, h] of [['TILE-SLAB-60120', '28.5', '125', '64', '6'], ['TILE-WALL-3060', '15.2', '62', '32', '9'], ['TILE-OUT-6060R', '22', '62', '62', '6']] as const) {
+    const productId = await master('product', sku);
+    if (!productId) continue;
+    const has = (await ok(a.get('/v1/masters/pack_config').query({ product_id: productId }), 'pack')).rows?.some((r: { product_id: string }) => r.product_id === productId);
+    if (has) continue;
+    await ok(a.post('/v1/masters/pack_config').send({
+      product_id: productId, level: 'outer', package_type: 'box', units_per_pack: '1.000000', net_wt: String(Number(gross) - 0.6), tare_wt: '0.600000',
+      gross_wt: gross, length_cm: l, width_cm: w, height_cm: h,
+    }), `pack ${sku}`);
+  }
+  const loading = await master('port', 'Mundra');
+  const done: string[] = [];
+  for (const [title, port, place] of [
+    ['Demo: Al Noor repeat order', 'Jebel Ali', 'Sharjah, UAE'], ['Demo: Riyadh showroom project', 'Jeddah', 'Riyadh, Saudi Arabia'],
+    ['Demo: Brightline Q1 stocking order', 'New York', 'Houston, USA'],
+  ] as const) {
+    const enquiry = (await ok(a.get('/v1/sales/enquiries').query({ q: title }), 'find enquiry')).rows?.[0];
+    if (!enquiry) continue;
+    const path = `/v1/sales/enquiries/${enquiry.id}/trade`;
+    let ws = await ok(a.get(path), 'workspace');
+    if (!ws.order || ws.documents?.length) continue;
+    if (!ws.order.terms) {
+      await ok(a.patch(`${path}/order/terms`).send({
+        expectedVersion: ws.order.version, loadingPortId: loading, dischargePortId: await master('port', port), finalDestination: place,
+        partialShipment: false, transhipment: true, tolerancePct: '5', clauseIds: [],
+      }), `terms ${title}`);
+      ws = await ok(a.get(path), 'workspace');
+    }
+    await ok(a.patch(`${path}/packing`).send({ expectedVersion: ws.shipment.version, lines: ws.shipment.defaults }), `packing ${title}`);
+    ws = await ok(a.get(path), 'workspace');
+    await ok(a.post(`${path}/documents`).send({ expectedVersion: ws.shipment.version }), `documents ${title}`);
+    while (await processNextJob('jobs', (job) => docs.process(job))) { /* build every queued PDF */ }
+    done.push(title);
+  }
+  return done;
 }
 
 main().catch(async (e) => {
