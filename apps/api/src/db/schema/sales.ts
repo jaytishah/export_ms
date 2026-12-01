@@ -1,6 +1,6 @@
 import { sql } from 'drizzle-orm';
 import { boolean, check, date, index, integer, jsonb, numeric, pgSchema, text, unique, uuid } from 'drizzle-orm/pg-core';
-import type { CommercialSnapshot, QuoteDraft, QuoteStatus, SampleStatus } from '@jahaaz/shared';
+import type { CommercialSnapshot, LeadNote, LeadSource, LeadStatus, QuoteDraft, QuoteStatus, SampleStatus } from '@jahaaz/shared';
 import { auditCols } from './core';
 import { buyer, currency, legal_entity, pipeline_stage, product, uom } from './masters';
 
@@ -87,3 +87,42 @@ export const sample = sales.table('sample', {
   index('sample_opportunity_idx').on(t.opportunity_id),
   check('sample_quantity_positive', sql`${t.quantity} > 0`),
 ]);
+
+/** A person or company that reached out but is not yet a buyer (D-14), from any channel, in one inbox. */
+export const lead = sales.table('lead', {
+  id: uuid('id').primaryKey(),
+  tenant_id: uuid('tenant_id').notNull(),
+  source: text('source').$type<LeadSource>().notNull(),
+  status: text('status').$type<LeadStatus>().notNull().default('new'),
+  name: text('name').notNull(),
+  company: text('company'),
+  email: text('email'),
+  phone: text('phone'),
+  country: text('country'),
+  product_interest: text('product_interest'),
+  message: text('message'),
+  campaign: text('campaign'),
+  tags: text('tags').array().notNull().default(sql`'{}'::text[]`),
+  fit: integer('fit').notNull().default(0),
+  intent: integer('intent').notNull().default(0),
+  grade: text('grade').$type<'A' | 'B' | 'C' | 'D'>().notNull().default('D'),
+  owner_id: uuid('owner_id'),
+  notes: jsonb('notes').$type<LeadNote[]>().notNull().default(sql`'[]'::jsonb`),
+  lost_reason: text('lost_reason'),
+  buyer_id: uuid('buyer_id').references(() => buyer.id),
+  opportunity_id: uuid('opportunity_id').references(() => opportunity.id),
+  ...auditCols(),
+}, (t) => [
+  index('lead_inbox_idx').on(t.tenant_id, t.status, t.created_at),
+  index('lead_email_idx').on(t.tenant_id, t.email),
+]);
+
+/** A public capture point (website form, portal webhook). Its id is the public form key, not a secret. */
+export const leadForm = sales.table('lead_form', {
+  id: uuid('id').primaryKey(),
+  tenant_id: uuid('tenant_id').notNull(),
+  name: text('name').notNull(),
+  source: text('source').$type<LeadSource>().notNull().default('website'),
+  active: boolean('active').notNull().default(true),
+  ...auditCols(),
+});
