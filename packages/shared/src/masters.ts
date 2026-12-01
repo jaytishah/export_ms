@@ -150,7 +150,7 @@ export const MASTERS = {
     fields: [
       { key: 'legal_entity_id', label: 'Legal entity', type: 'ref', ref: 'legal_entity', required: true, list: true },
       { key: 'doc_type', label: 'Document type', type: 'select', required: true, list: true,
-        options: ['quotation', 'proforma_invoice', 'sales_order', 'commercial_invoice', 'packing_list', 'purchase_order', 'grn', 'shipment'] },
+        options: ['quotation', 'proforma_invoice', 'sales_order', 'commercial_invoice', 'packing_list', 'purchase_order', 'grn', 'shipment', 'work_order'] },
       { key: 'fy', label: 'Financial year', type: 'text', required: true, pattern: FY, list: true },
       { key: 'prefix', label: 'Prefix', type: 'text', required: true, list: true, help: 'e.g. EXP/GJ/26-27/' },
       { key: 'padding', label: 'Digits', type: 'int', required: true, default: 4 },

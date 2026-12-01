@@ -195,7 +195,7 @@ export class StockMovesController {
     const rows = await db().select({
       id: stockEntry.id, kind: stockEntry.kind, quantity: sql<string>`trim_scale(${stockEntry.quantity})::text`, batch: stockEntry.batch,
       locationName: sql<string>`${location.name}`, note: stockEntry.note, refType: stockEntry.ref_type,
-      reference: sql<string | null>`(select g.number from inv.goods_receipt g where g.id = ${stockEntry.ref_id})`,
+      reference: sql<string | null>`coalesce((select g.number from inv.goods_receipt g where g.id = ${stockEntry.ref_id}), (select w.number from mfg.work_order w where w.id = ${stockEntry.ref_id}))`,
       createdBy: sql<string | null>`(select u.name from core."user" u where u.id = ${stockEntry.created_by})`, createdAt: stockEntry.created_at,
     }).from(stockEntry).innerJoin(location, eq(location.id, stockEntry.location_id))
       .where(and(eq(stockEntry.product_id, productId), locationId ? eq(stockEntry.location_id, locationId) : undefined))
@@ -265,11 +265,11 @@ function entry(productId: string, locationId: string, batch: string | null, quan
 }
 
 /** Serialises moves of one product at one location so two people cannot both take the last stock. */
-async function lockStock(productId: string, locationId: string, batch: string | null) {
+export async function lockStock(productId: string, locationId: string, batch: string | null) {
   await db().execute(sql`select pg_advisory_xact_lock(hashtext(${`${productId}:${locationId}:${batch ?? ''}`}))`);
 }
 
-async function ensureAvailable(productId: string, locationId: string, batch: string | null, needed: string) {
+export async function ensureAvailable(productId: string, locationId: string, batch: string | null, needed: string) {
   const [row] = await db().execute<{ qty: string; held: string }>(sql`
     select (select coalesce(sum(quantity), 0) from inv.stock_entry where product_id = ${productId} and location_id = ${locationId} and batch is not distinct from ${batch})::text as qty,
            (select coalesce(sum(quantity), 0) from inv.stock_reservation where released_at is null and product_id = ${productId}

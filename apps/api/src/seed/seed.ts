@@ -166,8 +166,8 @@ export async function seedTenant(s: TenantSeed) {
     });
     await make('location', { legal_entity_id: entityId, name: 'Morbi plant', kind: 'plant', state_code: s.entity.state_code, address: s.entity.address });
     await make('signatory', { legal_entity_id: entityId, name: 'Demo Owner', designation: 'Director', email: ownerEmail });
-    for (const doc_type of ['quotation', 'proforma_invoice', 'sales_order', 'commercial_invoice', 'packing_list', 'shipment', 'purchase_order', 'grn']) {
-      const prefix = { quotation: 'QT', proforma_invoice: 'PI', sales_order: 'SO', commercial_invoice: 'EXP', packing_list: 'PL', shipment: 'SHP', purchase_order: 'PO', grn: 'GRN' }[doc_type]!;
+    for (const doc_type of ['quotation', 'proforma_invoice', 'sales_order', 'commercial_invoice', 'packing_list', 'shipment', 'purchase_order', 'grn', 'work_order']) {
+      const prefix = { quotation: 'QT', proforma_invoice: 'PI', sales_order: 'SO', commercial_invoice: 'EXP', packing_list: 'PL', shipment: 'SHP', purchase_order: 'PO', grn: 'GRN', work_order: 'WO' }[doc_type]!;
       await make('number_series', { legal_entity_id: entityId, doc_type, fy: '2026-27', prefix: doc_type === 'shipment' ? 'SHP-' : `${prefix}/GJ/26-27/`, padding: 3, next_value: 1 });
     }
 
@@ -210,6 +210,48 @@ export const TENANT_B: TenantSeed = {
   buyerName: 'Tenant B Secret Buyer GmbH', buyerCountry: 'DE',
 };
 
+// [legal_name, trade_name, country, city, currency, incoterm, payment, credit, risk, screening, docs, tags, contact, designation, phone, tz]
+const DEMO_BUYERS: [string, string, string, string, string, string, string, string, string, string, string, string[], string, string, string, string][] = [
+  ['Al Noor Ceramics Trading LLC', 'Al Noor Tiles', 'AE', 'Sharjah', 'AED', 'CIF', '30% advance TT, 70% against BL copy', '180000.00', 'Low', 'Clear', 'COO attested by Indian Chamber; invoice in English and Arabic', ['tiles', 'gcc', 'repeat'], 'Rashid Al Mansoori (sample)', 'Head of Procurement', '+971 6 000 0101', 'Asia/Dubai'],
+  ['Riyadh Home Finishes Co.', 'RHF', 'SA', 'Riyadh', 'SAR', 'CFR', 'LC at 60 days sight', '250000.00', 'Low', 'Clear', 'SASO / SABER certificate before shipment; HS 8-digit on invoice', ['tiles', 'gcc', 'project'], 'Faisal Al Harbi (sample)', 'Purchase Director', '+966 11 000 0202', 'Asia/Riyadh'],
+  ['Hanseatic Stone & Tile GmbH', 'HST', 'DE', 'Hamburg', 'EUR', 'FOB', '100% CAD at sight', '95000.00', 'Low', 'Clear', 'EUR.1 not required; REX statement on invoice', ['tiles', 'eu', 'premium'], 'Katrin Vogel (sample)', 'Category Buyer', '+49 40 000 0303', 'Europe/Berlin'],
+  ['Brightline Building Supply Inc.', 'Brightline', 'US', 'Houston', 'USD', 'CIF', 'Net 45 after arrival', '320000.00', 'Medium', 'Clear', 'ISF 10+2 data 72h before loading; Prop 65 label on cartons', ['tiles', 'usa', 'distributor'], 'Megan Carter (sample)', 'VP Sourcing', '+1 713 000 0404', 'America/Chicago'],
+  ['Thames Interiors Ltd', 'Thames Tile Co.', 'GB', 'London', 'GBP', 'DAP', '50% advance, 50% before dispatch', '60000.00', 'Low', 'Clear', 'UKCA marking file; packing list per pallet', ['tiles', 'uk', 'retail'], 'Oliver Bennett (sample)', 'Buying Manager', '+44 20 0000 0505', 'Europe/London'],
+  ['Marina Bay Surfaces Pte Ltd', 'MB Surfaces', 'SG', 'Singapore', 'SGD', 'CIF', '30% advance TT, 70% CAD', '75000.00', 'Low', 'Review', 'Fumigation certificate for wooden pallets', ['tiles', 'asean'], 'Wei Ling Tan (sample)', 'Operations Lead', '+65 6000 0606', 'Asia/Singapore'],
+  ['Nairobi Build Mart Ltd', 'BuildMart', 'KE', 'Nairobi', 'USD', 'CFR', '100% advance TT', '40000.00', 'Medium', 'Not screened', 'PVoC certificate (KEBS) mandatory; ECTN before loading', ['tiles', 'africa', 'new'], 'James Mwangi (sample)', 'Managing Director', '+254 20 000 0707', 'Africa/Nairobi'],
+  ['Lagos Prime Imports Ltd', 'Prime Imports', 'NG', 'Lagos', 'USD', 'FOB', '100% advance TT only', '25000.00', 'High', 'Review', 'Form M and SONCAP certificate; CRIA inspection', ['tiles', 'africa', 'watch'], 'Chinedu Okafor (sample)', 'Import Manager', '+234 1 000 0808', 'Africa/Lagos'],
+  ['Doha Elite Contracting WLL', 'Elite Projects', 'QA', 'Doha', 'USD', 'CIF', 'LC at 90 days, confirmed', '410000.00', 'Low', 'Clear', 'Consularised invoice and COO; project name on all docs', ['tiles', 'gcc', 'project', 'key-account'], 'Hamad Al Thani (sample)', 'Procurement Head', '+974 4000 0909', 'Asia/Qatar'],
+  ['Sydney Tile Gallery Pty Ltd', 'Tile Gallery', 'AU', 'Sydney', 'AUD', 'FOB', '20% advance, 80% CAD', '85000.00', 'Medium', 'Not screened', 'Packing declaration and treatment certificate (DAFF)', ['tiles', 'anz', 'retail'], 'Chloe Harris (sample)', 'Product Manager', '+61 2 0000 1010', 'Australia/Sydney'],
+];
+
+/** Fills the demo workspace's buyer list. Idempotent: skips buyers that already exist by legal name. */
+export async function seedDemoBuyers(ownerEmail: string) {
+  const { membership } = await import('../db/schema');
+  const [owner] = await sysDb().select().from(user).where(eq(user.email, ownerEmail));
+  if (!owner) return 0;
+  const [m] = await sysDb().select().from(membership).where(eq(membership.user_id, owner.id));
+  if (!m) return 0;
+  return runInTenant({ ...systemCtx(m.tenant_id, 'seed'), actorType: 'user', userId: owner.id }, async () => {
+    const { db } = await import('../core/context');
+    const t = tableOf('buyer');
+    let added = 0;
+    for (const [legal_name, trade_name, cc, city, cur, inco, payment_terms, credit_limit, risk_rating, screening_status, doc_requirements, tags, contact, designation, phone, timezone] of DEMO_BUYERS) {
+      const [exists] = await db().select({ id: t.id }).from(t).where(eq(t.legal_name, legal_name)).limit(1);
+      if (exists) continue;
+      const country_id = await idOf('country', 'code', cc);
+      const buyer_id = await make('buyer', {
+        legal_name, trade_name, country_id, city, address: `${city} (sample address)`, website: `https://${trade_name.toLowerCase().replace(/[^a-z]/g, '')}.example.com`,
+        tax_id: `${cc}-TAX-${String(added + 1).padStart(4, '0')} (sample)`, default_currency_id: await idOf('currency', 'code', cur),
+        default_incoterm_id: await idOf('term', 'code', inco), payment_terms, credit_limit, risk_rating, screening_status, doc_requirements, tags,
+      });
+      await make('buyer_address', { buyer_id, kind: 'consignee', name: legal_name, address: `Main warehouse, ${city} (sample)`, country_id, is_default: true });
+      await make('contact', { buyer_id, name: contact, designation, email: `purchase@${trade_name.toLowerCase().replace(/[^a-z]/g, '')}.example.com`, phone, whatsapp_opt_in: false, timezone });
+      added++;
+    }
+    return added;
+  });
+}
+
 async function main() {
   await ensureStorage();
   await seedReference();
@@ -221,6 +263,7 @@ async function main() {
   }
   const a = await seedTenant(DEMO_TENANT);
   const b = await seedTenant(TENANT_B);
+  await seedDemoBuyers(`owner@${DEMO_TENANT.emailDomain}`);
   console.log(JSON.stringify({
     level: 'info', msg: 'seed complete', created: { demo: !!a, tenantB: !!b },
     login: { email: DEMO_TENANT.emailDomain && `owner@${DEMO_TENANT.emailDomain}`, password: DEMO.password, totpSecret: DEMO.ownerTotpSecret, salesUser: `sales@${DEMO_TENANT.emailDomain}` },

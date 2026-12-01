@@ -124,6 +124,6 @@ export interface StockReservationView {
 }
 
 export interface StockMovement {
-  id: string; kind: 'receipt' | 'adjustment' | 'issue' | 'transfer'; quantity: string; batch: string | null; locationName: string;
+  id: string; kind: 'receipt' | 'adjustment' | 'issue' | 'transfer' | 'production'; quantity: string; batch: string | null; locationName: string;
   note: string | null; reference: string | null; createdBy: string | null; createdAt: string;
 }
