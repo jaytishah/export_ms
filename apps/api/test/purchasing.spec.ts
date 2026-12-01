@@ -168,4 +168,19 @@ describe('purchase orders', () => {
     await (await login(A_SALES)).post('/v1/inventory/adjustments').send({ productId, locationId: morbi, quantity: '1', reason: 'x y z' }).expect(403);
     await (await login(B_OWNER)).post('/v1/inventory/adjustments').send({ productId, locationId: morbi, quantity: '1', reason: 'Not ours' }).expect(400);
   });
+
+  it('suggests a reorder when stock on hand plus open orders falls below the reorder level', async () => {
+    const owner = await login(A_OWNER);
+    const productId = await first(owner, 'product', 'TILE-PGVT-6060');
+    const item = (await owner.get(`/v1/masters/product/${productId}`).expect(200)).body;
+    const stockNow = (await owner.get('/v1/inventory/stock').query({ q: 'TILE-PGVT-6060' }).expect(200)).body
+      .reduce((n: number, r: { quantity: string }) => n + Number(r.quantity), 0);
+    const level = String(Math.ceil(stockNow) + 1_000_000);
+    await owner.patch(`/v1/masters/product/${productId}`).send({ reorder_level: level, reorder_qty: '5000000', version: item.version }).expect(200);
+    const [row] = (await owner.get('/v1/inventory/reorder').expect(200)).body.filter((r: { productId: string }) => r.productId === productId);
+    expect(row).toMatchObject({ reorderLevel: level, suggestedQty: '5000000' });
+    expect(Number(row.onHand) + Number(row.onOrder)).toBeLessThan(Number(level));
+    expect((await (await login(B_OWNER)).get('/v1/inventory/reorder').expect(200)).body.some((r: { productId: string }) => r.productId === productId)).toBe(false);
+    await (await login(A_SALES)).get('/v1/inventory/reorder').expect(403);
+  });
 });

@@ -255,6 +255,8 @@ export const MASTERS = {
       { key: 'batch_tracked', label: 'Batch tracked', type: 'bool' },
       { key: 'expiry_tracked', label: 'Expiry tracked', type: 'bool' },
       { key: 'scomet_flag', label: 'SCOMET item', type: 'bool', list: true },
+      { key: 'reorder_level', label: 'Reorder level (base units)', type: 'decimal', scale: 6, help: 'Suggest a purchase when stock on hand plus open purchase orders falls below this' },
+      { key: 'reorder_qty', label: 'Reorder quantity (base units)', type: 'decimal', scale: 6, help: 'Usual quantity to order; the suggestion never goes below it' },
     ],
   },
   pack_config: {

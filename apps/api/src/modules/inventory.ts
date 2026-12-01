@@ -1,7 +1,7 @@
 import { Body, Controller, Get, Param, ParseUUIDPipe, Post, Query } from '@nestjs/common';
 import { and, asc, desc, eq, ilike, inArray, isNull, or, sql } from 'drizzle-orm';
 import { z } from 'zod';
-import { Dec, GoodsReceiptSchema, StockAdjustmentSchema, StockTransferSchema, type GoodsReceiptView, type StockBalance, type StockMovement } from '@jahaaz/shared';
+import { Dec, GoodsReceiptSchema, StockAdjustmentSchema, StockTransferSchema, type GoodsReceiptView, type ReorderSuggestion, type StockBalance, type StockMovement } from '@jahaaz/shared';
 import { ctx, db } from '../core/context';
 import { badRequest, conflict, notFound } from '../core/errors';
 import { Can } from '../core/http';
@@ -117,6 +117,37 @@ export class InventoryController {
       .groupBy(stockEntry.product_id, product.sku, product.name, uom.code, stockEntry.location_id, location.name, stockEntry.batch)
       .having(sql`sum(${stockEntry.quantity}) <> 0`)
       .orderBy(asc(sql`${product.sku}`), asc(sql`${location.name}`), desc(stockEntry.batch)).limit(500);
+  }
+
+  /**
+   * Replenishment suggestions (3.1.6, 3.1.7): products with a reorder level whose stock on hand across every
+   * location plus quantity still open on draft, approved or sent purchase orders is below that level. The
+   * suggestion tops up to the level and never goes below the product's usual reorder quantity.
+   */
+  @Get('reorder')
+  async reorder(): Promise<ReorderSuggestion[]> {
+    const rows = await db().execute<{ product_id: string; sku: string; name: string; unit: string; on_hand: string; on_order: string; reorder_level: string; reorder_qty: string | null }>(sql`
+      with stock as (select product_id, sum(quantity) as qty from inv.stock_entry group by product_id),
+      ordered as (
+        select l.product_id, sum(l.quantity - coalesce((select sum(g.received_qty) from inv.goods_receipt_line g where g.po_line_id = l.id), 0)) as qty
+        from ord.purchase_order_line l join ord.purchase_order po on po.id = l.purchase_order_id
+        where po.status in ('draft', 'approved', 'sent') group by l.product_id)
+      select p.id as product_id, p.sku, p.name, u.code as unit,
+             trim_scale(coalesce(s.qty, 0))::text as on_hand, trim_scale(greatest(coalesce(o.qty, 0), 0))::text as on_order,
+             trim_scale(p.reorder_level)::text as reorder_level, trim_scale(p.reorder_qty)::text as reorder_qty
+      from mdm.product p join mdm.uom u on u.id = p.base_uom_id
+      left join stock s on s.product_id = p.id left join ordered o on o.product_id = p.id
+      where p.archived_at is null and p.reorder_level is not null
+        and coalesce(s.qty, 0) + greatest(coalesce(o.qty, 0), 0) < p.reorder_level
+      order by p.sku limit 500`);
+    return rows.rows.map((r) => {
+      const gap = new Dec(r.reorder_level).minus(r.on_hand).minus(r.on_order);
+      const suggested = r.reorder_qty && new Dec(r.reorder_qty).gt(gap) ? new Dec(r.reorder_qty) : gap;
+      return {
+        productId: r.product_id, sku: r.sku, description: r.name, unit: r.unit, onHand: r.on_hand, onOrder: r.on_order,
+        reorderLevel: r.reorder_level, suggestedQty: suggested.toFixed(6).replace(/\.?0+$/, ''),
+      };
+    });
   }
 }
 

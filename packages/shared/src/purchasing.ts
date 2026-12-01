@@ -93,6 +93,12 @@ export interface StockBalance {
   productId: string; sku: string; description: string; unit: string; locationId: string; locationName: string; batch: string | null; quantity: string;
 }
 
+/** A product whose stock on hand plus open purchase orders has fallen below its reorder level (3.1.7). */
+export interface ReorderSuggestion {
+  productId: string; sku: string; description: string; unit: string;
+  onHand: string; onOrder: string; reorderLevel: string; suggestedQty: string;
+}
+
 const signedQty = z.string().trim().regex(/^-?\d{1,12}(\.\d{1,6})?$/, 'Enter a quantity, negative to reduce stock').refine((v) => /[1-9]/.test(v), 'Enter a quantity other than zero');
 
 export const StockAdjustmentSchema = z.object({
