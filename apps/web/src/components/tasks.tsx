@@ -8,7 +8,7 @@ import { Button, Card, ErrorNote, Field, Input, Select, Spinner } from '@/compon
 import { api, qs } from '@/lib/api';
 import { daysUntil, fmtDate } from '@/lib/format';
 
-const subjectLink = (task: Task) => ({ 'sales.opportunity': `/sales/enquiries/${task.subjectId}` })[task.subjectType];
+const subjectLink = (task: Task) => ({ 'sales.opportunity': `/sales/enquiries/${task.subjectId}`, 'sales.lead': '/leads' })[task.subjectType];
 
 function Due({ task }: { task: Task }) {
   if (!task.dueDate || task.doneAt) return null;

@@ -81,7 +81,7 @@ export interface MutationResponse {
 }
 
 /** Subjects a task can hang off; each has its own access check in the API. */
-export const TASK_SUBJECTS = ['sales.opportunity'] as const;
+export const TASK_SUBJECTS = ['sales.opportunity', 'sales.lead'] as const;
 export type TaskSubject = (typeof TASK_SUBJECTS)[number];
 
 export const CreateTaskSchema = z.object({

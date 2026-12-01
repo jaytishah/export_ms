@@ -55,4 +55,35 @@ describe('leads inbox (Stage 6)', () => {
     await (await login(B_OWNER)).patch(`/v1/leads/${a.id}`).send({ version: 1, status: 'lost' }).expect(404);
     expect((await (await login(A_SALES)).get('/v1/leads').expect(200)).body.total).toBeGreaterThan(0);
   });
+
+  it('runs automation rules on new leads: round-robin owner, tags, stage, task, and logs them', async () => {
+    const owner = await login(A_OWNER);
+    const me = (await owner.get('/v1/auth/me').expect(200)).body;
+    const people = (await owner.get('/v1/people').expect(200)).body as { userId: string; name: string }[];
+    const ids = people.map((p) => p.userId).slice(0, 2);
+    await owner.post('/v1/leads/rules').send({ name: 'Nothing', actions: {} }).expect(400);
+    const { body: rule } = await owner.post('/v1/leads/rules').send({
+      name: 'Hot portal leads', conditions: { sources: ['indiamart', 'alibaba'], keyword: 'price' },
+      actions: { assignTo: ids, addTags: ['hot'], setStatus: 'contacted', taskTitle: 'Call back', taskDueDays: 1 },
+    }).expect(201);
+    const one = (await owner.post('/v1/leads').send({ source: 'indiamart', name: 'Rule One', email: 'one@rules.example', message: 'Need price list' }).expect(201)).body;
+    const two = (await owner.post('/v1/leads').send({ source: 'alibaba', name: 'Rule Two', email: 'two@rules.example', message: 'Best price?' }).expect(201)).body;
+    const skip = (await owner.post('/v1/leads').send({ source: 'website', name: 'Rule Skip', email: 'skip@rules.example', message: 'price' }).expect(201)).body;
+    expect(one.rules).toEqual(['Hot portal leads']);
+    expect(skip.rules).toEqual([]);
+    const rows = (await owner.get('/v1/leads').query({ q: 'Rule ' }).expect(200)).body.rows as { id: string; tags: string[]; status: string; ownerName: string | null; notes: { by: string }[] }[];
+    const r1 = rows.find((r) => r.id === one.id)!, r2 = rows.find((r) => r.id === two.id)!;
+    expect(r1).toMatchObject({ status: 'contacted', tags: ['hot'] });
+    expect(r1.notes.at(-1)!.by).toBe('Automation: Hot portal leads');
+    if (ids.length > 1) expect(r1.ownerName).not.toBe(r2.ownerName);
+    const tasks = (await owner.get('/v1/tasks').query({ subjectType: 'sales.lead', subjectId: one.id }).expect(200)).body;
+    expect(tasks[0].title).toBe('Call back: Rule One');
+    const list = (await owner.get('/v1/leads/rules').expect(200)).body;
+    expect(list.find((r: { id: string }) => r.id === rule.id).runs).toBe(2);
+    await owner.patch(`/v1/leads/rules/${rule.id}`).send({ version: 1, active: false }).expect(200);
+    expect((await owner.post('/v1/leads').send({ source: 'indiamart', name: 'Rule Off', email: 'off@rules.example', message: 'price' }).expect(201)).body.rules).toEqual([]);
+    await (await login(B_OWNER)).post(`/v1/leads/rules/${rule.id}/delete`).expect(404);
+    await owner.post(`/v1/leads/rules/${rule.id}/delete`).expect(201);
+    void me;
+  });
 });

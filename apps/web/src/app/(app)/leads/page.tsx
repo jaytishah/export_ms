@@ -2,7 +2,7 @@
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
-  FileSpreadsheet, Globe, Handshake, Mail, Megaphone, MessageCircle, PenLine, Plus, Search, Store, Ticket, Upload, X, type LucideIcon,
+  FileSpreadsheet, Globe, Zap, Handshake, Mail, Megaphone, MessageCircle, PenLine, Plus, Search, Store, Ticket, Upload, X, type LucideIcon,
 } from 'lucide-react';
 import Link from 'next/link';
 import { useMemo, useState } from 'react';
@@ -14,6 +14,7 @@ import { Badge, Button, Dialog, ErrorNote, Field, Input, Select, Spinner, cx } f
 import { api, qs, type ListResponse, type Row } from '@/lib/api';
 import { fmtDateTime } from '@/lib/format';
 import { useMe } from '@/lib/providers';
+import { Automations } from './automations';
 
 const SOURCE_ICON: Record<LeadSource, LucideIcon> = {
   website: Globe, email: Mail, whatsapp: MessageCircle, indiamart: Store, alibaba: Store, tradeindia: Store, trade_fair: Ticket,
@@ -260,7 +261,7 @@ export default function LeadsPage() {
   const [q, setQ] = useState('');
   const [grade, setGrade] = useState('');
   const [openId, setOpenId] = useState<string | null>(null);
-  const [dialog, setDialog] = useState<'add' | 'import' | 'form' | null>(null);
+  const [dialog, setDialog] = useState<'add' | 'import' | 'form' | 'rules' | null>(null);
   const params = { q, grade, ...(filter.kind === 'status' ? { status: filter.value } : filter.kind === 'source' ? { source: filter.value } : {}) };
   const list = useQuery({ queryKey: ['leads', params], queryFn: () => api<LeadList>(`/v1/leads${qs(params)}`), enabled: allowed });
   const all = useQuery({ queryKey: ['leads', 'counts'], queryFn: () => api<LeadList>('/v1/leads'), enabled: allowed });
@@ -275,6 +276,7 @@ export default function LeadsPage() {
           <p className="text-xs text-muted">Every enquiry from every channel, in one place.</p>
         </div>
         <div className="flex flex-wrap gap-2">
+          <Button type="button" onClick={() => setDialog('rules')}><Zap className="size-3.5" aria-hidden />Automations</Button>
           <Button type="button" onClick={() => setDialog('form')}><Globe className="size-3.5" aria-hidden />Capture form</Button>
           {canWrite && <Button type="button" onClick={() => setDialog('import')}><Upload className="size-3.5" aria-hidden />Import</Button>}
           {canWrite && <Button type="button" variant="primary" onClick={() => setDialog('add')}><Plus className="size-3.5" aria-hidden />Add lead</Button>}
@@ -341,11 +343,12 @@ export default function LeadsPage() {
         </div>
         {open && <div className="fixed inset-0 z-30 bg-white lg:static lg:z-auto"><Detail key={`${open.id}-${open.version}`} lead={open} canWrite={canWrite} onClose={() => setOpenId(null)} /></div>}
       </div>
-      <Dialog open={dialog !== null} onOpenChange={(o) => { if (!o) setDialog(null); }} wide={dialog === 'form'}
-        title={dialog === 'add' ? 'Add a lead' : dialog === 'import' ? 'Import leads' : 'Capture leads from your website'}>
+      <Dialog open={dialog !== null} onOpenChange={(o) => { if (!o) setDialog(null); }} wide={dialog === 'form' || dialog === 'rules'}
+        title={dialog === 'add' ? 'Add a lead' : dialog === 'import' ? 'Import leads' : dialog === 'rules' ? 'Lead automations' : 'Capture leads from your website'}>
         {dialog === 'add' && <AddLead onDone={() => setDialog(null)} />}
         {dialog === 'import' && <ImportLeads onDone={() => setDialog(null)} />}
         {dialog === 'form' && <CaptureForm />}
+        {dialog === 'rules' && <Automations canWrite={canWrite} />}
       </Dialog>
     </div>
   );

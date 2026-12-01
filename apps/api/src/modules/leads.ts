@@ -1,9 +1,9 @@
 import { Body, Controller, Get, Param, ParseUUIDPipe, Patch, Post, Query, Req } from '@nestjs/common';
-import { and, desc, eq, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import {
-  LEAD_SOURCES, LEAD_STATUSES, LeadInputSchema, LeadUpdateSchema, PublicLeadSchema, scoreIncoming,
-  type LeadList, type LeadRow, type LeadSource,
+  LEAD_SOURCES, LEAD_STATUSES, LeadInputSchema, LeadRuleSchema, LeadUpdateSchema, PublicLeadSchema, nextAssignee, ruleMatches, scoreIncoming,
+  type LeadList, type LeadRow, type LeadRuleView, type LeadSource,
 } from '@jahaaz/shared';
 import { ctx, db, runInTenant, systemCtx } from '../core/context';
 import { AppError, badRequest, conflict, notFound } from '../core/errors';
@@ -11,7 +11,7 @@ import { Can, Public } from '../core/http';
 import { emit } from '../core/platform';
 import { uuidv7 } from '../core/util';
 import { sysDb } from '../db/client';
-import { lead, leadForm } from '../db/schema';
+import { lead, leadForm, leadRule, task } from '../db/schema';
 import { MastersService } from './masters';
 
 const masters = new MastersService();
@@ -50,7 +50,54 @@ export async function captureLead(input: z.output<typeof LeadInputSchema>, by: s
     tags: input.tags, fit: score.fit, intent: score.intent, grade: score.grade, created_by: c.userId, updated_by: c.userId,
   });
   await emit({ type: 'sales.lead.captured', aggregateType: 'sales.lead', aggregateId: id, payload: { source: input.source, grade: score.grade } });
-  return { id, duplicate: false };
+  const applied = await runRules(id);
+  return { id, duplicate: false, rules: applied };
+}
+
+const istDate = (days: number) => new Date(Date.now() + 5.5 * 3_600_000 + days * 86_400_000).toISOString().slice(0, 10);
+
+/**
+ * Runs every active rule, in order, against a new lead (8.3.1). Matching rules assign an owner (in turn when
+ * several people are listed; the first rule to assign wins), add tags, move the stage and create a follow-up
+ * task. Each action is written to the lead's activity so people can see why something happened.
+ */
+async function runRules(id: string) {
+  const rules = await db().select().from(leadRule).where(eq(leadRule.active, true)).orderBy(asc(leadRule.sort_order), asc(leadRule.created_at));
+  if (!rules.length) return [];
+  const [l] = await db().select().from(lead).where(eq(lead.id, id));
+  if (!l) return [];
+  const c = ctx();
+  let owner = l.owner_id, status = l.status;
+  const tags = new Set(l.tags);
+  const notes = [...l.notes];
+  const applied: string[] = [];
+  for (const r of rules) {
+    if (!ruleMatches(r.conditions, { source: l.source, grade: l.grade, country: l.country, message: l.message, productInterest: l.product_interest, company: l.company })) continue;
+    const did: string[] = [];
+    const who = !owner ? nextAssignee(r.actions.assignTo, r.runs) : null;
+    if (who) {
+      const [m] = (await db().execute<{ name: string }>(sql`select u.name from core.membership m join core."user" u on u.id = m.user_id where m.user_id = ${who} and m.status = 'active'`)).rows;
+      if (m) { owner = who; did.push(`assigned to ${m.name}`); }
+    }
+    const newTags = r.actions.addTags.filter((t) => !tags.has(t));
+    newTags.forEach((t) => tags.add(t));
+    if (newTags.length) did.push(`tagged ${newTags.join(', ')}`);
+    if (r.actions.setStatus && status === 'new') { status = r.actions.setStatus; did.push(`moved to ${status}`); }
+    if (r.actions.taskTitle) {
+      await db().insert(task).values({
+        id: uuidv7(), tenant_id: c.tenantId!, subject_type: 'sales.lead', subject_id: id, title: `${r.actions.taskTitle}: ${l.name}`,
+        assignee_id: owner ?? c.userId ?? null, due_date: istDate(r.actions.taskDueDays), created_by: c.userId, updated_by: c.userId,
+      });
+      did.push(`task "${r.actions.taskTitle}" due in ${r.actions.taskDueDays} ${r.actions.taskDueDays === 1 ? 'day' : 'days'}`);
+    }
+    await db().update(leadRule).set({ runs: r.runs + 1, last_run_at: new Date() }).where(eq(leadRule.id, r.id));
+    notes.push({ at: new Date().toISOString(), by: `Automation: ${r.name}`, text: did.length ? `Rule applied: ${did.join('; ')}.` : 'Rule matched; nothing to change.' });
+    applied.push(r.name);
+  }
+  if (applied.length) {
+    await db().update(lead).set({ owner_id: owner, status, tags: [...tags], notes, version: l.version + 1, updated_at: new Date() }).where(eq(lead.id, id));
+  }
+  return applied;
 }
 
 @Controller('v1/leads') @Can('leads.read')
@@ -146,6 +193,45 @@ export class LeadsController {
     const c = ctx();
     const id = uuidv7();
     await db().insert(leadForm).values({ id, tenant_id: c.tenantId!, name, source, created_by: c.userId, updated_by: c.userId });
+    return { id };
+  }
+}
+
+/** Automation rules for the leads inbox. */
+@Controller('v1/leads/rules') @Can('leads.read')
+export class LeadRulesController {
+  @Get()
+  async list(): Promise<LeadRuleView[]> {
+    const rows = await db().select().from(leadRule).orderBy(asc(leadRule.sort_order), asc(leadRule.created_at));
+    return rows.map((r) => ({ id: r.id, version: r.version, name: r.name, active: r.active, conditions: r.conditions, actions: r.actions, runs: r.runs, lastRunAt: r.last_run_at?.toISOString() ?? null }));
+  }
+
+  @Post() @Can('leads.read', 'leads.write')
+  async create(@Body() body: unknown) {
+    const r = LeadRuleSchema.parse(body);
+    const c = ctx();
+    const [{ n }] = (await db().execute<{ n: number }>(sql`select count(*)::int as n from sales.lead_rule`)).rows as [{ n: number }];
+    const id = uuidv7();
+    await db().insert(leadRule).values({ id, tenant_id: c.tenantId!, name: r.name, active: r.active, sort_order: n, conditions: r.conditions, actions: r.actions, created_by: c.userId, updated_by: c.userId });
+    return { id };
+  }
+
+  @Patch(':id') @Can('leads.read', 'leads.write')
+  async update(@Param('id', ParseUUIDPipe) id: string, @Body() body: unknown) {
+    const { version, ...rest } = z.object({ version: z.number().int().positive() }).passthrough().parse(body) as { version: number } & Record<string, unknown>;
+    const [cur] = await db().select().from(leadRule).where(eq(leadRule.id, id));
+    if (!cur) throw notFound('Rule');
+    if (cur.version !== version) throw conflict('This rule changed. Reload it before saving.');
+    const r = LeadRuleSchema.parse({ name: cur.name, active: cur.active, conditions: cur.conditions, actions: cur.actions, ...rest });
+    await db().update(leadRule).set({ name: r.name, active: r.active, conditions: r.conditions, actions: r.actions, version: version + 1, updated_at: new Date(), updated_by: ctx().userId })
+      .where(eq(leadRule.id, id));
+    return { version: version + 1 };
+  }
+
+  @Post(':id/delete') @Can('leads.read', 'leads.write')
+  async remove(@Param('id', ParseUUIDPipe) id: string) {
+    const [row] = await db().delete(leadRule).where(eq(leadRule.id, id)).returning({ id: leadRule.id });
+    if (!row) throw notFound('Rule');
     return { id };
   }
 }

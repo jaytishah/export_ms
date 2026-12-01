@@ -100,6 +100,12 @@ export class TasksController {
         const enquiry = await this.sales.enquiry(id);
         return enquiry.title;
       }
+      case 'sales.lead': {
+        if (!can('leads.read') || (write && !can('leads.write'))) throw forbidden();
+        const [row] = (await db().execute<{ name: string }>(sql`select name from sales.lead where id = ${id}`)).rows;
+        if (!row) throw notFound('Lead');
+        return `Lead ${row.name}`;
+      }
     }
   }
 
@@ -111,4 +117,4 @@ export class TasksController {
   }
 }
 
-const link = (type: TaskSubject, id: string) => ({ 'sales.opportunity': `/sales/enquiries/${id}` })[type];
+const link = (type: TaskSubject, id: string) => ({ 'sales.opportunity': `/sales/enquiries/${id}`, 'sales.lead': '/leads' })[type];
