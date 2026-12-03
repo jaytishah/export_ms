@@ -20,6 +20,7 @@ import { TradeRail } from './trade-rail';
 import { RecordTasks } from '@/components/tasks';
 import { QuoteForm } from './quote-form';
 import { CommercialLines } from './commercial-lines';
+import { IncentiveEstimate } from './incentive-estimate';
 
 const quoteLabels: Record<QuoteStatus, string> = { draft: 'Draft', approved: 'Approved', sent: 'Sent', accepted: 'Accepted' };
 
@@ -35,6 +36,7 @@ function QuoteSummary({ quote, endpoint }: { quote: NonNullable<TradeWorkspace['
       </div>
       <p className="text-[13px]"><span className="text-muted">Payment terms </span>{snapshot.paymentTerms}</p>
       <CommercialLines snapshot={snapshot} />
+      <IncentiveEstimate estimate={quote.incentives} validUntil={snapshot.validUntil} />
       <a className="text-[13px] font-medium text-accent-700 hover:underline" href={`/api${endpoint}/quote/${quote.revision}/pdf`}
         aria-label={`Download quotation revision ${quote.revision}`}>Download quotation PDF</a>
       {quote.reference && <p className="text-[13px]"><span className="text-muted">Acceptance reference </span>{quote.reference}</p>}

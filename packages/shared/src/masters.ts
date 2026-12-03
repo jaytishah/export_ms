@@ -276,10 +276,15 @@ export const MASTERS = {
   },
   hs_code: {
     kind: 'hs_code', label: 'ITC-HS code', plural: 'ITC-HS codes', group: 'products',
-    schema: 'mdm', table: 'hs_code', title: 'code', subtitle: 'description', unique: [['code']], global: true,
+    // One row per code per nomenclature edition, so HS 2022 and HS 2028 lines can coexist through a changeover.
+    schema: 'mdm', table: 'hs_code', title: 'code', subtitle: 'description', unique: [['code', 'edition']], global: true,
     fields: [
       { key: 'code', label: 'ITC-HS (8 digit)', type: 'text', required: true, pattern: { re: /^\d{8}$/, msg: '8 digits' }, list: true },
       { key: 'description', label: 'Description', type: 'textarea', required: true, list: true },
+      { key: 'edition', label: 'HS edition', type: 'select', options: ['HS2022', 'HS2028'], default: 'HS2022', required: true, list: true },
+      { key: 'valid_from', label: 'Valid from', type: 'date' },
+      { key: 'valid_to', label: 'Valid to', type: 'date', help: 'Set when a new HS edition or a Finance Act change retires this line' },
+      { key: 'source_ref', label: 'Source notification', type: 'text', help: 'DGFT ITC(HS) schedule or CBIC notification this line follows' },
       { key: 'export_policy', label: 'Export policy', type: 'select', options: ['Free', 'Restricted', 'Prohibited', 'STE'], default: 'Free', list: true },
       { key: 'policy_conditions', label: 'Policy conditions', type: 'textarea' },
     ],

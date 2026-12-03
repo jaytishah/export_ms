@@ -14,5 +14,6 @@ export * from './quality';
 export * from './shipping';
 export * from './finance';
 export * from './compliance';
+export * from './incentives';
 export * from './growth';
 export * from './leads';

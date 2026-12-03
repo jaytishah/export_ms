@@ -204,6 +204,13 @@
       "when": 1796290072688,
       "tag": "0028_iec_annual_update",
       "breakpoints": true
+    },
+    {
+      "idx": 29,
+      "version": "7",
+      "when": 1796290929503,
+      "tag": "0029_hs_code_editions",
+      "breakpoints": true
     }
   ]
 }

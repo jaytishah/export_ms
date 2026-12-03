@@ -303,7 +303,7 @@ Source of truth: `tmp/export-feature-map/feature_map.json` (9 domains, 36 cards,
 
 | ID | Feature | Stage | Delivered as | Status | Notes |
 |---|---|---|---|---|---|
-| 6.4.1 | Calculate RoDTEP, RoSCTL, Drawback and IGST refunds by shipping bill line | 5 | S·A | Planned | Estimates visible at quote/invoice from St2; entitlements per SB line in St5 |
+| 6.4.1 | Calculate RoDTEP, RoSCTL, Drawback and IGST refunds by shipping bill line | 5 | S·A | Partial | Quote estimate built (Dec 2026): RoDTEP and drawback per line from effective-dated rules (8→6→4-digit HS key), FOB value net of freight/insurance on carriage-paid terms, source and end date shown, sunset flagged; entitlements per SB line in St5 |
 | 6.4.2 | Effective-dated eligibility, rate or unit caps, estimated vs actual and claim ageing | 5 | S·A | Planned | Effective-dated rules; claim ageing |
 | 6.4.3 | Accrue receivables and reconcile claims, scrolls, bank credits and receipts | 5 | S·A·J | Planned | Accrual + claim settlement postings (ERPNext 14.2) |
 | 6.4.4 | E-scrip register, expiry, transfer or sale, duty utilisation and GL entries | 5 | S·A | Planned |  |
@@ -414,7 +414,7 @@ Source of truth: `tmp/export-feature-map/feature_map.json` (9 domains, 36 cards,
 | ID | Feature | Stage | Delivered as | Status | Notes |
 |---|---|---|---|---|---|
 | 9.1.1 | Multi-entity, branch, fiscal year, GSTIN, IEC, LUT, RCMC, AD code and signatory profiles | 1 | S·A | Built | Legal entity, GSTIN (PAN check), LUT, licences, bank/AD code, locations, signatories (`masters.spec`; seed). |
-| 9.1.2 | Buyers, suppliers and partners, products, HS/HSN, variants, UOM and packaging | 1 | S·A | Built | Buyers, addresses, contacts, partners, products, HS, units, pack configs via the generic master engine (`masters.spec`, `e2e/stage-1`). |
+| 9.1.2 | Buyers, suppliers and partners, products, HS/HSN, variants, UOM and packaging | 1 | S·A | Built | Buyers, addresses, contacts, partners, products, HS, units, pack configs via the generic master engine (`masters.spec`, `e2e/stage-1`).. HS codes carry edition (HS2022/HS2028), validity and source notification; unique per code per edition |
 | 9.1.3 | Ports, lanes, carriers, containers, banks, currencies, terms, pricing and quality masters | 1 | S·A | Built | Ports, countries, currencies, FX, terms/Incoterms, container types; platform rows readable, not editable (`masters.spec`). |
 | 9.1.4 | Feature and mode selection, custom fields, forms, entities, labels and numbering | 1→7 | S·A | Partial | St1 built: trade-mode settings, custom fields (`masters.spec`), number series with concurrency test (`platform.spec`). Custom entities St7. |
 | 9.1.5 | Global search and shortcuts, bulk actions, saved views and activity timelines | 1 | S·A | Built | ⌘K palette over permission-aware search, saved views, bulk archive, record timelines (`e2e/stage-1`). |

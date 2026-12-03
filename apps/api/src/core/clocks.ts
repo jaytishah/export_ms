@@ -33,7 +33,7 @@ export async function resolveRule<T = Record<string, unknown>>(kind: string, key
       sql`(${rule.valid_to} is null or ${rule.valid_to} >= ${asOf})`, sql`${rule.archived_at} is null`))
     .orderBy(sql`${rule.tenant_id} is null`, sql`${rule.valid_from} desc`)
     .limit(1);
-  return r ? { id: r.id as string, value: r.value as T, isSample: r.is_sample as boolean } : null;
+  return r ? { id: r.id as string, value: r.value as T, isSample: r.is_sample as boolean, validTo: (r.valid_to as string | null) ?? null, sourceRef: (r.source_ref as string | null) ?? null } : null;
 }
 
 /** Create or move an expiry clock for a subject. `dueDate` null closes it as met. */
