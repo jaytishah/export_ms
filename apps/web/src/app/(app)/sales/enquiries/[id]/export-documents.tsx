@@ -1,7 +1,7 @@
 'use client';
 
 import { EXPORT_DOCUMENT_LABELS, type PackingChange, type TradeWorkspace } from '@jahaaz/shared';
-import { Badge, Button, Card, ErrorNote, Spinner } from '@/components/ui';
+import { Badge, Button, Card, ErrorNote, Working } from '@/components/ui';
 import { fmtAmount, fmtDate, midSentence } from '@/lib/format';
 
 const changeLabels: Record<string, string> = {
@@ -49,7 +49,7 @@ export function ExportDocuments({ workspace, endpoint, canIssue, busy, error, on
       <div className="space-y-3">
         <ErrorNote error={error} />
         {shipment.issueJob?.status === 'failed' && <ErrorNote error={new Error(shipment.issueJob.error ?? 'Document generation failed')} />}
-        {pending && <Spinner label="Generating documents" />}
+        {pending && <Working label="Generating documents" />}
         {!documents.length && !pending && <p className="text-[13px] text-muted">{shipment.packing ? 'No documents issued yet.' : 'Save packing to issue the commercial invoice and packing list.'}</p>}
         {outOfSync && (
           <div className="rounded-md border border-warn/30 bg-paper px-3 py-2">

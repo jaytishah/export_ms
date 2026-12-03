@@ -2,7 +2,7 @@
 
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
-import { Badge, Button, Card, ErrorNote, Field, PageHeader, Select, Spinner } from '@/components/ui';
+import { Badge, Button, Card, ErrorNote, Field, PageHeader, Select, Spinner, Working } from '@/components/ui';
 import { api } from '@/lib/api';
 
 type Task = 'follow_up' | 'extract_po' | 'compliance' | 'translate';
@@ -55,7 +55,7 @@ export default function AssistantPage() {
           </form>
         </Card>
         <Card title="Draft" actions={run.data && <button type="button" className="text-[13px] font-medium text-accent-700 hover:underline" onClick={() => void navigator.clipboard.writeText(run.data.text)}>Copy</button>}>
-          {run.isPending ? <Spinner label="Working" /> : run.data ? (
+          {run.isPending ? <Working label="Working" /> : run.data ? (
             <>
               <div className="rounded-md border border-ai-500/30 bg-ai-50 p-3 text-[13px] whitespace-pre-line">{run.data.text}</div>
               <p className="mt-2 text-xs text-muted">AI draft ({run.data.model}){run.data.truncated ? ', cut short' : ''}. Check every figure and name before using it.</p>

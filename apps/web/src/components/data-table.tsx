@@ -173,7 +173,7 @@ export function MasterTable({ spec, fixedFilter }: { spec: MasterSpec; fixedFilt
             </thead>
             <tbody>
               {table.getRowModel().rows.map((r) => (
-                <tr key={r.id} className="border-b border-line last:border-0 hover:bg-paper/70">
+                <tr key={r.id} className="border-b border-line transition-colors last:border-0 hover:bg-navy-100/60">
                   {r.getVisibleCells().map((c) => <td key={c.id} className="max-w-72 truncate px-3 py-1.5">{flexRender(c.column.columnDef.cell, c.getContext())}</td>)}
                 </tr>
               ))}
