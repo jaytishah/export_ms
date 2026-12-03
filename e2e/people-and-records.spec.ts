@@ -64,6 +64,7 @@ test('role permissions can be edited and the audit log filters by record type', 
   await expect(page.getByText('purchase.approve').first()).toBeVisible();
 
   await page.goto('/audit');
-  await page.getByLabel('Record type').selectOption({ index: 1 });
+  // Buyers exist in every seeded workspace; enquiries only in the optional demo activity.
+  await page.getByLabel('Record type').selectOption({ label: 'Buyers' });
   await expect(page.getByRole('row').nth(1)).toBeVisible();
 });

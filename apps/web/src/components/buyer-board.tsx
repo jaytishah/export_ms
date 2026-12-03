@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useMemo, useState } from 'react';
 import type { MasterSpec } from '@jahaaz/shared';
 import { api, qs, type ListResponse, type Row } from '@/lib/api';
+import { useCan } from '@/lib/providers';
 import { fmtAmount } from '@/lib/format';
 import { MasterTable } from './data-table';
 import { ErrorNote, Spinner, cx } from './ui';
@@ -97,6 +98,7 @@ function BuyerCard({ b }: { b: Row }) {
 
 /** Buyer portfolio: summary band, filters and rich cards, with the standard table one click away. */
 export function BuyerBoard({ spec }: { spec: MasterSpec }) {
+  const can = useCan();
   const [view, setView] = useState<'cards' | 'table'>('cards');
   const [q, setQ] = useState('');
   const [risk, setRisk] = useState('');
@@ -188,6 +190,7 @@ export function BuyerBoard({ spec }: { spec: MasterSpec }) {
           <Building2 className="mx-auto size-8 text-navy-300" aria-hidden />
           <p className="mt-2 text-sm font-medium">{rows.length ? 'No buyers match these filters' : 'No buyers yet'}</p>
           <p className="mt-1 text-[13px] text-muted">{rows.length ? 'Clear a filter to see more.' : 'Add your first overseas customer to start quoting.'}</p>
+          {!rows.length && can('buyers.write') && <Link className="mt-3 inline-block text-[13px] font-medium text-accent-700 hover:underline" href="/masters/buyer/new">Add the first buyer</Link>}
         </div>
       ) : (
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">{shown.map((b) => <BuyerCard key={b.id} b={b} />)}</div>
