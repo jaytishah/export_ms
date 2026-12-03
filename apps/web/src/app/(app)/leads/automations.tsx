@@ -46,7 +46,7 @@ function NewRule({ people, onDone }: { people: Person[]; onDone: () => void }) {
     } }),
     onSuccess: async () => { await queryClient.invalidateQueries({ queryKey: ['lead-rules'] }); onDone(); },
   });
-  const chip = (on: boolean) => cx('h-7 rounded-full border px-2.5 text-xs', on ? 'border-teal-700 bg-teal-700 text-white' : 'border-line hover:bg-paper');
+  const chip = (on: boolean) => cx('h-7 rounded-full border px-2.5 text-xs', on ? 'border-accent-700 bg-accent-700 text-white' : 'border-line hover:bg-paper');
   return (
     <form className="space-y-4 rounded-lg border border-line p-4" onSubmit={(e) => { e.preventDefault(); save.mutate(); }}>
       <Field label="Rule name" htmlFor="r-name" required><Input id="r-name" placeholder="e.g. Hot portal leads to Ravi" value={name} onChange={(e) => setName(e.target.value)} /></Field>
@@ -103,7 +103,7 @@ export function Automations({ canWrite }: { canWrite: boolean }) {
           const d = describe(r, people.data ?? []);
           return (
             <li key={r.id} className={cx('flex items-start gap-3 rounded-lg border border-line p-3', !r.active && 'opacity-60')}>
-              <span className="mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-full bg-teal-50 text-teal-700"><Zap className="size-3.5" aria-hidden /></span>
+              <span className="mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-full bg-accent-50 text-accent-700"><Zap className="size-3.5" aria-hidden /></span>
               <div className="min-w-0 flex-1">
                 <p className="font-medium">{i + 1}. {r.name} {!r.active && <Badge>Off</Badge>}</p>
                 <p className="text-xs"><span className="text-muted">When a lead comes </span>{d.when}<span className="text-muted">: </span>{d.then}.</p>
@@ -111,7 +111,7 @@ export function Automations({ canWrite }: { canWrite: boolean }) {
               </div>
               {canWrite && (
                 <div className="flex shrink-0 gap-2">
-                  <button type="button" className="text-xs font-medium text-teal-700 hover:underline" onClick={() => flip.mutate(r)}>{r.active ? 'Turn off' : 'Turn on'}</button>
+                  <button type="button" className="text-xs font-medium text-accent-700 hover:underline" onClick={() => flip.mutate(r)}>{r.active ? 'Turn off' : 'Turn on'}</button>
                   <button type="button" className="text-xs text-muted hover:underline" onClick={() => del.mutate(r.id)}>Delete</button>
                 </div>
               )}

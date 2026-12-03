@@ -29,7 +29,7 @@ export default function ShipmentsPage() {
       </div>
       <ErrorNote error={list.error} />
       {list.isPending ? <Spinner /> : !list.data?.length ? (
-        <Card><Empty title={q || state ? 'No shipments match' : 'No shipments yet'}>A shipment starts when a <Link className="font-medium text-teal-700 hover:underline" href="/sales/orders">sales order</Link> is confirmed.</Empty></Card>
+        <Card><Empty title={q || state ? 'No shipments match' : 'No shipments yet'}>A shipment starts when a <Link className="font-medium text-accent-700 hover:underline" href="/sales/orders">sales order</Link> is confirmed.</Empty></Card>
       ) : (
         <Card flush className="overflow-x-auto">
           <table className="w-full min-w-[760px] text-left text-[13px]">
@@ -39,7 +39,7 @@ export default function ShipmentsPage() {
             <tbody className="divide-y divide-line">
               {list.data.map((s) => (
                 <tr key={s.id}>
-                  <td className="px-4 py-2.5"><Link className="ref font-medium text-teal-700 hover:underline" href={`/shipments/${s.id}`}>{s.number}</Link></td>
+                  <td className="px-4 py-2.5"><Link className="ref font-medium text-accent-700 hover:underline" href={`/shipments/${s.id}`}>{s.number}</Link></td>
                   <td className="px-4 py-2.5"><span className="ref">{s.salesOrderNumber}</span><span className="block text-xs text-muted">{s.buyerName}</span></td>
                   <td className="px-4 py-2.5">{s.mode ? SHIPMENT_MODE_LABELS[s.mode] : '—'}</td>
                   <td className="px-4 py-2.5">{s.portOfDischarge ?? '—'}</td>

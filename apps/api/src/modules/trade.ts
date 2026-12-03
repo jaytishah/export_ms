@@ -3,9 +3,9 @@ import { and, desc, eq, exists, inArray, isNull, sql } from 'drizzle-orm';
 import {
   CommercialSnapshotSchema, ConfirmOrderSchema, Dec, QuoteCommandSchema, QuoteDraftSchema, SaveMilestonesSchema, SavePackingSchema,
   approvalExceptions, milestoneAmounts, MILESTONE_KINDS, OrderTermsSchema, type OrderTerms, type TermsSnapshot,
-  defaultPacking, packingChanges, priceQuote, type CommercialSnapshot, type PackingLine, type QuoteStatus,
+  defaultPacking, estimateIncentives, packingChanges, priceQuote, type CommercialSnapshot, type IncentiveRate, type PackingLine, type QuoteDraft, type QuoteStatus,
 } from '@jahaaz/shared';
-import { upsertExpiryClock } from '../core/clocks';
+import { resolveRule, upsertExpiryClock } from '../core/clocks';
 import { can, ctx, db } from '../core/context';
 import { badRequest, conflict, forbidden, notFound } from '../core/errors';
 import { nextNumber } from '../core/numbering';
@@ -100,6 +100,7 @@ export class TradeService {
         number: quote.head.number, revision: quote.head.revision, status: quote.head.status,
         reference: quote.head.acceptance_reference, snapshot: quote.current.snapshot, pricing: quote.current.pricing,
         approvalExceptions: approvalExceptions(quote.current.pricing, quote.current.snapshot.total, await this.approvalRules()),
+        incentives: await this.incentives(quote.current.snapshot, quote.current.pricing),
         history: history.map(({ id: _id, ...h }) => ({ ...h, createdAt: h.createdAt.toISOString() })),
         orderRevision: history.find((h) => h.id === fulfilment?.proforma.quote_revision_id)?.revision ?? null,
       } : null,
@@ -200,6 +201,26 @@ export class TradeService {
       await db().update(shipment).set({ ...modified(chain.shipment.version), packing_reason: 'Order amended', issue_job_id: null }).where(eq(shipment.id, chain.shipment.id));
     }
     await emit({ type: 'ord.sales_order.amended', aggregateType: 'ord.proforma_invoice', aggregateId: chain.proforma.id, payload: { revisionId } });
+  }
+
+  /** RoDTEP and drawback this quote would earn at today's rates; an 8-digit rate wins over 6, then 4 digits. */
+  private async incentives(snapshot: CommercialSnapshot, pricing: QuoteDraft) {
+    const on = indiaDate();
+    const lookup = async (kind: string, prefix: string, hs: string, cap: string): Promise<IncentiveRate | null> => {
+      for (const key of [hs, hs.slice(0, 6), hs.slice(0, 4)]) {
+        const r = await resolveRule<Record<string, string | null>>(kind, `${prefix}:${key}`, on);
+        if (r) return { ratePct: r.value.rate_pct!, capPerUnitInr: r.value[cap] ?? null, validTo: r.validTo, source: r.sourceRef ?? '', isSample: r.isSample };
+      }
+      return null;
+    };
+    const rates = new Map<string, { rodtep: IncentiveRate | null; drawback: IncentiveRate | null }>();
+    for (const hs of new Set(snapshot.lines.map((l) => l.hsCode))) {
+      rates.set(hs, { rodtep: await lookup('rodtep_rate', 'ITCHS', hs, 'cap_per_uqc'), drawback: await lookup('drawback_rate', 'DBK', hs, 'cap_per_unit') });
+    }
+    return estimateIncentives({
+      incoterm: snapshot.incoterm.code, fxRate: pricing.fxRate, freightInr: pricing.freightInr, insuranceInr: pricing.insuranceInr,
+      validUntil: snapshot.validUntil, lines: snapshot.lines, costs: Object.fromEntries(pricing.lines.map((l) => [l.lineId, l.unitCostInr])),
+    }, (hs) => rates.get(hs)!);
   }
 
   private async approvalRules() {

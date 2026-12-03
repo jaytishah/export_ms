@@ -20,6 +20,7 @@ import { TradeRail } from './trade-rail';
 import { RecordTasks } from '@/components/tasks';
 import { QuoteForm } from './quote-form';
 import { CommercialLines } from './commercial-lines';
+import { IncentiveEstimate } from './incentive-estimate';
 
 const quoteLabels: Record<QuoteStatus, string> = { draft: 'Draft', approved: 'Approved', sent: 'Sent', accepted: 'Accepted' };
 
@@ -35,15 +36,16 @@ function QuoteSummary({ quote, endpoint }: { quote: NonNullable<TradeWorkspace['
       </div>
       <p className="text-[13px]"><span className="text-muted">Payment terms </span>{snapshot.paymentTerms}</p>
       <CommercialLines snapshot={snapshot} />
-      <a className="text-[13px] font-medium text-teal-700 hover:underline" href={`/api${endpoint}/quote/${quote.revision}/pdf`}
+      <IncentiveEstimate estimate={quote.incentives} validUntil={snapshot.validUntil} />
+      <a className="text-[13px] font-medium text-accent-700 hover:underline" href={`/api${endpoint}/quote/${quote.revision}/pdf`}
         aria-label={`Download quotation revision ${quote.revision}`}>Download quotation PDF</a>
       {quote.reference && <p className="text-[13px]"><span className="text-muted">Acceptance reference </span>{quote.reference}</p>}
       {quote.history.length > 1 && (
         <details className="text-[13px]">
-          <summary className="cursor-pointer font-medium text-teal-700">Quotation revision history</summary>
+          <summary className="cursor-pointer font-medium text-accent-700">Quotation revision history</summary>
           <ul className="mt-2 space-y-1 pl-4 text-muted">
             {quote.history.map((revision) => (
-              <li key={revision.revision}>Revision {revision.revision} · {fmtDate(revision.createdAt)} · {revision.currency} {revision.total} · <a className="text-[13px] font-medium text-teal-700 hover:underline" href={`/api${endpoint}/quote/${revision.revision}/pdf`} aria-label={`Download quotation revision ${revision.revision}`}>PDF</a></li>
+              <li key={revision.revision}>Revision {revision.revision} · {fmtDate(revision.createdAt)} · {revision.currency} {revision.total} · <a className="text-[13px] font-medium text-accent-700 hover:underline" href={`/api${endpoint}/quote/${revision.revision}/pdf`} aria-label={`Download quotation revision ${revision.revision}`}>PDF</a></li>
             ))}
           </ul>
         </details>
@@ -79,7 +81,7 @@ function Workflow({ id, tenantId, permissions }: { id: string; tenantId: string;
   const canWrite = permissions.includes('buyers.write');
   const canDraft = canWrite && permissions.includes('company.read') && permissions.includes('reference.read');
   if (query.isPending) return <Spinner />;
-  if (!query.data) return <><Link href="/sales/enquiries" className="mb-3 inline-block text-teal-700 hover:underline">Enquiries</Link><ErrorNote error={query.error} /></>;
+  if (!query.data) return <><Link href="/sales/enquiries" className="mb-3 inline-block text-accent-700 hover:underline">Enquiries</Link><ErrorNote error={query.error} /></>;
   const workspace = query.data;
   const { enquiry, quote, proforma, order, shipment } = workspace;
   const showQuoteForm = canDraft && editingQuote;
@@ -95,7 +97,7 @@ function Workflow({ id, tenantId, permissions }: { id: string; tenantId: string;
       <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_360px]">
       <div className="min-w-0 space-y-4">
       <Card id="quotation" title="Quotation" actions={
-        quote ? <Badge tone={quote.status === 'accepted' ? 'ok' : quote.status === 'sent' ? 'teal' : 'neutral'}>{quoteLabels[quote.status]}</Badge>
+        quote ? <Badge tone={quote.status === 'accepted' ? 'ok' : quote.status === 'sent' ? 'accent' : 'neutral'}>{quoteLabels[quote.status]}</Badge>
           : canDraft && !showQuoteForm && <Button type="button" variant="primary" size="sm" onClick={() => { mutation.reset(); setEditingQuote(true); }}>Create quotation</Button>
       }>
         <div className="space-y-3">
@@ -107,7 +109,7 @@ function Workflow({ id, tenantId, permissions }: { id: string; tenantId: string;
           ) : quote ? (
             <>
               {quote.orderRevision && quote.orderRevision !== quote.revision && (
-                <p className="rounded-md border border-warn/40 bg-[#fff3d8] px-3 py-2 text-[13px]" role="status">
+                <p className="rounded-md border border-warn/40 bg-warn-50 px-3 py-2 text-[13px]" role="status">
                   Order amendment in progress. The pro forma, order and documents follow revision {quote.orderRevision} until the buyer accepts revision {quote.revision}.
                 </p>
               )}
@@ -125,7 +127,7 @@ function Workflow({ id, tenantId, permissions }: { id: string; tenantId: string;
               )}
               <div className="flex flex-wrap gap-2 empty:hidden">
                 {quote.status === 'draft' && quote.approvalExceptions.length > 0 && (
-                  <p className="basis-full rounded-md border border-warn/40 bg-[#fff3d8] px-3 py-2 text-[13px]" role="status">
+                  <p className="basis-full rounded-md border border-warn/40 bg-warn-50 px-3 py-2 text-[13px]" role="status">
                     Needs exception approval: {quote.approvalExceptions.join('; ')}.
                     {!permissions.includes('sales.approve_exception') && ' An owner or admin must approve it.'}
                   </p>
@@ -142,7 +144,7 @@ function Workflow({ id, tenantId, permissions }: { id: string; tenantId: string;
                     {quote.status === 'accepted' ? 'Amend order' : 'Revise quotation'}
                   </Button>
                 )}
-                {quote.status !== 'draft' && <Link className="inline-flex h-8 items-center text-[13px] font-medium text-teal-700 hover:underline"
+                {quote.status !== 'draft' && <Link className="inline-flex h-8 items-center text-[13px] font-medium text-accent-700 hover:underline"
                   href={`/sales/enquiries/${id}/print/quotation`}>Print quotation</Link>}
               </div>
             </>
@@ -162,8 +164,8 @@ function Workflow({ id, tenantId, permissions }: { id: string; tenantId: string;
       {(quote?.status === 'accepted' || proforma) && (
         <Card id="proforma" title="Pro forma invoice" actions={proforma && (
           <span className="flex gap-3">
-            <Link className="text-[13px] font-medium text-teal-700 hover:underline" href={`/sales/enquiries/${id}/print/proforma`}>Print pro forma invoice</Link>
-            <a className="text-[13px] font-medium text-teal-700 hover:underline" href={`/api${endpoint}/proforma/pdf`}>Download PI PDF</a>
+            <Link className="text-[13px] font-medium text-accent-700 hover:underline" href={`/sales/enquiries/${id}/print/proforma`}>Print pro forma invoice</Link>
+            <a className="text-[13px] font-medium text-accent-700 hover:underline" href={`/api${endpoint}/proforma/pdf`}>Download PI PDF</a>
           </span>
         )}>
           <div className="space-y-3">
@@ -195,7 +197,7 @@ function Workflow({ id, tenantId, permissions }: { id: string; tenantId: string;
                   <DocField label="Buyer PO reference" value={order.buyerPo} />
                 </div>
                 {order.terms && (
-                  <a className="text-[13px] font-medium text-teal-700 hover:underline" href={`/api${endpoint}/order/contract.pdf`}>Download sales contract</a>
+                  <a className="text-[13px] font-medium text-accent-700 hover:underline" href={`/api${endpoint}/order/contract.pdf`}>Download sales contract</a>
                 )}
                 <ErrorNote error={errorAt('order/terms')} />
                 <OrderTerms key={`terms-${order.version}`} order={order} canWrite={canWrite} defaultDestination={quote ? `${quote.snapshot.namedPlace}, ${quote.snapshot.buyer.country}` : ''}
@@ -279,7 +281,7 @@ function Workflow({ id, tenantId, permissions }: { id: string; tenantId: string;
       )}
       </div>
       {/* Side panel: the commercial conversation around the order, kept in view while working down the chain. */}
-      <aside className="space-y-4 xl:sticky xl:top-16" aria-label="Deal, tasks and samples">
+      <aside className="space-y-4 xl:sticky xl:top-28" aria-label="Deal, tasks and samples">
         <DealCard id={id} canWrite={canWrite} />
         <RecordTasks subjectType="sales.opportunity" subjectId={id} canWrite={canWrite} />
         <Samples enquiryId={id} lines={enquiry.lines} canWrite={canWrite} />

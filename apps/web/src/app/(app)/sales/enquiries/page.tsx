@@ -87,7 +87,7 @@ function EnquiryForm({ onSaved, onCancel }: { onSaved: () => void; onCancel: () 
 
 type DotState = 'done' | 'current' | 'attention' | 'pending';
 const DOT: Record<DotState, string> = {
-  done: 'bg-teal-700 border-teal-700', current: 'bg-white border-teal-700', attention: 'bg-warn border-warn', pending: 'bg-white border-line',
+  done: 'bg-accent-700 border-accent-700', current: 'bg-white border-accent-700', attention: 'bg-warn border-warn', pending: 'bg-white border-line',
 };
 
 /** Mini trade-chain rail for a list row: quotation, pro forma, order, packing, documents, plus the next step in words. */
@@ -146,7 +146,7 @@ export default function EnquiriesPage() {
         {isPending && <Spinner />}
         <ErrorNote error={error} />
         {data?.rows.length === 0 && <Empty title={search ? 'No matching enquiries' : 'No enquiries yet'}>
-          {!search && <>Record a buyer request with New enquiry. You need a <Link className="font-medium text-teal-700 hover:underline" href="/masters/buyer/new">buyer</Link> and a <Link className="font-medium text-teal-700 hover:underline" href="/masters/product/new">product</Link> first.</>}
+          {!search && <>Record a buyer request with New enquiry. You need a <Link className="font-medium text-accent-700 hover:underline" href="/masters/buyer/new">buyer</Link> and a <Link className="font-medium text-accent-700 hover:underline" href="/masters/product/new">product</Link> first.</>}
         </Empty>}
         {!!data?.rows.length && (
           <div className="overflow-x-auto">
@@ -167,9 +167,9 @@ export default function EnquiriesPage() {
                       </details>
                     </td>
                     <td className="min-w-48 px-4 py-2.5"><Progress enquiry={enquiry} /></td>
-                    <td className="min-w-42 px-4 py-2.5"><Link className="text-teal-700 hover:underline" href={`/masters/buyer/${enquiry.buyerId}`}>{enquiry.buyerName}</Link></td>
+                    <td className="min-w-42 px-4 py-2.5"><Link className="text-accent-700 hover:underline" href={`/masters/buyer/${enquiry.buyerId}`}>{enquiry.buyerName}</Link></td>
                     <td className="whitespace-nowrap px-4 py-2.5 text-muted">{fmtDate(enquiry.createdAt)}</td>
-                    <td className="whitespace-nowrap px-4 py-2.5 text-right"><Link className="font-medium text-teal-700 hover:underline" href={`/sales/enquiries/${enquiry.id}`}>Open workflow</Link></td>
+                    <td className="whitespace-nowrap px-4 py-2.5 text-right"><Link className="font-medium text-accent-700 hover:underline" href={`/sales/enquiries/${enquiry.id}`}>Open workflow</Link></td>
                   </tr>
                 ))}
               </tbody>

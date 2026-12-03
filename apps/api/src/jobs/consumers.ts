@@ -1,5 +1,5 @@
 import { and, eq, inArray, lte, sql } from 'drizzle-orm';
-import { MASTERS, type MasterSpec } from '@jahaaz/shared';
+import { MASTERS, iecUpdateDue, type MasterSpec } from '@jahaaz/shared';
 import { sysDb } from '../db/client';
 import { clock, outboxEvent, processedEvent } from '../db/schema';
 import { db, runInTenant, systemCtx } from '../core/context';
@@ -34,6 +34,15 @@ export const CONSUMERS: Record<string, { match: (type: string) => boolean; handl
         dueDate: r.archived_at ? null : ((r[spec.expiry!] as string | null) ?? null),
         ownerId: (r.created_by as string | null) ?? null,
       });
+      // IEC has no expiry but must be updated on the DGFT portal every year between 1 April and 30 June.
+      if (kind === 'exporter_licence' && r.kind === 'IEC') {
+        const today = new Date(Date.now() + 5.5 * 3_600_000).toISOString().slice(0, 10);
+        await upsertExpiryClock({
+          subjectType: 'mdm.exporter_licence.iec_update', subjectId: e.aggregateId, title: `IEC ${String(r.number)}: annual update on DGFT`,
+          dueDate: r.archived_at ? null : iecUpdateDue((r.annual_update_on as string | null) ?? null, today),
+          ownerId: (r.created_by as string | null) ?? null, nextAction: 'Update the IEC on the DGFT portal (1 April to 30 June)',
+        });
+      }
     },
   },
 };

@@ -33,7 +33,7 @@ export async function resolveRule<T = Record<string, unknown>>(kind: string, key
       sql`(${rule.valid_to} is null or ${rule.valid_to} >= ${asOf})`, sql`${rule.archived_at} is null`))
     .orderBy(sql`${rule.tenant_id} is null`, sql`${rule.valid_from} desc`)
     .limit(1);
-  return r ? { id: r.id as string, value: r.value as T, isSample: r.is_sample as boolean } : null;
+  return r ? { id: r.id as string, value: r.value as T, isSample: r.is_sample as boolean, validTo: (r.valid_to as string | null) ?? null, sourceRef: (r.source_ref as string | null) ?? null } : null;
 }
 
 /** Create or move an expiry clock for a subject. `dueDate` null closes it as met. */
@@ -86,8 +86,10 @@ async function alert(c: Pick<ClockRow, 'id' | 'title' | 'owner_id' | 'subject_ty
   const kind = c.subject_type.split('.')[1];
   await notify({
     userId: c.owner_id, kind: `clock.${status}`,
-    title: status === 'breached' ? `Expired: ${c.title}` : `Expiring soon: ${c.title}`,
+    title: status === 'breached' ? `Overdue: ${c.title}` : `Due soon: ${c.title}`,
     body: `Deadline status is now ${status}.`,
-    link: c.subject_type === 'sales.opportunity' ? `/sales/enquiries/${c.subject_id}` : `/masters/${kind}/${c.subject_id}`,
+    link: c.subject_type === 'sales.opportunity' ? `/sales/enquiries/${c.subject_id}`
+      : c.subject_type.startsWith('lgx.shipment') ? `/shipments/${c.subject_id}`
+      : c.subject_type.startsWith('ord.purchase_order') ? `/purchasing/${c.subject_id}` : `/masters/${kind}/${c.subject_id}`,
   });
 }

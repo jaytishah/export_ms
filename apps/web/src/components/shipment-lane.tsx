@@ -47,7 +47,7 @@ export function ShipmentLane() {
       </header>
       {!live.length ? (
         <p className="relative px-5 pt-3 pb-5 text-[13px] text-navy-300">Nothing at sea right now. Shipments appear here from booking until delivery.{' '}
-          <Link href="/shipments" className="font-medium text-lime-400 hover:underline">Open shipments</Link></p>
+          <Link href="/shipments" className="font-medium text-hi-400 hover:underline">Open shipments</Link></p>
       ) : (
         <ol className="relative mt-2 divide-y divide-white/5 pb-2">
           {live.slice(0, 6).map((s) => {
@@ -56,17 +56,17 @@ export function ShipmentLane() {
               <li key={s.id}>
                 <Link href={`/shipments/${s.id}`} className="group grid grid-cols-1 gap-x-5 gap-y-1.5 px-5 py-3 hover:bg-white/[0.03] focus-visible:bg-white/[0.06] focus-visible:outline-none md:grid-cols-[13rem_minmax(0,1fr)_9rem] md:items-center">
                   <span className="min-w-0">
-                    <span className="block truncate font-mono text-[12px] text-white group-hover:text-lime-400">{s.number}</span>
+                    <span className="block truncate font-mono text-[12px] text-white group-hover:text-hi-400">{s.number}</span>
                     <span className="block truncate text-xs text-navy-300">{s.buyerName}</span>
                   </span>
                   <span className="flex items-center gap-3">
                     <span className="w-14 shrink-0 text-right font-mono text-[10px] tracking-wide text-navy-300 uppercase">Load</span>
                     <span className="relative h-6 flex-1" role="img" aria-label={`${s.number}: ${p.note}`}>
                       <span aria-hidden className="absolute inset-x-0 top-1/2 border-t border-dashed border-white/20" />
-                      <span aria-hidden className="absolute top-1/2 left-0 h-px bg-lime-400/70 transition-[width] duration-700" style={{ width: `${p.at * 100}%` }} />
+                      <span aria-hidden className="absolute top-1/2 left-0 h-px bg-hi-400/70 transition-[width] duration-700" style={{ width: `${p.at * 100}%` }} />
                       <span aria-hidden className="absolute top-1/2 right-0 size-1.5 -translate-y-1/2 rounded-full bg-white/40" />
                       {/* The container: a small box glyph riding the lane. */}
-                      <span aria-hidden className={`absolute top-1/2 h-3 w-5 -translate-x-1/2 -translate-y-1/2 rounded-[2px] border transition-[left] duration-700 ${p.tone === 'port' ? 'border-teal-600 bg-teal-600' : p.tone === 'sea' ? 'border-lime-400 bg-lime-400' : 'border-navy-300 bg-navy-800'}`}
+                      <span aria-hidden className={`absolute top-1/2 h-3 w-5 -translate-x-1/2 -translate-y-1/2 rounded-[2px] border transition-[left] duration-700 ${p.tone === 'port' ? 'border-accent-300 bg-accent-300' : p.tone === 'sea' ? 'border-hi-400 bg-hi-400' : 'border-navy-300 bg-navy-800'}`}
                         style={{ left: `${p.at * 100}%` }}>
                         <span className="absolute inset-y-0.5 left-1/2 w-px -translate-x-1/2 bg-navy-950/40" />
                       </span>
@@ -74,7 +74,7 @@ export function ShipmentLane() {
                     <span className="w-24 shrink-0 truncate font-mono text-[10px] tracking-wide text-navy-300 uppercase">{s.portOfDischarge ?? 'Destination'}</span>
                   </span>
                   <span className="text-left md:text-right">
-                    <span className={`block text-[13px] font-medium ${p.tone === 'port' ? 'text-teal-600' : p.tone === 'sea' ? 'text-lime-400' : 'text-white'}`}>{p.note}</span>
+                    <span className={`block text-[13px] font-medium ${p.tone === 'port' ? 'text-accent-300' : p.tone === 'sea' ? 'text-hi-400' : 'text-white'}`}>{p.note}</span>
                     <span className="block font-mono text-[11px] text-navy-300">{s.eta ? `ETA ${fmtDate(s.eta)}` : 'ETA not set'}</span>
                   </span>
                 </Link>

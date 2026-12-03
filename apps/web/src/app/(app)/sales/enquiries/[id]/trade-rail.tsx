@@ -46,9 +46,9 @@ function steps(w: TradeWorkspace): Step[] {
 }
 
 const MARK: Record<State, string> = {
-  done: 'border-teal-700 bg-teal-700 text-white',
-  current: 'border-teal-700 bg-white text-teal-700 ring-4 ring-teal-50',
-  attention: 'border-warn bg-white text-warn ring-4 ring-[#fbf1dd]',
+  done: 'border-accent-700 bg-accent-700 text-white',
+  current: 'border-accent-700 bg-white text-accent-700 ring-4 ring-accent-50',
+  attention: 'border-warn bg-white text-warn ring-4 ring-warn-50',
   pending: 'border-line bg-white text-navy-300',
 };
 const STATE_TEXT: Record<State, string> = { done: 'done', current: 'next step', attention: 'needs attention', pending: 'not started' };
@@ -66,7 +66,7 @@ export function TradeRail({ workspace }: { workspace: TradeWorkspace }) {
               <span className={cx('flex size-6 shrink-0 items-center justify-center rounded-full border-2 text-[10px] font-semibold', MARK[step.state])}>
                 {step.state === 'done' ? <Check className="size-3" strokeWidth={3} /> : step.state === 'attention' ? '!' : i + 1}
               </span>
-              {i < list.length - 1 && <span className={cx('mx-1 h-0.5 flex-1', step.state === 'done' ? 'bg-teal-700' : 'bg-line')} />}
+              {i < list.length - 1 && <span className={cx('mx-1 h-0.5 flex-1', step.state === 'done' ? 'bg-accent-700' : 'bg-line')} />}
             </li>
           ))}
         </ol>
@@ -81,14 +81,14 @@ export function TradeRail({ workspace }: { workspace: TradeWorkspace }) {
           <li key={step.key} className="relative min-w-0">
             {/* Connector from this step's mark to the next one; filled once this step is done. */}
             {i < list.length - 1 && (
-              <span aria-hidden className={cx('absolute top-[13px] left-9 hidden h-0.5 w-[calc(100%-2.75rem)] sm:block', step.state === 'done' ? 'bg-teal-700' : 'bg-line')} />
+              <span aria-hidden className={cx('absolute top-[13px] left-9 hidden h-0.5 w-[calc(100%-2.75rem)] sm:block', step.state === 'done' ? 'bg-accent-700' : 'bg-line')} />
             )}
             <a href={`#${step.key}`} className="group relative flex items-start gap-2.5 rounded-md pr-3 sm:flex-col sm:gap-1.5 focus-visible:outline-offset-4">
               <span className={cx('flex size-7 shrink-0 items-center justify-center rounded-full border-2 text-[11px] font-semibold', MARK[step.state])}>
                 {step.state === 'done' ? <Check className="size-3.5" strokeWidth={3} aria-hidden /> : step.state === 'attention' ? '!' : i + 1}
               </span>
               <span className="min-w-0">
-                <span className="font-display block text-[12px] font-semibold tracking-wide text-ink uppercase group-hover:text-teal-700">{step.label}</span>
+                <span className="font-display block text-[12px] font-semibold tracking-wide text-ink uppercase group-hover:text-accent-700">{step.label}</span>
                 <span className="ref block truncate text-[12px] text-muted">{step.ref ?? '—'}</span>
                 <span className={cx('block text-[11px]', step.state === 'attention' ? 'font-medium text-warn' : 'text-muted')}>
                   {step.note}<span className="sr-only">, {STATE_TEXT[step.state]}</span>

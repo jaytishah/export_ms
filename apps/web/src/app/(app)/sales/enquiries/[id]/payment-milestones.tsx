@@ -1,17 +1,36 @@
 'use client';
 
 import { zodResolver } from '@hookform/resolvers/zod';
+import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useFieldArray, useForm, useWatch } from 'react-hook-form';
 import { z } from 'zod';
 import {
-  DEFAULT_MILESTONES, MILESTONE_KINDS, MILESTONE_TRIGGERS, milestoneAmounts, SaveMilestonesSchema, type TradeWorkspace,
+  DEFAULT_MILESTONES, MILESTONE_KINDS, MILESTONE_TRIGGERS, advanceOrLcOnly, milestoneAmounts, SaveMilestonesSchema, type TradeWorkspace,
 } from '@jahaaz/shared';
 import { Button, ErrorNote, Input, Select } from '@/components/ui';
+import { api } from '@/lib/api';
 import { fmtAmount } from '@/lib/format';
+import { useMe } from '@/lib/providers';
 
 type Order = NonNullable<TradeWorkspace['order']>;
 type Plan = z.infer<typeof SaveMilestonesSchema>;
+
+/** FEMA Reg 13: while any shipment is unpaid a year past its realisation date, new orders need full advance or an LC. */
+function Reg13Warning({ kinds }: { kinds: { kind: string }[] }) {
+  const me = useMe();
+  const { data } = useQuery({
+    queryKey: ['finance-caution'], queryFn: () => api<{ restricted: boolean; shipments: string[] }>('/v1/finance/caution'),
+    enabled: !!me.data?.permissions.includes('finance.read'),
+  });
+  if (!data?.restricted || !kinds.length || advanceOrLcOnly(kinds)) return null;
+  return (
+    <p className="rounded-md border border-warn/40 bg-warn-50 px-3 py-2 text-[13px]" role="status">
+      <strong>Advance or LC only.</strong> {data.shipments.join(', ')} {data.shipments.length === 1 ? 'is' : 'are'} unpaid more than a year past the
+      realisation date. Until paid, FEMA Regulation 13 allows further exports only against full advance or an irrevocable letter of credit.
+    </p>
+  );
+}
 
 const due = (m: { trigger: keyof typeof MILESTONE_TRIGGERS; days: number }) =>
   m.days === 0 ? `on ${MILESTONE_TRIGGERS[m.trigger].replace('after ', '')}` : `${m.days} days ${MILESTONE_TRIGGERS[m.trigger]}`;
@@ -30,6 +49,7 @@ export function PaymentMilestones({ order, total, decimals, canWrite, onSave }: 
           <h3 className="text-[13px] font-semibold">Payment milestones</h3>
           {canWrite && <Button type="button" size="sm" onClick={() => setEditing(true)}>{plan.length ? 'Edit milestones' : 'Set milestones'}</Button>}
         </div>
+        <Reg13Warning kinds={plan} />
         {plan.length ? (
           <ul className="divide-y divide-line rounded-md border border-line text-[13px]">
             {plan.map((m, i) => (
@@ -67,6 +87,7 @@ function MilestoneForm({ order, total, decimals, onSave, onCancel }: {
     <form className="space-y-3 border-t border-line pt-3" noValidate onSubmit={handleSubmit(onSave)}>
       <h3 className="text-[13px] font-semibold">Payment milestones</h3>
       <ErrorNote error={planError ? new Error(planError) : null} />
+      <Reg13Warning kinds={rows.filter(Boolean)} />
       {fields.map((field, i) => {
         const id = (name: string) => `milestone-${i}-${name}`;
         const err = errors.milestones?.[i];

@@ -43,12 +43,12 @@ export default function AuditPage() {
                     <td className="py-1.5 pr-3 whitespace-nowrap text-muted tnum">{fmtDateTime(e.at)}</td>
                     <td className="pr-3">{e.actorName ?? <span className="text-muted">{e.actorType}</span>}</td>
                     <td className="pr-3">
-                      {kind ? <Link href={`/masters/${kind}/${e.entityId}`} className="text-teal-700 hover:underline">{title || MASTERS[kind].label}</Link>
-                        : typeof enquiryId === 'string' ? <Link href={`/sales/enquiries/${enquiryId}`} className="text-teal-700 hover:underline">{String(record?.title ?? record?.number ?? e.entity)}</Link>
+                      {kind ? <Link href={`/masters/${kind}/${e.entityId}`} className="text-accent-700 hover:underline">{title || MASTERS[kind].label}</Link>
+                        : typeof enquiryId === 'string' ? <Link href={`/sales/enquiries/${enquiryId}`} className="text-accent-700 hover:underline">{String(record?.title ?? record?.number ?? e.entity)}</Link>
                         : <span className="font-mono text-xs">{e.entity}</span>}
                     </td>
                     <td>
-                      <Badge tone={e.action === 'insert' ? 'teal' : e.action === 'delete' ? 'bad' : 'neutral'}>{e.action}</Badge>{' '}
+                      <Badge tone={e.action === 'insert' ? 'accent' : e.action === 'delete' ? 'bad' : 'neutral'}>{e.action}</Badge>{' '}
                       <span className="font-mono text-xs text-muted">{changed.join(', ')}</span>
                     </td>
                   </tr>

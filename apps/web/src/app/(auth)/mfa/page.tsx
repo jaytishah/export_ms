@@ -85,7 +85,7 @@ export default function MfaPage() {
       <ErrorNote error={error} />
       <Button type="submit" variant="primary" className="w-full" busy={busy}>{verify ? 'Verify' : 'Confirm and continue'}</Button>
       {verify && (
-        <button type="button" className="w-full text-center text-[13px] text-teal-700 hover:underline" onClick={() => setUseRecovery((x) => !x)}>
+        <button type="button" className="w-full text-center text-[13px] text-accent-700 hover:underline" onClick={() => setUseRecovery((x) => !x)}>
           {useRecovery ? 'Use the authenticator code' : 'Use a recovery code instead'}
         </button>
       )}

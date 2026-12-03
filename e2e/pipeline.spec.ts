@@ -1,12 +1,12 @@
 import { expect, test } from '@playwright/test';
-import { signIn } from './helpers';
+import { signIn, openTab } from './helpers';
 
 test('moves an enquiry through the pipeline, with a next step and a loss reason', async ({ page }) => {
   await signIn(page);
   const title = `Pipeline tiles for Doha ${Date.now()}`;
 
   await test.step('Create an enquiry and give it a deal value and next step', async () => {
-    await page.getByRole('link', { name: 'Enquiries', exact: true }).click();
+    await openTab(page, 'Sales', 'Enquiries');
     await page.getByRole('button', { name: 'New enquiry' }).click();
     await page.getByLabel('Enquiry title').fill(title);
     await page.getByRole('combobox', { name: 'Buyer' }).fill('Gulf Demo');
@@ -35,7 +35,7 @@ test('moves an enquiry through the pipeline, with a next step and a loss reason'
     await page.getByLabel('New task').fill(task);
     await page.getByRole('button', { name: 'Add task' }).click();
     await expect(page.getByRole('checkbox', { name: `Complete task ${task}` })).toBeVisible();
-    await page.getByRole('link', { name: 'Home' }).click();
+    await openTab(page, 'Home');
     await expect(page.getByText('Quotes awaiting approval')).toBeVisible();
     const mine = page.getByRole('listitem').filter({ hasText: task });
     await expect(mine.getByRole('link', { name: title })).toBeVisible();
@@ -61,7 +61,7 @@ test('moves an enquiry through the pipeline, with a next step and a loss reason'
   });
 
   await test.step('See it on the board and mark it lost with a reason', async () => {
-    await page.getByRole('link', { name: 'Leads & pipeline' }).click();
+    await openTab(page, 'Sales', 'Deals');
     const negotiation = page.getByRole('region', { name: 'Negotiation' });
     const card = negotiation.getByRole('listitem').filter({ hasText: title });
     await expect(card).toContainText('USD 5,000.00 est.');

@@ -84,7 +84,7 @@ export function BarList({ rows }: { rows: { label: string; value: number; href: 
           <Link href={r.href} className="group grid grid-cols-[minmax(0,11rem)_minmax(0,1fr)_2.5rem] items-center gap-3 text-[12px]">
             <span className="truncate text-muted group-hover:text-ink group-hover:underline">{r.label}</span>
             <span className="h-2 overflow-hidden rounded-full bg-navy-100">
-              <span className={cx('block h-full rounded-full transition-[width] duration-500', r.alert && r.value > 0 ? 'bg-warn' : 'bg-teal-600')}
+              <span className={cx('block h-full rounded-full transition-[width] duration-500', r.alert && r.value > 0 ? 'bg-warn' : 'bg-accent-600')}
                 style={{ width: `${(r.value / max) * 100}%` }} />
             </span>
             <span className={cx('tnum text-right font-medium', r.alert && r.value > 0 && 'text-warn')}>{r.value}</span>

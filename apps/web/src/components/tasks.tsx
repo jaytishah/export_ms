@@ -32,7 +32,7 @@ function TaskRow({ task, onToggle, busy, showSubject }: { task: Task; onToggle: 
       <div className="min-w-0">
         <p className={task.doneAt ? 'text-muted line-through' : undefined}>{task.title}</p>
         <p className="text-xs text-muted">
-          {showSubject ? <Link className="text-teal-700 hover:underline" href={subjectLink(task)}>{task.subjectTitle}</Link> : task.assigneeName}
+          {showSubject ? <Link className="text-accent-700 hover:underline" href={subjectLink(task)}>{task.subjectTitle}</Link> : task.assigneeName}
           <Due task={task} />
         </p>
       </div>

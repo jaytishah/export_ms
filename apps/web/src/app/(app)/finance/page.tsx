@@ -9,7 +9,7 @@ import { api } from '@/lib/api';
 import { fmtAmount, fmtDate } from '@/lib/format';
 import { useMe } from '@/lib/providers';
 
-const TONE: Record<RealisationStatus, 'neutral' | 'teal' | 'ok' | 'warn'> = { not_shipped: 'neutral', open: 'teal', part_realised: 'teal', realised: 'ok', overdue: 'warn' };
+const TONE: Record<RealisationStatus, 'neutral' | 'accent' | 'ok' | 'warn'> = { not_shipped: 'neutral', open: 'accent', part_realised: 'accent', realised: 'ok', overdue: 'warn' };
 const todayIst = () => new Date(Date.now() + 5.5 * 3_600_000).toISOString().slice(0, 10);
 
 function Headline({ rows }: { rows: RealisationRow[] }) {
@@ -27,7 +27,7 @@ function Headline({ rows }: { rows: RealisationRow[] }) {
   );
   const first = [...byCur.entries()][0];
   return (
-    <section className="grid grid-cols-2 divide-white/10 overflow-hidden rounded-xl bg-gradient-to-br from-navy-950 via-navy-900 to-teal-800 p-2 lg:grid-cols-4 lg:divide-x">
+    <section className="grid grid-cols-2 divide-white/10 overflow-hidden rounded-xl bg-gradient-to-br from-navy-950 via-navy-900 to-accent-800 p-2 lg:grid-cols-4 lg:divide-x">
       {tile('Awaiting realisation', first ? `${first[0]} ${fmtAmount(first[1].toFixed(2), 0)}` : '—', byCur.size > 1 ? `+ ${[...byCur.entries()].slice(1).map(([c, v]) => `${c} ${fmtAmount(v.toFixed(2), 0)}`).join(', ')}` : 'Shipped, not yet paid')}
       {tile('Overdue', String(overdue), 'Past the FEMA deadline')}
       {tile('Due in 60 days', String(soon), 'Chase these buyers now')}
@@ -37,7 +37,7 @@ function Headline({ rows }: { rows: RealisationRow[] }) {
 }
 
 function Register({ rows }: { rows: RealisationRow[] }) {
-  if (!rows.length) return <Card><Empty title="No shipments yet">Shipments appear here once a sales order is confirmed. Record the departure milestone on the <Link className="font-medium text-teal-700 hover:underline" href="/shipments">shipment</Link> to start its realisation clock.</Empty></Card>;
+  if (!rows.length) return <Card><Empty title="No shipments yet">Shipments appear here once a sales order is confirmed. Record the departure milestone on the <Link className="font-medium text-accent-700 hover:underline" href="/shipments">shipment</Link> to start its realisation clock.</Empty></Card>;
   return (
     <Card flush title="Realisation register" className="overflow-x-auto">
       <table className="w-full min-w-[860px] text-left text-[13px]">
@@ -49,12 +49,12 @@ function Register({ rows }: { rows: RealisationRow[] }) {
             const pct = new Dec(r.invoiceFc).gt(0) ? new Dec(r.realisedFc).div(r.invoiceFc).times(100).toNumber() : 0;
             return (
               <tr key={r.shipmentId}>
-                <td className="px-4 py-2.5"><Link className="ref font-medium text-teal-700 hover:underline" href={`/shipments/${r.shipmentId}`}>{r.shipmentNumber}</Link><span className="block text-xs text-muted">{r.salesOrderNumber}</span></td>
+                <td className="px-4 py-2.5"><Link className="ref font-medium text-accent-700 hover:underline" href={`/shipments/${r.shipmentId}`}>{r.shipmentNumber}</Link><span className="block text-xs text-muted">{r.salesOrderNumber}</span></td>
                 <td className="px-4 py-2.5">{r.buyerName}</td>
                 <td className="tnum px-4 py-2.5 text-right">{r.currency} {fmtAmount(r.invoiceFc)}</td>
                 <td className="tnum px-4 py-2.5 text-right">
                   {fmtAmount(r.realisedFc)}
-                  <span className="mt-1 block h-1.5 overflow-hidden rounded-full bg-navy-100"><span className="block h-full rounded-full bg-teal-600" style={{ width: `${Math.min(100, pct)}%` }} /></span>
+                  <span className="mt-1 block h-1.5 overflow-hidden rounded-full bg-navy-100"><span className="block h-full rounded-full bg-accent-600" style={{ width: `${Math.min(100, pct)}%` }} /></span>
                 </td>
                 <td className={`tnum px-4 py-2.5 text-right font-medium ${r.status === 'overdue' ? 'text-bad' : ''}`}>{fmtAmount(r.outstandingFc)}</td>
                 <td className="px-4 py-2.5">{r.shippedOn ? fmtDate(r.shippedOn) : '—'}</td>
@@ -106,11 +106,11 @@ function RecordRemittance({ rows }: { rows: RealisationRow[] }) {
           <Field label="Bank charges deducted" htmlFor="rm-chg"><Input id="rm-chg" inputMode="decimal" value={f.bankChargesFc} onChange={set('bankChargesFc')} /></Field>
           <Field label="Bank's INR rate" htmlFor="rm-rate" required><Input id="rm-rate" inputMode="decimal" value={f.inrRate} onChange={set('inrRate')} /></Field>
           <Field label="UTR / SWIFT reference" htmlFor="rm-ref" required><Input id="rm-ref" value={f.reference} onChange={set('reference')} /></Field>
-          <Field label="IRM / eBRC number" htmlFor="rm-irm" className="col-span-2"><Input id="rm-irm" value={f.irmNumber} onChange={set('irmNumber')} /></Field>
+          <Field label="Bank IRM reference" help="Your self-certified e-BRC on the DGFT portal cites this IRM" htmlFor="rm-irm" className="col-span-2"><Input id="rm-irm" value={f.irmNumber} onChange={set('irmNumber')} /></Field>
         </div>
         <div>
           <div className="mb-1 flex items-center justify-between"><span className="text-xs font-medium text-muted">Against shipments ({f.currency})</span>
-            <button type="button" className="text-xs font-medium text-teal-700 hover:underline" onClick={autoFill}>Fill earliest due first</button></div>
+            <button type="button" className="text-xs font-medium text-accent-700 hover:underline" onClick={autoFill}>Fill earliest due first</button></div>
           {!open.length ? <p className="text-[13px] text-muted">No shipped {f.currency} invoices are waiting for payment; the amount will be kept as unallocated.</p> : (
             <ul className="divide-y divide-line rounded-md border border-line text-[13px]">
               {open.map((o) => (

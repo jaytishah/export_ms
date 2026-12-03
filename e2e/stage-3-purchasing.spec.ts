@@ -1,13 +1,13 @@
 import { readFile } from 'node:fs/promises';
 import { expect, test } from '@playwright/test';
-import { signIn } from './helpers';
+import { signIn, openTab } from './helpers';
 
 // Runs after stage-2 (alphabetical order, one worker), which leaves a confirmed sales order to buy against.
 test('raises a back-to-back purchase order from a sales order, approves and sends it', async ({ page }, testInfo) => {
   await signIn(page);
 
   await test.step('Start from the newest sales order', async () => {
-    await page.getByRole('link', { name: 'Sales orders' }).click();
+    await openTab(page, 'Orders & stock', 'Sales orders');
     await page.getByRole('row').nth(1).getByRole('link').first().click();
     await page.getByRole('link', { name: 'Raise purchase order' }).click();
     await expect(page.getByRole('heading', { name: 'New purchase order' })).toBeVisible();
@@ -44,7 +44,7 @@ test('raises a back-to-back purchase order from a sales order, approves and send
     await page.getByRole('button', { name: 'Record goods receipt' }).click();
     await expect(page.getByText(/accepted 990, rejected 10 \(Chipped edges\)/)).toBeVisible();
     await expect(page.getByText('Closed', { exact: true })).toBeVisible();
-    await page.getByRole('link', { name: 'Stock & production' }).click();
+    await page.getByRole('navigation', { name: 'Section' }).getByRole('link', { name: 'Stock', exact: true }).click();
     await expect(page.getByRole('row').filter({ hasText: batch })).toContainText('990 BOX');
     const row = page.getByRole('row').filter({ hasText: batch });
     await row.getByRole('button', { name: /^Adjust/ }).click();

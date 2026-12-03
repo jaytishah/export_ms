@@ -45,10 +45,15 @@ test('invites a warehouse user who sets a password and sees only what the role a
   // Warehouse does not require two-factor sign-in: straight into the workspace.
   await expect(invitee.getByRole('heading', { name: /Good (morning|afternoon|evening), Godown/ })).toBeVisible();
   const menu = invitee.getByRole('navigation', { name: 'Main' });
-  await expect(menu.getByRole('link', { name: 'Stock & production' })).toBeVisible();
-  await expect(menu.getByRole('link', { name: 'Purchasing' })).toBeVisible();
-  await expect(menu.getByRole('link', { name: 'Sales orders' })).toHaveCount(0);
-  await expect(menu.getByRole('link', { name: 'Enquiries' })).toHaveCount(0);
+  await expect(menu.getByRole('link', { name: 'Orders & stock', exact: true })).toBeVisible();
+  await expect(menu.getByRole('link', { name: 'Sales', exact: true })).toHaveCount(0);
+  await menu.getByRole('link', { name: 'Orders & stock', exact: true }).click();
+  await expect(invitee).toHaveURL(/\/purchasing$/);
+  const section = invitee.getByRole('navigation', { name: 'Section' });
+  await expect(section.getByRole('link', { name: 'Purchasing' })).toBeVisible();
+  await expect(section.getByRole('link', { name: 'Sales orders' })).toHaveCount(0);
+  await expect(section.getByRole('link', { name: 'Enquiries' })).toHaveCount(0);
+  await invitee.goto('/');
   await expect(invitee.getByText('Sales overview')).toHaveCount(0);
 });
 
@@ -59,6 +64,7 @@ test('role permissions can be edited and the audit log filters by record type', 
   await expect(page.getByText('purchase.approve').first()).toBeVisible();
 
   await page.goto('/audit');
-  await page.getByLabel('Record type').selectOption({ index: 1 });
+  // Buyers exist in every seeded workspace; enquiries only in the optional demo activity.
+  await page.getByLabel('Record type').selectOption({ label: 'Buyers' });
   await expect(page.getByRole('row').nth(1)).toBeVisible();
 });

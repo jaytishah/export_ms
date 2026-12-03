@@ -13,7 +13,7 @@ import { useMe } from '@/lib/providers';
 import { InvoiceCheck } from './invoice-check';
 import { Receipts, ReceiveGoods } from './receive';
 
-const tone: Record<PurchaseStatus, 'neutral' | 'teal' | 'ok' | 'warn'> = { draft: 'neutral', approved: 'teal', sent: 'teal', closed: 'ok', cancelled: 'warn' };
+const tone: Record<PurchaseStatus, 'neutral' | 'accent' | 'ok' | 'warn'> = { draft: 'neutral', approved: 'accent', sent: 'accent', closed: 'ok', cancelled: 'warn' };
 
 export default function PurchaseOrderPage() {
   const { id } = useParams<{ id: string }>();
@@ -63,7 +63,7 @@ export default function PurchaseOrderPage() {
               <DocField label="Deliver to" value={o.deliveryLocation} />
               <DocField label="Delivery by" value={fmtDate(o.expectedDate)} />
               <DocField label="For export order" value={o.salesOrder
-                ? (can('buyers.read') ? <Link className="text-teal-700 hover:underline" href={`/sales/enquiries/${o.salesOrder.enquiryId}`}>{o.salesOrder.number}</Link> : o.salesOrder.number)
+                ? (can('buyers.read') ? <Link className="text-accent-700 hover:underline" href={`/sales/enquiries/${o.salesOrder.enquiryId}`}>{o.salesOrder.number}</Link> : o.salesOrder.number)
                 : '—'} />
             </div>
             <div className="overflow-x-auto rounded-md border border-line">
@@ -98,7 +98,7 @@ export default function PurchaseOrderPage() {
               {o.status === 'draft' && can('purchase.approve') && <Button type="button" variant="primary" busy={act.isPending} onClick={() => act.mutate({ action: 'approve' })}>Approve</Button>}
               {o.status === 'approved' && can('purchase.write') && <Button type="button" variant="primary" busy={act.isPending} onClick={() => act.mutate({ action: 'mark_sent' })}>Mark sent to supplier</Button>}
               {o.status === 'sent' && can('purchase.write') && <Button type="button" busy={act.isPending} onClick={() => act.mutate({ action: 'close' })}>Close</Button>}
-              {o.status !== 'draft' && <a className="inline-flex h-8 items-center text-[13px] font-medium text-teal-700 hover:underline" href={`/api${path}/pdf`}>Download PDF</a>}
+              {o.status !== 'draft' && <a className="inline-flex h-8 items-center text-[13px] font-medium text-accent-700 hover:underline" href={`/api${path}/pdf`}>Download PDF</a>}
               {['draft', 'approved', 'sent'].includes(o.status) && can('purchase.write') && (
                 <form className="ml-auto flex items-end gap-2" onSubmit={(e) => { e.preventDefault(); act.mutate({ action: 'cancel', reason }); }}>
                   <Field label="Cancellation reason" htmlFor="po-cancel"><Input id="po-cancel" value={reason} maxLength={240} onChange={(e) => setReason(e.target.value)} /></Field>

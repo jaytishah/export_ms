@@ -6,8 +6,8 @@ import { Badge, Card, PageHeader } from '@/components/ui';
 import { api } from '@/lib/api';
 
 type Status = 'live' | 'files' | 'off';
-const STATUS: Record<Status, { label: string; tone: 'ok' | 'teal' | 'neutral' }> = {
-  live: { label: 'Working', tone: 'ok' }, files: { label: 'File exchange', tone: 'teal' }, off: { label: 'Not connected', tone: 'neutral' },
+const STATUS: Record<Status, { label: string; tone: 'ok' | 'accent' | 'neutral' }> = {
+  live: { label: 'Working', tone: 'ok' }, files: { label: 'File exchange', tone: 'accent' }, off: { label: 'Not connected', tone: 'neutral' },
 };
 
 interface Connector { name: string; does: string; today: string; status: Status; href?: string }
@@ -17,11 +17,11 @@ const GROUPS: { title: string; items: Connector[] }[] = [
     { name: 'GST e-invoice (IRP)', does: 'IRN and signed QR on export and domestic invoices', today: 'Invoices carry the data; generate the IRN on the IRP portal and record it.', status: 'off' },
     { name: 'E-way bill', does: 'Generate, extend and cancel e-way bills for factory-to-port moves', today: 'Prepare from the packing list; file on the e-way bill portal.', status: 'off' },
     { name: 'ICEGATE', does: 'Shipping bill, LEO, EGM and RoDTEP/drawback scrolls', today: 'Record LEO and departure as shipment milestones; estimate incentives on Finance.', status: 'files', href: '/shipments' },
-    { name: 'DGFT', does: 'IEC, RCMC, authorisations and eBRC', today: 'Licences and expiries are tracked with deadline clocks.', status: 'files', href: '/masters/exporter_licence' },
+    { name: 'DGFT', does: 'IEC, RCMC, authorisations and self-certified e-BRC', today: 'Licence expiries and the IEC annual update are tracked with deadline clocks.', status: 'files', href: '/masters/exporter_licence' },
   ] },
   { title: 'Banking and payments', items: [
     { name: 'Bank statements', does: 'Import credits and match UTR/SWIFT to buyer payments', today: 'Record payments and allocate them to shipments on Finance.', status: 'files', href: '/finance' },
-    { name: 'EDPMS and eBRC', does: 'Realisation status from the AD bank', today: 'Realisation register tracks FEMA deadlines per shipment.', status: 'files', href: '/finance' },
+    { name: 'EDPMS and eBRC', does: 'Realisation status from the AD bank', today: 'Each shipment gets FEMA realisation and Reg 13 deadline clocks.', status: 'files', href: '/finance' },
   ] },
   { title: 'Communication', items: [
     { name: 'Email (SMTP)', does: 'Invitations, alerts and documents by email', today: 'Sends through SMTP when configured; otherwise saved as .eml files on the server.', status: 'live' },

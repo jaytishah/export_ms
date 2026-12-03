@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import type { IncentiveEstimate } from './incentives';
 import { Dec } from './money';
 
 const unsigned = (scale: number) => z.string().trim()
@@ -224,6 +225,8 @@ export interface TradeWorkspace {
     pricing: QuoteDraft; snapshot: CommercialSnapshot;
     /** Rules this revision breaches; approving it needs `sales.approve_exception`. */
     approvalExceptions: string[];
+    /** RoDTEP and drawback estimate at today's effective-dated rates (6.4.1). */
+    incentives: IncentiveEstimate;
   } | null;
   proforma: { number: string; createdAt: string } | null;
   order: {

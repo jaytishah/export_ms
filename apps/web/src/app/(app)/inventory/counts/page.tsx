@@ -11,7 +11,7 @@ import { api } from '@/lib/api';
 import { fmtDate } from '@/lib/format';
 import { useMe } from '@/lib/providers';
 
-const tone = { open: 'teal', posted: 'ok', cancelled: 'neutral' } as const;
+const tone = { open: 'accent', posted: 'ok', cancelled: 'neutral' } as const;
 
 export default function CountsPage() {
   const { data: me } = useMe();
@@ -49,7 +49,7 @@ export default function CountsPage() {
             <tbody className="divide-y divide-line">
               {counts.data.map((c) => (
                 <tr key={c.id}>
-                  <td className="px-3 py-2"><Link className="font-medium text-teal-700 hover:underline" href={`/inventory/counts/${c.id}`}>{fmtDate(c.createdAt)}</Link></td>
+                  <td className="px-3 py-2"><Link className="font-medium text-accent-700 hover:underline" href={`/inventory/counts/${c.id}`}>{fmtDate(c.createdAt)}</Link></td>
                   <td className="px-3 py-2">{c.locationName}</td>
                   <td className="tnum px-3 py-2 text-right">{c.counted} / {c.lines}</td>
                   <td className="px-3 py-2"><Badge tone={tone[c.status]}>{c.status}</Badge></td>

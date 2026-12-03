@@ -19,7 +19,7 @@ export default function MastersIndex() {
                 const s = MASTERS[k] as MasterSpec;
                 return (
                   <li key={k} className="flex items-center justify-between">
-                    <Link href={`/masters/${k}`} className="text-[13px] text-teal-700 hover:underline">{s.plural}</Link>
+                    <Link href={`/masters/${k}`} className="text-[13px] text-accent-700 hover:underline">{s.plural}</Link>
                     {s.global && <Badge>Platform + yours</Badge>}
                   </li>
                 );

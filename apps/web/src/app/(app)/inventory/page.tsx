@@ -22,7 +22,7 @@ export default function StockPage() {
       <PageHeader title="Stock on hand" actions={<Link href="/inventory/counts" className="inline-flex h-8 items-center rounded-md border border-line bg-white px-3 text-[13px] font-medium hover:bg-navy-100/60">Stock counts</Link>}><p className="mt-0.5 text-[13px] text-muted">Balances from the stock ledger by product, location and batch. Receipts post here when goods are accepted.</p></PageHeader>
       {!!reorder.data?.length && (
         <Card flush className="overflow-x-auto" title={`Reorder suggestions · ${reorder.data.length}`}
-          actions={me?.permissions.includes('purchase.write') && <Link href="/purchasing/new?from=reorder" className="text-[13px] font-medium text-teal-700 hover:underline">Draft a purchase order for these</Link>}>
+          actions={me?.permissions.includes('purchase.write') && <Link href="/purchasing/new?from=reorder" className="text-[13px] font-medium text-accent-700 hover:underline">Draft a purchase order for these</Link>}>
           <table className="w-full min-w-[640px] text-left text-[13px]">
             <thead className="bg-paper text-xs text-muted">
               <tr><th scope="col" className="px-4 py-2">Product</th><th scope="col" className="px-4 py-2 text-right">On hand</th><th scope="col" className="px-4 py-2 text-right">On order</th><th scope="col" className="px-4 py-2 text-right">Reorder level</th><th scope="col" className="px-4 py-2 text-right">Suggested order</th></tr>
@@ -43,7 +43,7 @@ export default function StockPage() {
       )}
       <Input className="max-w-xs" aria-label="Search stock" placeholder="Search SKU or product" value={q} onChange={(e) => setQ(e.target.value)} />
       <ErrorNote error={stock.error} />
-      {stock.isPending ? <Spinner /> : !stock.data?.length ? <Card><Empty title="No stock yet">Stock arrives when goods are received against a purchase order that has been sent to the supplier. See <Link className="font-medium text-teal-700 hover:underline" href="/purchasing">Purchasing</Link>.</Empty></Card> : (
+      {stock.isPending ? <Spinner /> : !stock.data?.length ? <Card><Empty title="No stock yet">Stock arrives when goods are received against a purchase order that has been sent to the supplier. See <Link className="font-medium text-accent-700 hover:underline" href="/purchasing">Purchasing</Link>.</Empty></Card> : (
         <Card flush className="overflow-x-auto">
           <table className="w-full min-w-[760px] text-left text-[13px]">
             <thead className="bg-paper text-xs text-muted">

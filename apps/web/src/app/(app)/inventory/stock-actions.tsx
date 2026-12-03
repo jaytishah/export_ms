@@ -17,10 +17,10 @@ export function StockActions({ row, canWrite }: { row: StockBalance; canWrite: b
   const what = `${row.sku} at ${row.locationName}${row.batch ? `, batch ${row.batch}` : ''}`;
   return (
     <div className="flex justify-end gap-2 whitespace-nowrap">
-      {canWrite && <button type="button" className="text-xs font-medium text-teal-700 hover:underline" onClick={() => setMode('adjust')} aria-label={`Adjust ${what}`}>Adjust</button>}
-      {canWrite && <button type="button" className="text-xs font-medium text-teal-700 hover:underline" onClick={() => setMode('move')} aria-label={`Move ${what}`}>Move</button>}
-      {canWrite && <button type="button" className="text-xs font-medium text-teal-700 hover:underline" onClick={() => setMode('reserve')} aria-label={`Reserve ${what}`}>Reserve</button>}
-      <button type="button" className="text-xs font-medium text-teal-700 hover:underline" onClick={() => setMode('history')} aria-label={`History of ${what}`}>History</button>
+      {canWrite && <button type="button" className="text-xs font-medium text-accent-700 hover:underline" onClick={() => setMode('adjust')} aria-label={`Adjust ${what}`}>Adjust</button>}
+      {canWrite && <button type="button" className="text-xs font-medium text-accent-700 hover:underline" onClick={() => setMode('move')} aria-label={`Move ${what}`}>Move</button>}
+      {canWrite && <button type="button" className="text-xs font-medium text-accent-700 hover:underline" onClick={() => setMode('reserve')} aria-label={`Reserve ${what}`}>Reserve</button>}
+      <button type="button" className="text-xs font-medium text-accent-700 hover:underline" onClick={() => setMode('history')} aria-label={`History of ${what}`}>History</button>
       <Dialog open={mode !== null} onOpenChange={(open) => { if (!open) setMode(null); }} wide={mode === 'history'}
         title={mode === 'adjust' ? `Adjust ${row.sku}` : mode === 'move' ? `Move ${row.sku}` : mode === 'reserve' ? `Reserve ${row.sku}` : `Movements of ${row.sku}`}>
         <p className="mb-3 text-[13px] text-muted">{row.locationName}{row.batch ? ` · batch ${row.batch}` : ''} · {fmtQuantity(row.quantity)} {row.unit} on hand · {fmtQuantity(row.available)} available</p>
@@ -118,7 +118,7 @@ function Reserve({ row }: { row: StockBalance }) {
               <li key={r.id} className="flex items-center justify-between gap-3 py-2">
                 <span><span className="ref">{r.salesOrderNumber}</span><span className="block text-xs text-muted">{r.createdBy ?? 'System'} · {fmtDateTime(r.createdAt)}</span></span>
                 <span className="tnum">{fmtQuantity(r.quantity)} {row.unit}</span>
-                <button type="button" className="text-xs font-medium text-teal-700 hover:underline" disabled={release.isPending} onClick={() => release.mutate(r.id)}>Release</button>
+                <button type="button" className="text-xs font-medium text-accent-700 hover:underline" disabled={release.isPending} onClick={() => release.mutate(r.id)}>Release</button>
               </li>
             ))}
           </ul>

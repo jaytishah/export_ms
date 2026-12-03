@@ -5,7 +5,7 @@ import { useParams } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { masterSpec } from '@jahaaz/shared';
 import { api, qs } from '@/lib/api';
-import { Badge, Button, Card, DocField, ErrorNote, PageHeader, Select, Spinner } from '@/components/ui';
+import { Badge, Button, Card, DocField, ErrorNote, PageHeader, Select, Spinner, Working } from '@/components/ui';
 import { midSentence } from '@/lib/format';
 
 interface ImportJob { id: string; entity_type: string; status: string; headers: string[]; mapping: Record<string, string>; counts: Record<string, unknown> }
@@ -75,7 +75,7 @@ export default function ImportJobPage() {
               {editable && <Button variant={j.status === 'preview' ? 'secondary' : 'primary'} busy={act.isPending && act.variables === 'preview'} onClick={() => act.mutate('preview')}>Check rows</Button>}
               {j.status === 'preview' && <Button variant="primary" busy={act.isPending && act.variables === 'commit'} onClick={() => act.mutate('commit')}>Import {Number(c.create ?? 0) + Number(c.update ?? 0)} rows</Button>}
               {j.status === 'committed' && <Button busy={act.isPending} onClick={() => act.mutate('rollback')}>Roll back this import</Button>}
-              {['committing', 'rolling_back'].includes(j.status) && <Spinner label="Working in the background" />}
+              {['committing', 'rolling_back'].includes(j.status) && <Working label="Working in the background" />}
             </div>
             <ErrorNote error={act.error} />
             {j.status === 'committed' && <p className="text-xs text-muted">Rolling back removes records this import created and restores ones it updated. Records someone has changed since are kept.</p>}

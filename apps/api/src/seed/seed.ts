@@ -95,7 +95,7 @@ export async function seedReference() {
     for (const [code, name, minor_units] of CURRENCIES) await make('currency', { code, name, minor_units });
     for (const [unlocode, name, cc, kind] of PORTS) await make('port', { unlocode, name, kind, country_id: await idOf('country', 'code', cc) });
     for (const [code, name, uqc] of UOMS) await make('uom', { code, name, uqc });
-    for (const [code, description] of HS) await make('hs_code', { code, description, export_policy: 'Free' });
+    for (const [code, description] of HS) await make('hs_code', { code, description, edition: 'HS2022', valid_from: '2022-01-01', export_policy: 'Free', source_ref: 'DGFT ITC(HS) 2022 Schedule 2 (SAMPLE: verify)' });
     for (const [code, name] of INCOTERMS) await make('term', { kind: 'incoterm', code, name, printed_text: `${code} (Incoterms® 2020) ${name}` });
     for (const [code, name, printed_text] of PAYMENT_TERMS) await make('term', { kind: 'payment', code, name, printed_text });
     // Contract clauses are reference data loaded by migration 0011, which runs before every seed.
@@ -104,14 +104,19 @@ export async function seedReference() {
     }
     const sample = { is_sample: true, jurisdiction: 'IN', source_ref: 'SAMPLE value for demo; verify against current notification before go-live' };
     const rules: Record<string, unknown>[] = [
-      { kind: 'fema_realisation', key: 'goods', value: { months: 15, advance_window_years: 3 }, valid_from: '2025-11-01' },
+      // FEMA realisation period by shipment date: 9 months; 15 during the Nov 2025 relief; 9 (12 for INR invoices) from 1 Oct 2026.
+      { kind: 'fema_realisation', key: 'goods', value: { months: 9 }, valid_from: '2015-04-01', valid_to: '2025-10-31', source_ref: 'FEMA 23(R)/2015-RB Reg 9 (SAMPLE: verify)' },
+      { kind: 'fema_realisation', key: 'goods', value: { months: 15, advance_window_years: 3 }, valid_from: '2025-11-01', valid_to: '2026-09-30', source_ref: 'RBI trade relief, FEMA Second Amendment Regulations 2025 (SAMPLE: verify dates)' },
+      { kind: 'fema_realisation', key: 'goods', value: { months: 9, inr_months: 12 }, valid_from: '2026-10-01', source_ref: 'FEMA (Export and Import of Goods and Services) Regulations 2026, Reg 5 and amendment FEMA 23(R)/(1)/2026-RB; https://rbi.org.in/Scripts/BS_FemaNotifications.aspx?Id=13277 (SAMPLE: verify)' },
       { kind: 'lc_presentation_default', key: 'ucp600', value: { days: 21 }, valid_from: '2007-07-01' },
       { kind: 'lut_renewal', key: 'annual', value: { due: '03-31', warn_days: [30, 15, 7] }, valid_from: '2017-07-01' },
       { kind: 'licence_expiry_warn', key: 'default', value: { days: [60, 30, 7] }, valid_from: '2020-01-01' },
       { kind: 'merchant_export_window', key: 'gst_0_1pct', value: { days: 90 }, valid_from: '2017-10-23' },
+      { kind: 'gst_lut_export', key: 'rule96a', value: { months: 3, pay_days: 15 }, valid_from: '2017-07-01', source_ref: 'CGST Rules 2017, Rule 96A(1)(a) (SAMPLE: verify)' },
       { kind: 'gst_rate', key: 'HSN:6907', value: { rate: '18' }, valid_from: '2017-07-01' },
-      { kind: 'rodtep_rate', key: 'ITCHS:69072100', value: { rate_pct: '1.00', cap_per_uqc: null, uqc: 'SQM' }, valid_from: '2026-04-01' },
-      { kind: 'drawback_rate', key: 'DBK:6907', value: { rate_pct: '1.20', cap_per_unit: null }, valid_from: '2026-04-01' },
+      // RoDTEP runs to 31 Dec 2026 (DGFT Notification 41/2026-27) unless extended; extend valid_to when DGFT does.
+      { kind: 'rodtep_rate', key: 'ITCHS:69072100', value: { rate_pct: '1.00', cap_per_uqc: null, uqc: 'SQM' }, valid_from: '2026-04-01', valid_to: '2026-12-31', source_ref: 'DGFT Appendix 4R; scheme to 31 Dec 2026 per Notification 41/2026-27 (SAMPLE: verify rate)' },
+      { kind: 'drawback_rate', key: 'DBK:6907', value: { rate_pct: '1.20', cap_per_unit: null }, valid_from: '2026-04-01', source_ref: 'CBIC All Industry Rates, Notification 77/2023-Customs (N.T.) as amended (SAMPLE: verify rate)' },
       { kind: 'customs_fx', key: 'USD', value: { export_rate: '84.50' }, valid_from: '2026-11-01' },
     ];
     for (const r of rules) await make('rule', { ...sample, ...r });

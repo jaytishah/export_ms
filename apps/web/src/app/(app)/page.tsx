@@ -28,9 +28,9 @@ const SETUP = [
 
 // Three urgency groups; four would put amber and orange side by side, which colour-blind readers cannot separate.
 const URGENCY = [
-  { label: 'On track', color: '#007f80', match: ['running'] },
-  { label: 'Due soon', color: '#e0a526', match: ['warning'] },
-  { label: 'Urgent or overdue', color: '#c0392b', match: ['critical', 'breached'] },
+  { label: 'On track', color: '#1f4fa8', match: ['running'] },
+  { label: 'Due soon', color: '#e8a317', match: ['warning'] },
+  { label: 'Urgent or overdue', color: '#b8322a', match: ['critical', 'breached'] },
 ];
 
 const STATUS_TONE: Record<string, 'warn' | 'bad' | 'neutral'> = { warning: 'warn', critical: 'bad', breached: 'bad', running: 'neutral' };
@@ -40,6 +40,8 @@ function clockLink(subjectType: string, subjectId: string): string | null {
   if (subjectType.startsWith('sales.opportunity')) return `/sales/enquiries/${subjectId}`;
   if (subjectType.startsWith('ord.sales_order')) return '/sales/orders';
   if (subjectType.startsWith('lgx.shipment')) return `/shipments/${subjectId}`;
+  if (subjectType.startsWith('ord.purchase_order')) return `/purchasing/${subjectId}`;
+  if (subjectType.startsWith('mdm.exporter_licence')) return `/masters/exporter_licence/${subjectId}`;
   const kind = subjectType.split('.')[1];
   return (MASTER_KINDS as readonly string[]).includes(kind ?? '') && subjectType.split('.').length === 2 ? `/masters/${kind}/${subjectId}` : null;
 }
@@ -69,7 +71,7 @@ export default function HomePage() {
         title={`Good ${hour < 12 ? 'morning' : hour < 17 ? 'afternoon' : 'evening'}, ${me.data?.user.name.split(' ')[0] ?? ''}`}
         actions={(
           <div className="flex flex-wrap gap-2">
-            {me.data?.permissions.includes('buyers.write') && <Link href="/sales/enquiries" className="inline-flex h-8 items-center rounded-md bg-teal-700 px-3 text-[13px] font-medium text-white hover:bg-teal-800">New enquiry</Link>}
+            {me.data?.permissions.includes('buyers.write') && <Link href="/sales/enquiries" className="inline-flex h-8 items-center rounded-md bg-accent-700 px-3 text-[13px] font-medium text-white hover:bg-accent-800">New enquiry</Link>}
             {me.data?.permissions.includes('finance.write') && <Link href="/finance" className="inline-flex h-8 items-center rounded-md border border-line bg-white px-3 text-[13px] font-medium hover:bg-paper">Record a payment</Link>}
           </div>
         )}>
@@ -116,7 +118,7 @@ export default function HomePage() {
             </ul>
           )}
           {(clocks.data?.length ?? 0) > 8 && (
-            <button type="button" className="mt-2 text-[13px] font-medium text-teal-700 hover:underline" onClick={() => setShowAll(!showAll)}>
+            <button type="button" className="mt-2 text-[13px] font-medium text-accent-700 hover:underline" onClick={() => setShowAll(!showAll)}>
               {showAll ? 'Show the 8 most urgent' : `Show all ${clocks.data!.length}`}
             </button>
           )}
@@ -131,7 +133,7 @@ export default function HomePage() {
               const done = (counts[i]?.data?.total ?? 0) > 0;
               return (
                 <li key={s.kind} className="flex items-center gap-2 text-[13px]">
-                  <span className={cx('flex size-4 items-center justify-center rounded-full border', done ? 'border-teal-600 bg-teal-600 text-white' : 'border-line')} aria-hidden>
+                  <span className={cx('flex size-4 items-center justify-center rounded-full border', done ? 'border-accent-600 bg-accent-600 text-white' : 'border-line')} aria-hidden>
                     {done && <Check className="size-3" />}
                   </span>
                   <Link href={done ? `/masters/${s.kind}` : `/masters/${s.kind}/new`} className={cx('hover:underline', done && 'text-muted line-through')}>{s.label}</Link>

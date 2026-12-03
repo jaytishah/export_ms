@@ -1,26 +1,47 @@
 @import "tailwindcss";
 
-/* ExportOS tokens (D-11): navy structure, teal actions, lime used rarely, violet only for AI. */
+/* EximOS tokens: warm neutrals, blue actions, amber for attention, violet only for AI. */
 @theme {
-  --color-navy-950: #0a1828;
-  --color-navy-900: #10243a;
-  --color-navy-800: #1a3450;
-  --color-navy-700: #2a4866;
-  --color-navy-300: #9fb1c4;
-  --color-navy-100: #e3e9f0;
-  --color-teal-800: #006566;
-  --color-teal-700: #007f80;
-  --color-teal-600: #00a6a6;
-  --color-teal-50: #e5f6f6;
-  --color-lime-400: #b7f34a;
-  --color-ai-500: #7b5cff;
-  --color-ink: #10243a;
-  --color-muted: #586a7e;
-  --color-line: #dbe2ea;
-  --color-paper: #f5f7f9;
-  --color-ok: #0a8a4a;
-  --color-warn: #b7791f;
-  --color-bad: #c0392b;
+  /* Neutral scale (kept the `navy` name so existing classes work): dark end for in-page feature panels, light end for hover fills. */
+  --color-navy-950: #11151d;
+  --color-navy-900: #1a1f2b;
+  --color-navy-800: #262c3a;
+  --color-navy-700: #39404f;
+  --color-navy-300: #a3a6ad;
+  --color-navy-100: #efeee8;
+  --color-accent-800: #183f87;
+  --color-accent-700: #1f4fa8;
+  --color-accent-600: #2f62c4;
+  --color-accent-300: #7fa6f2; /* blue for text and marks on the dark in-page panels (7:1 on navy-950) */
+  --color-accent-50: #e3eaf8;
+  --color-hi-500: #e8a317;
+  --color-hi-400: #f2b84b;
+  --color-hi-50: #fcf1d8;
+  --color-ai-500: #6a4cf0;
+  --color-ai-50: #ece8ff;
+  --color-ink: #1a1f2b;
+  --color-muted: #676b75;
+  --color-line: #e1dfd6;
+  --color-paper: #f6f5f1;
+  --color-ok: #17804a;
+  --color-ok-50: #dff1e6;
+  --color-warn: #9a6400;
+  --color-warn-50: #fbefd4;
+  --color-bad: #b8322a;
+  --color-bad-50: #f9e2df;
+  /* Motion: short and ease-out. Animate opacity/scale/translate properties, never `transform`, so Tailwind's translate utilities (centred dialogs) keep working. */
+  --animate-pop-in: pop-in 150ms ease-out;
+  --animate-pop-out: pop-out 100ms ease-in;
+  --animate-fade-in: fade-in 150ms ease-out;
+  --animate-fade-out: fade-out 100ms ease-in;
+  --animate-shimmer: shimmer 1.4s linear infinite;
+  --animate-progress: progress 1.1s ease-in-out infinite;
+  @keyframes pop-in { from { opacity: 0; scale: 0.97; } }
+  @keyframes pop-out { to { opacity: 0; scale: 0.97; } }
+  @keyframes fade-in { from { opacity: 0; } }
+  @keyframes fade-out { to { opacity: 0; } }
+  @keyframes shimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+  @keyframes progress { from { translate: -100% 0; } to { translate: 250% 0; } }
   --font-sans: var(--font-sans-face), ui-sans-serif, system-ui, sans-serif;
   --font-display: var(--font-display-face), var(--font-sans-face), ui-sans-serif, sans-serif;
   --font-mono: var(--font-mono-face), ui-monospace, monospace;
@@ -34,7 +55,7 @@ body { font-size: 14px; -webkit-font-smoothing: antialiased; }
 .ref { font-family: var(--font-mono); font-size: 0.95em; letter-spacing: -0.01em; white-space: nowrap; }
 
 /* Visible keyboard focus everywhere (WCAG 2.4.7). */
-:focus-visible { outline: 2px solid var(--color-teal-600); outline-offset: 2px; border-radius: 4px; }
+:focus-visible { outline: 2px solid var(--color-accent-600); outline-offset: 2px; border-radius: 4px; }
 
 /*
  * Signature: document fields. Key facts render like the boxed fields of a shipping bill or B/L:
@@ -67,6 +88,28 @@ body { font-size: 14px; -webkit-font-smoothing: antialiased; }
   overflow-wrap: anywhere;
 }
 
+/* Loading placeholder: a soft sweep across a neutral block. */
+.skeleton {
+  border-radius: 4px;
+  background: linear-gradient(90deg, #e6e4dc 25%, #f1f0eb 50%, #e6e4dc 75%) 0 0 / 200% 100%;
+  animation: var(--animate-shimmer);
+}
+
+/* Clicks during a page transition reach the live page, not the snapshot overlay. */
+::view-transition { pointer-events: none; }
+
 @media (prefers-reduced-motion: reduce) {
   * { animation: none !important; transition: none !important; }
+  ::view-transition-old(*), ::view-transition-new(*), ::view-transition-group(*) { animation: none !important; }
 }
+
+/* Page change: the old page fades out quickly, the new one fades in and rises a few pixels. */
+::view-transition-old(.page-exit) { animation: 90ms ease-in both fade-out; }
+::view-transition-new(.page-enter) { animation: 180ms ease-out both rise-in; }
+/* The header is its own layer above the page snapshots, so a scrolled old page never paints over it. Underlines sit above it to slide. */
+::view-transition-group(site-header) { animation: none; z-index: 100; }
+::view-transition-old(site-header) { display: none; }
+::view-transition-new(site-header) { animation: none; }
+::view-transition-group(tab-underline), ::view-transition-group(subtab-underline) { z-index: 101; }
+/* Plain keyframes: Tailwind only emits @theme keyframes that a utility class uses. */
+@keyframes rise-in { from { opacity: 0; translate: 0 4px; } }

@@ -1,7 +1,7 @@
 'use client';
 
 import { EXPORT_DOCUMENT_LABELS, type PackingChange, type TradeWorkspace } from '@jahaaz/shared';
-import { Badge, Button, Card, ErrorNote, Spinner } from '@/components/ui';
+import { Badge, Button, Card, ErrorNote, Working } from '@/components/ui';
 import { fmtAmount, fmtDate, midSentence } from '@/lib/format';
 
 const changeLabels: Record<string, string> = {
@@ -49,7 +49,7 @@ export function ExportDocuments({ workspace, endpoint, canIssue, busy, error, on
       <div className="space-y-3">
         <ErrorNote error={error} />
         {shipment.issueJob?.status === 'failed' && <ErrorNote error={new Error(shipment.issueJob.error ?? 'Document generation failed')} />}
-        {pending && <Spinner label="Generating documents" />}
+        {pending && <Working label="Generating documents" />}
         {!documents.length && !pending && <p className="text-[13px] text-muted">{shipment.packing ? 'No documents issued yet.' : 'Save packing to issue the commercial invoice and packing list.'}</p>}
         {outOfSync && (
           <div className="rounded-md border border-warn/30 bg-paper px-3 py-2">
@@ -71,10 +71,10 @@ export function ExportDocuments({ workspace, endpoint, canIssue, busy, error, on
                             <p className="font-mono text-xs">{document.number} · Revision {document.revision}</p>
                             <p className="text-xs text-muted">Issued {fmtDate(document.issuedAt)}</p>
                           </div>
-                          <a className="text-[13px] font-medium text-teal-700 hover:underline" href={`/api${endpoint}/documents/${document.id}/pdf`}
+                          <a className="text-[13px] font-medium text-accent-700 hover:underline" href={`/api${endpoint}/documents/${document.id}/pdf`}
                             aria-label={`Download ${midSentence(label)} revision ${document.revision}`}>Download PDF</a>
                           {document.kind === 'commercial_invoice' && (
-                            <a className="text-[13px] font-medium text-teal-700 hover:underline" href={`/api${endpoint}/documents/${document.id}/combined.pdf`}
+                            <a className="text-[13px] font-medium text-accent-700 hover:underline" href={`/api${endpoint}/documents/${document.id}/combined.pdf`}
                               aria-label={`Download invoice-cum-packing list revision ${document.revision}`}>Invoice-cum-packing list</a>
                           )}
                         </div>

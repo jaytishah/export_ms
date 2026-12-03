@@ -1,6 +1,6 @@
 import { afterAll, describe, expect, it } from 'vitest';
 import { eq } from 'drizzle-orm';
-import type { QuoteDraft, TradeWorkspace } from '@jahaaz/shared';
+import { Dec, addMonths, type QuoteDraft, type TradeWorkspace } from '@jahaaz/shared';
 import { db, runInTenant, systemCtx } from '../src/core/context';
 import { sha256 } from '../src/core/util';
 import { closeDb, sysDb } from '../src/db/client';
@@ -187,6 +187,47 @@ describe('Stage 2 sales to documents', () => {
     const owner = await login(A_OWNER);
     await owner.post(`${path}/quote/status`).send({ action: 'approve', revision: 1 }).expect(201);
     expect((await read()).quote?.status).toBe('approved');
+  });
+
+  it('estimates RoDTEP and drawback on the quote from the effective-dated rates, flagging the RoDTEP sunset', async () => {
+    const owner = await login(A_OWNER);
+    const buyerId = await masterId(owner, 'buyer', 'Gulf Demo');
+    const { path, read, draft } = await prepare(owner, buyerId, 'Incentive estimate');
+    await owner.post(`${path}/quote`).send({ ...draft, validUntil: '2027-01-20' }).expect(201);
+    const { quote } = await read();
+    const [line] = quote!.incentives.lines;
+    // CIF: FOB = invoice × fx − freight and insurance (10000 + 2000 INR, one line).
+    const fob = new Dec(quote!.snapshot.lines[0]!.amount).times('80').minus(12000).toFixed(2);
+    expect(line).toMatchObject({ hsCode: '69072100', fobInr: fob });
+    expect(line!.rodtep).toMatchObject({ ratePct: '1.00', validTo: '2026-12-31', isSample: true, endsBeforeValidity: true });
+    expect(line!.rodtep!.amountInr).toBe(new Dec(fob).times('0.01').toFixed(2));
+    expect(line!.drawback).toMatchObject({ ratePct: '1.20', endsBeforeValidity: false }); // DBK:6907 found via the 4-digit fallback
+    expect(quote!.incentives.totals.rodtepInr).toBe(line!.rodtep!.amountInr);
+  });
+
+  it('starts the Rule 96A clock on a LUT invoice and closes it at LEO; IGST invoices get none', async () => {
+    const owner = await login(A_OWNER);
+    const buyerId = await masterId(owner, 'buyer', 'Gulf Demo');
+    const handler = (await getApp()).get(TradeDocumentsService);
+    const today = new Date(Date.now() + 5.5 * 3_600_000).toISOString().slice(0, 10);
+    const lutClock = async (shipmentId: string) => ((await owner.get('/v1/clocks').expect(200)).body as { subject_type: string; subject_id: string; due_at: string }[])
+      .find((c) => c.subject_id === shipmentId && c.subject_type === 'lgx.shipment.lut_export');
+
+    const lut = await toPacking(owner, buyerId, 'LUT export for Rule 96A', {});
+    await owner.post(`${lut.path}/documents`).send({ expectedVersion: lut.version }).expect(201);
+    expect(await processNextJob('jobs', (job) => handler.process(job))).toBe(true);
+    const shipmentOf = async (read: () => Promise<TradeWorkspace>) =>
+      ((await owner.get('/v1/shipments').query({ q: (await read()).order!.number }).expect(200)).body as { id: string }[])[0]!.id;
+    const shipmentId = await shipmentOf(lut.read);
+    const c = await lutClock(shipmentId);
+    expect(new Date(new Date(c!.due_at).getTime() + 5.5 * 3_600_000).toISOString().slice(0, 10)).toBe(addMonths(today, 3));
+    await owner.post(`/v1/shipments/${shipmentId}/milestones`).send({ kind: 'leo', occurredOn: today }).expect(201);
+    expect(await lutClock(shipmentId)).toBeUndefined();
+
+    const igst = await toPacking(owner, buyerId, 'IGST export, no Rule 96A', { taxTreatment: 'igst', igstPct: '18' });
+    await owner.post(`${igst.path}/documents`).send({ expectedVersion: igst.version }).expect(201);
+    expect(await processNextJob('jobs', (job) => handler.process(job))).toBe(true);
+    expect(await lutClock(await shipmentOf(igst.read))).toBeUndefined();
   });
 
   it('issues with IGST when quoted that way, and refuses LUT issue without a valid LUT', async () => {

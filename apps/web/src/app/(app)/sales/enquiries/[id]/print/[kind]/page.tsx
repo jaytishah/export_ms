@@ -26,7 +26,7 @@ export default function SalesPrintPage() {
   const proforma = query.data?.proforma;
   const printable = quote && quote.status !== 'draft' && (!isProforma || !!proforma);
   const title = isProforma ? 'Pro forma invoice' : 'Quotation';
-  const back = <Link href={enquiryHref} className="text-[13px] font-medium text-teal-700 hover:underline">Back to enquiry</Link>;
+  const back = <Link href={enquiryHref} className="text-[13px] font-medium text-accent-700 hover:underline">Back to enquiry</Link>;
 
   if (!isSupported) return <div className="space-y-2">{back}<ErrorNote error={new Error('This print view is unavailable.')} /></div>;
   if (query.isPending || query.isFetching) return <Spinner label="Preparing print view" />;
