@@ -112,6 +112,7 @@ export async function seedReference() {
       { kind: 'lut_renewal', key: 'annual', value: { due: '03-31', warn_days: [30, 15, 7] }, valid_from: '2017-07-01' },
       { kind: 'licence_expiry_warn', key: 'default', value: { days: [60, 30, 7] }, valid_from: '2020-01-01' },
       { kind: 'merchant_export_window', key: 'gst_0_1pct', value: { days: 90 }, valid_from: '2017-10-23' },
+      { kind: 'gst_lut_export', key: 'rule96a', value: { months: 3, pay_days: 15 }, valid_from: '2017-07-01', source_ref: 'CGST Rules 2017, Rule 96A(1)(a) (SAMPLE: verify)' },
       { kind: 'gst_rate', key: 'HSN:6907', value: { rate: '18' }, valid_from: '2017-07-01' },
       { kind: 'rodtep_rate', key: 'ITCHS:69072100', value: { rate_pct: '1.00', cap_per_uqc: null, uqc: 'SQM' }, valid_from: '2026-04-01' },
       { kind: 'drawback_rate', key: 'DBK:6907', value: { rate_pct: '1.20', cap_per_unit: null }, valid_from: '2026-04-01' },

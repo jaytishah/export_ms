@@ -113,6 +113,34 @@ describe('purchase orders', () => {
     await other.post(`${path}/receipts`).send({ poVersion: 5, receivedOn: today, lines: [{ poLineId: lineId, receivedQty: '1', acceptedQty: '1' }] }).expect(404);
   });
 
+  it('starts the merchant-export 90-day clock on a 0.1% GST receipt and closes it when the order ships', async () => {
+    const owner = await login(A_OWNER);
+    const so = await salesOrderId(owner);
+    const [entityId, supplierId, locationId, productId] = await Promise.all([
+      first(owner, 'legal_entity'), first(owner, 'party', 'Sample Packaging Supplies'), first(owner, 'location', 'Morbi'), first(owner, 'product', 'TILE-PGVT-6060'),
+    ]);
+    const today = new Date(Date.now() + 5.5 * 3_600_000).toISOString().slice(0, 10);
+    const { body: created } = await owner.post('/v1/purchasing/orders').send({
+      expectedVersion: 0, entityId, supplierId, deliveryLocationId: locationId, expectedDate: today, salesOrderId: so.id,
+      lines: [{ productId, quantity: '10', unitPrice: '300', gstPct: '0.1' }],
+    }).expect(201);
+    const path = `/v1/purchasing/orders/${created.id}`;
+    await owner.post(`${path}/status`).send({ action: 'approve', version: 1 }).expect(201);
+    await owner.post(`${path}/status`).send({ action: 'mark_sent', version: 2 }).expect(201);
+    const lineId = (await owner.get(path).expect(200)).body.lines[0].lineId;
+    await owner.post(`${path}/receipts`).send({ poVersion: 3, receivedOn: today, lines: [{ poLineId: lineId, receivedQty: '10', acceptedQty: '10' }] }).expect(201);
+
+    const merchantClock = async () => ((await owner.get('/v1/clocks').expect(200)).body as { subject_type: string; subject_id: string; due_at: string }[])
+      .find((c) => c.subject_id === created.id && c.subject_type === 'ord.purchase_order.merchant_export');
+    const c = await merchantClock();
+    expect(new Date(new Date(c!.due_at).getTime() + 5.5 * 3_600_000).toISOString().slice(0, 10))
+      .toBe(new Date(Date.parse(`${today}T00:00:00Z`) + 90 * 86_400_000).toISOString().slice(0, 10));
+
+    const [shipment] = (await owner.get('/v1/shipments').query({ q: so.number }).expect(200)).body;
+    await owner.post(`/v1/shipments/${shipment.id}/milestones`).send({ kind: 'leo', occurredOn: today }).expect(201);
+    expect(await merchantClock()).toBeUndefined();
+  });
+
   it('adjusts and transfers stock with reasons, never below zero, and shows the movement history', async () => {
     // Builds on the previous test, which left 55 boxes of LOT-A at Morbi plant.
     const owner = await login(A_OWNER);

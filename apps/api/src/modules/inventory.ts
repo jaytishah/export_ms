@@ -10,6 +10,7 @@ import { emit } from '../core/platform';
 import { fyOf, uuidv7 } from '../core/util';
 import { goodsReceipt, goodsReceiptLine, location, product, purchaseOrder, purchaseOrderLine, salesOrder, stockEntry, stockReservation, uom } from '../db/schema';
 import { salesOrderOptions } from './purchasing';
+import { syncMerchantExportClock } from './merchant-export';
 
 /** Quantity received so far per PO line (accepted and rejected alike count against the order). */
 export async function receivedByLine(poLineIds: string[]) {
@@ -94,6 +95,7 @@ export class GoodsReceiptsController {
       status: complete ? 'closed' : po.status, version: po.version + 1, updated_by: c.userId, updated_at: new Date(),
     }).where(eq(purchaseOrder.id, id));
     await emit({ type: 'inv.goods_receipt.recorded', aggregateType: 'inv.goods_receipt', aggregateId: receiptId, payload: { purchaseOrderId: id } });
+    await syncMerchantExportClock(id);
     return { id: receiptId, number, closed: complete };
   }
 }

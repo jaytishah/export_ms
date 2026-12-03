@@ -40,6 +40,8 @@ function clockLink(subjectType: string, subjectId: string): string | null {
   if (subjectType.startsWith('sales.opportunity')) return `/sales/enquiries/${subjectId}`;
   if (subjectType.startsWith('ord.sales_order')) return '/sales/orders';
   if (subjectType.startsWith('lgx.shipment')) return `/shipments/${subjectId}`;
+  if (subjectType.startsWith('ord.purchase_order')) return `/purchasing/${subjectId}`;
+  if (subjectType.startsWith('mdm.exporter_licence')) return `/masters/exporter_licence/${subjectId}`;
   const kind = subjectType.split('.')[1];
   return (MASTER_KINDS as readonly string[]).includes(kind ?? '') && subjectType.split('.').length === 2 ? `/masters/${kind}/${subjectId}` : null;
 }

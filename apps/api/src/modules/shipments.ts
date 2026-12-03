@@ -13,6 +13,7 @@ import { emit } from '../core/platform';
 import { uuidv7 } from '../core/util';
 import { shipment, shipmentMilestone } from '../db/schema';
 import { syncRealisationClocks } from './finance';
+import { syncMerchantClocksForShipment } from './merchant-export';
 
 const CUTOFFS = [
   { key: 'docCutoff', label: 'documents cut-off' },
@@ -111,7 +112,11 @@ export class ShipmentsController {
     const state = shipmentState(kinds, !!current.booking);
     await db().update(shipment).set({ state, version: current.version + 1, updated_by: c.userId, updated_at: new Date() }).where(eq(shipment.id, id));
     if (current.booking) await this.syncCutoffs(id, current.number, current.booking, kinds);
-    if (input.kind === 'leo' || input.kind === 'departed') await syncRealisationClocks([id]);
+    if (input.kind === 'leo' || input.kind === 'departed') {
+      await syncRealisationClocks([id]);
+      await upsertExpiryClock({ subjectType: 'lgx.shipment.lut_export', subjectId: id, title: '', dueDate: null }); // exported: Rule 96A met
+      await syncMerchantClocksForShipment(id);
+    }
     await emit({ type: 'lgx.shipment.milestone', aggregateType: 'lgx.shipment', aggregateId: id, payload: { kind: input.kind, state } });
     return { state, version: current.version + 1 };
   }

@@ -21,7 +21,8 @@ afterAll(async () => {
 });
 
 const asOwner = <T>(fn: () => Promise<T>) => runInTenant({ ...systemCtx(A, 'test'), actorType: 'user', userId: owner }, fn);
-const drain = async () => { await relayOutbox(); while (await processNextJob('events', runQueuedEvent)) { /* drain */ } };
+// Relay every batch: earlier test files can leave more than one batch of events in the outbox.
+const drain = async () => { while (await relayOutbox() > 0) { while (await processNextJob('events', runQueuedEvent)) { /* drain */ } } };
 const today = () => new Date(Date.now() + 5.5 * 3_600_000).toISOString().slice(0, 10);
 const dueDay = (d: Date) => new Date(d.getTime() + 5.5 * 3_600_000).toISOString().slice(0, 10);
 

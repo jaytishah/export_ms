@@ -189,7 +189,7 @@ Source of truth: `tmp/export-feature-map/feature_map.json` (9 domains, 36 cards,
 | 4.2.5 | Preferential and non-preferential COO, FTA rules of origin, REX and application data | 4 | S·A | Planned | Data prep for DGFT CoO platform; FTA rules-of-origin samples (e.g. India-UAE CEPA) flagged SAMPLE |
 | 4.2.6 | COA, inspection, insurance, fumigation, phytosanitary and health certificates | 4 | S·A | Planned | COA from QC (St3 data) |
 | 4.2.7 | Self-sealing or SDF data, manufacturer, allergen, GMO, non-ETO and non-radiation declarations | 4→7 | S·A | Planned | Templates St4; food/agri declarations bundled in industry pack St7 |
-| 4.2.8 | Bill of exchange, bank cover letters, beneficiary certificates, eBRC evidence and follow-up letters | 5 | S·A | Planned |  |
+| 4.2.8 | Bill of exchange, bank cover letters, beneficiary certificates, e-BRC evidence (exporter self-certified on DGFT, citing IRMs) and follow-up letters | 5 | S·A | Planned |  |
 
 ### GST & customs
 
@@ -213,7 +213,7 @@ Source of truth: `tmp/export-feature-map/feature_map.json` (9 domains, 36 cards,
 | 4.4.4 | OFAC, UN, EU and UK sanctions checks for parties and vessels, with match review and re-screening | 4 | S·A·J | Planned | Sanctions adapter: list file import job, pg_trgm fuzzy match, review queue, re-screen on list update |
 | 4.4.5 | Buyer verification via registries, domain checks, ECGC and country risk | 4→5 | S·A·J | Planned | St4: domain/DNS checks, country risk, registry adapter (mock). St5: ECGC limits |
 | 4.4.6 | IEC, RCMC, AEO, FSSAI, APEDA and destination certificates, with expiry | 1 | S·A·J | Built | Exporter licence master + expiry clocks with warning/critical/breached and owner notification (`platform.spec` clock engine; `e2e/stage-1` home deadlines). |
-| 4.4.7 | Compliance calendar, deadline clocks, cases, evidence and escalation | 1→4 | S·A·J | Partial | St1 built: clock engine, sweeper, notifications (`platform.spec`). Compliance calendar, cases, evidence St4. |
+| 4.4.7 | Compliance calendar, deadline clocks, cases, evidence and escalation | 1→4 | S·A·J | Partial | St1 built: clock engine, sweeper, notifications (`platform.spec`). Compliance calendar, cases, evidence St4.. Compliance clocks added (Dec 2026): FEMA realisation and Reg 13 per shipment, IEC annual update (30 June), CGST Rule 96A export under LUT (3 months from invoice), 0.1% merchant export (90 days from receipt) |
 
 ## Freight & logistics
 
@@ -284,7 +284,7 @@ Source of truth: `tmp/export-feature-map/feature_map.json` (9 domains, 36 cards,
 | 6.2.3 | Document checklist, discrepancy review, negotiation and acceptance | 5 | S·A | Planned | 46A → checklist; 47A → validation rules |
 | 6.2.4 | CAD and D/P or D/A collections, bank submissions and reimbursement | 5 | S·A | Planned |  |
 | 6.2.5 | Packing credit and PCFC, post-shipment discounting and loan refinancing | 5 | S·A | Planned | Weighted-rate logic (avoids ERPNext F-04) |
-| 6.2.6 | Drawdowns, interest equalisation, bank limits, repayments and guarantees | 5 | S·A | Planned |  |
+| 6.2.6 | Drawdowns, interest subvention under the Export Promotion Mission (Niryat Protsahan; replaced interest equalisation), bank limits, repayments and guarantees | 5 | S·A | Planned |  |
 | 6.2.7 | ECGC limits, policies, declarations and claims, plus cargo insurance cover | 5 | S·A | Planned |  |
 
 ### FX, receipts & realisation
@@ -296,7 +296,7 @@ Source of truth: `tmp/export-feature-map/feature_map.json` (9 domains, 36 cards,
 | 6.3.3 | MTM, period-end revaluation and realised or unrealised FX gains and losses | 5 | S·A·J | Planned | Period-end revaluation job |
 | 6.3.4 | Bank statement matching, UTR/SWIFT, charges, deductions and payment links | 5 | S·A·J | Planned | BankStatement adapter: MT940/CAMT/CSV |
 | 6.3.5 | Match FIRC/FIRA remittances to invoices and shipping bills, with partial allocation | 5 | S·A | Planned | Many-to-many, partial, short-realisation reasons |
-| 6.3.6 | FEMA clocks, EDPMS reconciliation, eBRC tracking, matching and self-certification support | 5 | S·A·J | Planned | Realisation clock (SAMPLE 15 months); EDPMS/eBRC file import |
+| 6.3.6 | FEMA clocks, EDPMS reconciliation, eBRC tracking, matching and self-certification support | 5 | S·A·J | Partial | Realisation and Reg 13 clocks per shipment, period by shipment date from the fema_realisation rule (9 months, 12 for INR, from 1 Oct 2026; SAMPLE until verified); EDPMS/e-BRC file import planned |
 | 6.3.7 | Short realisation, write-offs, extension requests and GST refund reversal alerts | 5 | S·A·J | Planned |  |
 
 ### Incentives & authorisations

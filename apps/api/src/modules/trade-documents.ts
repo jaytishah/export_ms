@@ -1,13 +1,14 @@
 import { Injectable } from '@nestjs/common';
-import { and, asc, desc, eq, gte, isNull, lte } from 'drizzle-orm';
+import { and, asc, desc, eq, gte, inArray, isNull, lte } from 'drizzle-orm';
 import { z } from 'zod';
-import { checkExportDocuments, ExportDocumentSnapshotSchema, igstAmounts, packingChanges, type ExportDocumentKind, type PackingLine, type Issuer, type TaxSnapshot } from '@jahaaz/shared';
+import { addMonths, checkExportDocuments, ExportDocumentSnapshotSchema, igstAmounts, packingChanges, type ExportDocumentKind, type PackingLine, type Issuer, type TaxSnapshot } from '@jahaaz/shared';
+import { resolveRule, upsertExpiryClock } from '../core/clocks';
 import { ctx, db, runInTenant, systemCtx } from '../core/context';
 import { conflict, notFound } from '../core/errors';
 import { nextNumber } from '../core/numbering';
 import { emit } from '../core/platform';
 import { fyOf, sha256, uuidv7 } from '../core/util';
-import { bank_account, documentRevision, gst_registration, jobRun, lut, quoteRevision, revisionPdf, shipment, signatory, tenant, tradeDocument } from '../db/schema';
+import { bank_account, documentRevision, gst_registration, jobRun, lut, quoteRevision, revisionPdf, shipment, shipmentMilestone, signatory, tenant, tradeDocument } from '../db/schema';
 import { enqueue, type BackgroundJob } from '../jobs/queues';
 import { indiaDate, TradeService } from './trade';
 import { renderCombinedPdf, renderContractPdf, renderExportPdfs, renderOfferPdf } from './trade-pdf';
@@ -109,8 +110,27 @@ export class TradeDocumentsService {
           await db().insert(revisionPdf).values({ id, tenant_id: tenantId, bytes: pdf });
           await emit({ type: 'doc.document.issued', aggregateType: 'doc.document', aggregateId: draft.documentId, payload: { revisionId: id, revision: draft.revision } });
         }
+        const invoice = drafts.find((d) => d.kind === 'commercial_invoice' && d.revision === 1);
+        if (invoice && snapshot.tax.treatment === 'lut') await this.startLutExportClock(shipping.id, invoice.number, issuedOn);
       }
       await db().update(jobRun).set({ status: 'done', progress: KINDS.length, error: null, finished_at: new Date() }).where(eq(jobRun.id, runId));
+    });
+  }
+
+  /**
+   * CGST Rule 96A: goods invoiced under LUT must leave India within the rule's months (3) of the invoice date, or IGST
+   * is payable with interest. The clock runs from the first issue and closes at LEO or departure.
+   */
+  private async startLutExportClock(shipmentId: string, invoiceNumber: string, issuedOn: string) {
+    const shipped = await db().select({ kind: shipmentMilestone.kind }).from(shipmentMilestone)
+      .where(and(eq(shipmentMilestone.shipment_id, shipmentId), inArray(shipmentMilestone.kind, ['leo', 'departed'])));
+    if (shipped.length) return;
+    const rule = await resolveRule<{ months: number; pay_days: number }>('gst_lut_export', 'rule96a', issuedOn);
+    const { months, pay_days } = rule?.value ?? { months: 3, pay_days: 15 };
+    await upsertExpiryClock({
+      subjectType: 'lgx.shipment.lut_export', subjectId: shipmentId, title: `${invoiceNumber}: export under LUT within ${months} months`,
+      dueDate: addMonths(issuedOn, months), ownerId: ctx().userId ?? null, warnDays: [30, 7],
+      nextAction: `Get the Let Export Order by this date, or pay IGST with interest within ${pay_days} days (CGST Rule 96A)`,
     });
   }
 

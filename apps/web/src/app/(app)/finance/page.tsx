@@ -106,7 +106,7 @@ function RecordRemittance({ rows }: { rows: RealisationRow[] }) {
           <Field label="Bank charges deducted" htmlFor="rm-chg"><Input id="rm-chg" inputMode="decimal" value={f.bankChargesFc} onChange={set('bankChargesFc')} /></Field>
           <Field label="Bank's INR rate" htmlFor="rm-rate" required><Input id="rm-rate" inputMode="decimal" value={f.inrRate} onChange={set('inrRate')} /></Field>
           <Field label="UTR / SWIFT reference" htmlFor="rm-ref" required><Input id="rm-ref" value={f.reference} onChange={set('reference')} /></Field>
-          <Field label="IRM / eBRC number" htmlFor="rm-irm" className="col-span-2"><Input id="rm-irm" value={f.irmNumber} onChange={set('irmNumber')} /></Field>
+          <Field label="Bank IRM reference" help="Your self-certified e-BRC on the DGFT portal cites this IRM" htmlFor="rm-irm" className="col-span-2"><Input id="rm-irm" value={f.irmNumber} onChange={set('irmNumber')} /></Field>
         </div>
         <div>
           <div className="mb-1 flex items-center justify-between"><span className="text-xs font-medium text-muted">Against shipments ({f.currency})</span>
