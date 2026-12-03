@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { signInAsSales } from './helpers';
+import { signIn, signInAsSales } from './helpers';
 
 test.describe('top header', () => {
   test.beforeEach(async ({ page }) => { await signInAsSales(page); });
@@ -40,4 +40,30 @@ test.describe('top header', () => {
     await expect(page.getByRole('navigation', { name: 'Section' })).toHaveCount(0);
     await expect(page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Home' })).toHaveAttribute('aria-current', 'page');
   });
+});
+
+test('phone header hides on scroll down and returns on scroll up or focus', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await signInAsSales(page);
+  const header = page.locator('header').first();
+  const bottom = async () => { const b = await header.boundingBox(); return b ? b.y + b.height : NaN; };
+  await page.evaluate(() => window.scrollTo(0, 700));
+  await expect.poll(bottom).toBeLessThanOrEqual(0);
+  await page.evaluate(() => window.scrollTo(0, 600));
+  await expect.poll(async () => (await header.boundingBox())?.y).toBe(0);
+  await page.evaluate(() => window.scrollTo(0, 900));
+  await expect.poll(bottom).toBeLessThanOrEqual(0);
+  await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Home' }).focus();
+  await expect.poll(async () => (await header.boundingBox())?.y).toBe(0);
+});
+
+test('progress bar stays hidden on a page that polls', async ({ page }) => {
+  await signIn(page);
+  await page.goto('/admin/jobs');
+  await page.waitForTimeout(1500);
+  const bar = page.getByTestId('top-progress');
+  await expect(bar).toHaveCount(1);
+  let seen = false;
+  for (let i = 0; i < 30; i++) { if (await bar.isVisible()) seen = true; await page.waitForTimeout(200); }
+  expect(seen).toBe(false);
 });

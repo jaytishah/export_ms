@@ -1,12 +1,13 @@
 'use client';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useIsFetching, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Command } from 'cmdk';
 import { Bell, LogOut, Search, Settings } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { useEffect, useRef, useState } from 'react';
+import { ViewTransition, useEffect, useRef, useState } from 'react';
 import { APP_NAME, MASTERS, masterSpec } from '@jahaaz/shared';
 import { ApiError, api, qs } from '@/lib/api';
+import { useHideOnScroll } from '@/lib/hide-on-scroll';
 import { ADMIN, ALL_PAGES, TABS, activeNav, tabHref, visibleItems } from '@/lib/nav';
 import { useMe } from '@/lib/providers';
 import { fmtDateTime } from '@/lib/format';
@@ -20,6 +21,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const path = usePathname();
   const me = useMe();
   const [paletteOpen, setPaletteOpen] = useState(false);
+  const hideHeader = useHideOnScroll();
 
   useEffect(() => {
     const e = me.error;
@@ -50,7 +52,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     <div className="min-h-screen">
       <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:m-2 focus:rounded focus:bg-white focus:p-2">Skip to content</a>
       {/* One header straight before <main>: the print view hides it with header:has(+ main#main). */}
-      <header className="sticky top-0 z-20 border-b border-line bg-white">
+      {/* Phones: slides away on scroll down, back on scroll up. Pinned on wide screens, with focus inside, and under reduced motion. */}
+      <header className={cx('sticky top-0 z-20 border-b border-line bg-white transition-[translate] duration-200 ease-out lg:translate-y-0 focus-within:translate-y-0 motion-reduce:translate-y-0',
+        hideHeader && '-translate-y-full')}>
         <div className="flex flex-wrap items-center gap-x-5 px-4">
           <Link href="/" className="flex h-12 min-w-0 shrink-0 flex-col justify-center lg:h-14">
             <span className="flex items-center gap-2 text-[15px] leading-tight font-semibold tracking-tight">
@@ -99,8 +103,28 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </nav>
         )}
       </header>
-      <main id="main" className="mx-auto w-full max-w-[1560px] p-4 sm:p-5">{children}</main>
+      <main id="main" className="mx-auto w-full max-w-[1560px] p-4 sm:p-5">
+        {/* Keyed on the path so each navigation is an exit + enter pair; a layout-level transition alone never fires them. */}
+        <ViewTransition key={path} enter="page-enter" exit="page-exit" default="none"><div>{children}</div></ViewTransition>
+      </main>
+      <TopProgress />
       <CommandPalette open={paletteOpen} onOpenChange={setPaletteOpen} />
+    </div>
+  );
+}
+
+/** A thin bar along the top while a page's data loads for the first time. Refetches and polling never show it; fast loads (<150ms) never flash it. */
+function TopProgress() {
+  const loading = useIsFetching({ predicate: (q) => q.state.data === undefined }) > 0;
+  const [shown, setShown] = useState(false);
+  useEffect(() => {
+    if (!loading) { setShown(false); return; }
+    const t = setTimeout(() => setShown(true), 150);
+    return () => clearTimeout(t);
+  }, [loading]);
+  return (
+    <div data-testid="top-progress" aria-hidden className={cx('pointer-events-none fixed inset-x-0 top-0 z-50 h-0.5 overflow-hidden', !shown && 'hidden')}>
+      <div className="h-full w-2/5 animate-progress bg-accent-700" />
     </div>
   );
 }
@@ -118,7 +142,8 @@ function TabLink({ href, active, small, children }: { href: string; active: bool
         small ? 'h-10' : 'h-11 lg:h-14', active ? 'font-medium text-ink' : 'text-muted hover:text-ink')}>
       {children}
       {active
-        ? <span aria-hidden className="absolute inset-x-2.5 bottom-0 h-0.5 rounded-full bg-accent-700" />
+        // Same name on whichever tab is current, so the browser slides the underline from the old tab to the new one.
+        ? <ViewTransition name={small ? 'subtab-underline' : 'tab-underline'} share="auto" default="none"><span aria-hidden className="absolute inset-x-2.5 bottom-0 h-0.5 rounded-full bg-accent-700" /></ViewTransition>
         : <span aria-hidden className="absolute inset-x-2.5 bottom-0 h-0.5 rounded-full bg-navy-100 opacity-0 transition-opacity group-hover:opacity-100" />}
     </Link>
   );
