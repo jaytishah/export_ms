@@ -67,3 +67,24 @@ test('progress bar stays hidden on a page that polls', async ({ page }) => {
   for (let i = 0; i < 30; i++) { if (await bar.isVisible()) seen = true; await page.waitForTimeout(200); }
   expect(seen).toBe(false);
 });
+
+test('notifications fit on a phone and close on Escape or a tap outside', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await signInAsSales(page);
+  const bell = page.getByRole('button', { name: /^Notifications/ });
+  const panel = page.getByRole('region', { name: 'Notifications' });
+  await bell.click();
+  await expect(panel).toBeVisible();
+  const box = (await panel.boundingBox())!;
+  expect(box.x).toBeGreaterThanOrEqual(0);
+  expect(box.x + box.width).toBeLessThanOrEqual(390);
+  await page.keyboard.press('Escape');
+  await expect(panel).toBeHidden();
+  await expect(bell).toBeFocused();
+  await bell.click();
+  await expect(panel).toBeVisible();
+  // Radix starts listening for outside taps a tick after opening; wait out the open animation as a person would.
+  await panel.evaluate((el) => Promise.all(el.closest('[role=dialog]')!.getAnimations().map((a) => a.finished)));
+  await page.mouse.click(195, 700);
+  await expect(panel).toBeHidden();
+});

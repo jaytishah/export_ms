@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { signIn } from './helpers';
+import { signIn, openTab } from './helpers';
 
 test('records a Dubai buyer enquiry for 1,000 boxes of tiles', async ({ page }) => {
   await signIn(page);
@@ -12,7 +12,7 @@ test('records a Dubai buyer enquiry for 1,000 boxes of tiles', async ({ page }) 
   const warning = page.getByRole('status').filter({ hasText: 'Possible duplicate buyer' });
   await expect(warning.getByRole('link', { name: 'Gulf Demo Building Materials LLC' })).toBeVisible();
   await page.goto('/');
-  await page.getByRole('link', { name: 'Enquiries', exact: true }).click();
+  await openTab(page, 'Sales', 'Enquiries');
   await expect(page.getByRole('heading', { name: 'Enquiries', exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'New enquiry' }).click();
   const title = `Dubai tile enquiry ${Date.now()}`;

@@ -151,7 +151,6 @@ function TabLink({ href, active, small, children }: { href: string; active: bool
 
 function NotificationBell() {
   const qc = useQueryClient();
-  const [open, setOpen] = useState(false);
   const { data } = useQuery({ queryKey: ['notifications'], queryFn: () => api<Notification[]>('/v1/notifications') });
   useEffect(() => {
     const es = new EventSource('/api/v1/notifications/stream');
@@ -160,37 +159,34 @@ function NotificationBell() {
   }, [qc]);
   const unread = data?.filter((n) => !n.read_at).length ?? 0;
   return (
-    <div className="relative">
-      <button className="relative grid size-8 place-items-center rounded-md text-muted transition-colors hover:bg-navy-100 hover:text-ink" aria-label={`Notifications, ${unread} unread`} aria-expanded={open} onClick={() => setOpen((o) => !o)}>
-        <Bell className="size-4" />
-        {unread > 0 && <span className="absolute -top-0.5 -right-0.5 rounded-full bg-bad px-1 font-mono text-[10px] text-white">{unread}</span>}
-      </button>
-      {open && (
-        <div role="region" aria-label="Notifications" className="absolute right-0 z-30 mt-1.5 w-[min(24rem,calc(100vw-2rem))] origin-top-right animate-pop-in rounded-lg border border-line bg-white shadow-lg">
-          <div className="flex items-center justify-between border-b border-line px-3 py-2 text-[13px] font-semibold">
-            Notifications
-            {unread > 0 && (
-              <button className="text-xs font-normal text-accent-700 hover:underline" onClick={async () => {
-                await api('/v1/notifications/read', { method: 'POST', json: {} });
-                qc.invalidateQueries({ queryKey: ['notifications'] });
-              }}>Mark all as read</button>
-            )}
-          </div>
-          <ul className="max-h-96 overflow-auto">
-            {!data?.length && <li className="px-3 py-6 text-center text-[13px] text-muted">Nothing yet. Deadline alerts and mentions appear here.</li>}
-            {data?.map((n) => (
-              <li key={n.id} className={cx('border-b border-line px-3 py-2 last:border-0', !n.read_at && 'bg-accent-50/50')}>
-                <Link href={n.link ?? '#'} onClick={() => setOpen(false)} className="block">
-                  <div className="text-[13px] font-medium">{n.title}</div>
-                  {n.body && <div className="text-xs text-muted">{n.body}</div>}
-                  <div className="mt-0.5 text-[11px] text-muted">{fmtDateTime(n.created_at)}</div>
-                </Link>
-              </li>
-            ))}
-          </ul>
+    <HeaderMenu wide label={`Notifications, ${unread} unread`} trigger={<>
+      <Bell className="size-4" aria-hidden />
+      {unread > 0 && <span className="absolute -top-0.5 -right-0.5 rounded-full bg-bad px-1 font-mono text-[10px] text-white">{unread}</span>}
+    </>}>
+      <div role="region" aria-label="Notifications">
+        <div className="flex items-center justify-between border-b border-line px-3 py-2 text-[13px] font-semibold">
+          Notifications
+          {unread > 0 && (
+            <button className="text-xs font-normal text-accent-700 hover:underline" onClick={async () => {
+              await api('/v1/notifications/read', { method: 'POST', json: {} });
+              qc.invalidateQueries({ queryKey: ['notifications'] });
+            }}>Mark all as read</button>
+          )}
         </div>
-      )}
-    </div>
+        <ul className="max-h-96 overflow-auto">
+          {!data?.length && <li className="px-3 py-6 text-center text-[13px] text-muted">Nothing yet. Deadline alerts and mentions appear here.</li>}
+          {data?.map((n) => (
+            <li key={n.id} className={cx('border-b border-line px-3 py-2 last:border-0', !n.read_at && 'bg-accent-50/50')}>
+              <Link href={n.link ?? '#'} className="block">
+                <div className="text-[13px] font-medium">{n.title}</div>
+                {n.body && <div className="text-xs text-muted">{n.body}</div>}
+                <div className="mt-0.5 text-[11px] text-muted">{fmtDateTime(n.created_at)}</div>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </HeaderMenu>
   );
 }
 

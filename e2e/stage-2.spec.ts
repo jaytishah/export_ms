@@ -1,6 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import { expect, test, type Page } from '@playwright/test';
-import { signIn } from './helpers';
+import { signIn, openTab } from './helpers';
 
 async function pdf(page: Page, link: string, filename: string): Promise<Buffer> {
   const [download] = await Promise.all([
@@ -17,7 +17,7 @@ test('Stage 2 gate: priced Dubai enquiry to issued export documents with a packi
   await signIn(page);
 
   await test.step('Create an enquiry for 1,000 boxes', async () => {
-    await page.getByRole('link', { name: 'Enquiries', exact: true }).click();
+    await openTab(page, 'Sales', 'Enquiries');
     await page.getByRole('button', { name: 'New enquiry' }).click();
     const title = `Dubai export workflow ${Date.now()}`;
     await page.getByLabel('Enquiry title').fill(title);
@@ -138,7 +138,7 @@ test('Stage 2 gate: priced Dubai enquiry to issued export documents with a packi
   });
 
   await test.step('Find the order in the Sales orders register', async () => {
-    await page.getByRole('link', { name: 'Sales orders' }).click();
+    await openTab(page, 'Orders & stock', 'Sales orders');
     await page.getByLabel('Search sales orders').fill('DUBAI-BOX-1000');
     const newest = page.getByRole('row').nth(1);
     await expect(newest).toContainText('PO DUBAI-BOX-1000');
@@ -148,7 +148,7 @@ test('Stage 2 gate: priced Dubai enquiry to issued export documents with a packi
 
   await test.step('See the order on the buyer 360 Trade tab', async () => {
     await page.getByRole('row').nth(1).getByRole('cell').nth(1).getByText('Gulf Demo Building Materials LLC').waitFor();
-    await page.getByRole('link', { name: 'Buyers' }).click();
+    await openTab(page, 'Sales', 'Buyers');
     await page.getByLabel('Search Buyers').fill('Gulf Demo');
     await page.getByRole('link', { name: 'Gulf Demo Building Materials LLC' }).first().click();
     await page.getByRole('tab', { name: 'Trade' }).click();
@@ -158,7 +158,7 @@ test('Stage 2 gate: priced Dubai enquiry to issued export documents with a packi
   });
 
   await test.step('Find the issued documents in the document vault', async () => {
-    await page.getByRole('link', { name: 'Document vault' }).click();
+    await openTab(page, 'Shipping', 'Documents');
     const newest = page.getByRole('row').nth(1);
     await expect(newest).toContainText('Commercial invoice · revision 3');
     await expect(newest).toContainText('Current');

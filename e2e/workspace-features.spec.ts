@@ -1,6 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import { expect, test } from '@playwright/test';
-import { signIn } from './helpers';
+import { signIn, openTab } from './helpers';
 
 // Covers workspace features the trade-flow specs don't: imports with rollback, archive and restore,
 // saved views, CSV export, settings, notifications and the phone menu.
@@ -82,10 +82,11 @@ test('saves approval settings, opens notifications and uses the phone menu', asy
 
   await page.getByRole('button', { name: /^Notifications/ }).click();
   await expect(page.getByRole('region', { name: 'Notifications' })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('region', { name: 'Notifications' })).toBeHidden();
 
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.getByRole('button', { name: 'Open menu' }).click();
-  await page.getByRole('dialog').getByRole('link', { name: 'Purchasing' }).click();
+  // Phones: the tab rows scroll sideways inside the header.
+  await openTab(page, 'Orders & stock', 'Purchasing');
   await expect(page.getByRole('heading', { name: 'Purchase orders' })).toBeVisible();
-  await expect(page.getByRole('dialog')).toBeHidden();
 });

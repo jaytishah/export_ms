@@ -8,8 +8,10 @@ import { cx } from './ui';
  * A small header dropdown. Radix Dialog, non-modal and not portalled, so it sits under its button, closes on Escape,
  * an outside click or a link click, and hands focus back to the button.
  */
-export function HeaderMenu({ label, trigger, active, children }: {
-  label: string; trigger: React.ReactNode; active?: boolean; children: React.ReactNode;
+export function HeaderMenu({ label, trigger, active, wide, children }: {
+  label: string; trigger: React.ReactNode; active?: boolean;
+  /** A panel rather than a list of links (notifications); on phones it spans the screen instead of hanging off the button. */
+  wide?: boolean; children: React.ReactNode;
 }) {
   const [open, setOpen] = useState(false);
   return (
@@ -22,7 +24,8 @@ export function HeaderMenu({ label, trigger, active, children }: {
         </RDialog.Trigger>
         <RDialog.Content aria-describedby={undefined}
           onClick={(e) => { if ((e.target as HTMLElement).closest('a')) setOpen(false); }}
-          className="absolute top-full right-0 z-30 mt-1.5 w-60 origin-top-right rounded-lg border border-line bg-white p-1 shadow-lg data-[state=closed]:animate-pop-out data-[state=open]:animate-pop-in">
+          className={cx('absolute top-full right-0 z-30 mt-1.5 origin-top-right rounded-lg border border-line bg-white shadow-lg data-[state=closed]:animate-pop-out data-[state=open]:animate-pop-in',
+            wide ? 'w-[min(24rem,calc(100vw-2rem))] max-sm:fixed max-sm:inset-x-4 max-sm:top-12 max-sm:w-auto' : 'w-60 p-1')}>
           <RDialog.Title className="sr-only">{label}</RDialog.Title>
           {children}
         </RDialog.Content>
