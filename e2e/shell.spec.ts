@@ -53,7 +53,9 @@ test('phone header hides on scroll down and returns on scroll up or focus', asyn
   await expect.poll(async () => (await header.boundingBox())?.y).toBe(0);
   await page.evaluate(() => window.scrollTo(0, 900));
   await expect.poll(bottom).toBeLessThanOrEqual(0);
-  await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Home' }).focus();
+  // Keyboard users tabbing in from the top (skip link, then the logo) bring it back.
+  await page.keyboard.press('Tab');
+  await page.keyboard.press('Tab');
   await expect.poll(async () => (await header.boundingBox())?.y).toBe(0);
 });
 

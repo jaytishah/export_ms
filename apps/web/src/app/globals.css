@@ -12,6 +12,7 @@
   --color-accent-800: #183f87;
   --color-accent-700: #1f4fa8;
   --color-accent-600: #2f62c4;
+  --color-accent-300: #7fa6f2; /* blue for text and marks on the dark in-page panels (7:1 on navy-950) */
   --color-accent-50: #e3eaf8;
   --color-hi-500: #e8a317;
   --color-hi-400: #f2b84b;
@@ -105,5 +106,10 @@ body { font-size: 14px; -webkit-font-smoothing: antialiased; }
 /* Page change: the old page fades out quickly, the new one fades in and rises a few pixels. */
 ::view-transition-old(.page-exit) { animation: 90ms ease-in both fade-out; }
 ::view-transition-new(.page-enter) { animation: 180ms ease-out both rise-in; }
+/* The header is its own layer above the page snapshots, so a scrolled old page never paints over it. Underlines sit above it to slide. */
+::view-transition-group(site-header) { animation: none; z-index: 100; }
+::view-transition-old(site-header) { display: none; }
+::view-transition-new(site-header) { animation: none; }
+::view-transition-group(tab-underline), ::view-transition-group(subtab-underline) { z-index: 101; }
 /* Plain keyframes: Tailwind only emits @theme keyframes that a utility class uses. */
 @keyframes rise-in { from { opacity: 0; translate: 0 4px; } }

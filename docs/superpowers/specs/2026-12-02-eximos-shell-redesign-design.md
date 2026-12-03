@@ -8,7 +8,7 @@ The left sidebar is a long wall of text links: 9 group headings, about 33 links,
 
 ## Goals
 
-1. Replace the dark left sidebar with a top bar: **Home + 5 tabs**, one row of sub-tabs for the active tab, and a ⚙ menu for admin pages.
+1. Replace the dark left sidebar with a top bar: **Home + 4 tabs** (Sales, Orders & stock, Shipping, Money), one row of sub-tabs for the active tab, and a ⚙ menu for admin pages.
 2. Re-skin the app in the EximOS light palette. Every page picks it up through the shared tokens and components.
 3. Add the motion described in [Motion](#motion): page transitions, a sliding tab underline, a top progress bar, skeleton placeholders, press, hover and dialog motion.
 4. Keep every role seeing only the pages it is allowed to open.

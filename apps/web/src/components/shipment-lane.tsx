@@ -66,7 +66,7 @@ export function ShipmentLane() {
                       <span aria-hidden className="absolute top-1/2 left-0 h-px bg-hi-400/70 transition-[width] duration-700" style={{ width: `${p.at * 100}%` }} />
                       <span aria-hidden className="absolute top-1/2 right-0 size-1.5 -translate-y-1/2 rounded-full bg-white/40" />
                       {/* The container: a small box glyph riding the lane. */}
-                      <span aria-hidden className={`absolute top-1/2 h-3 w-5 -translate-x-1/2 -translate-y-1/2 rounded-[2px] border transition-[left] duration-700 ${p.tone === 'port' ? 'border-accent-600 bg-accent-600' : p.tone === 'sea' ? 'border-hi-400 bg-hi-400' : 'border-navy-300 bg-navy-800'}`}
+                      <span aria-hidden className={`absolute top-1/2 h-3 w-5 -translate-x-1/2 -translate-y-1/2 rounded-[2px] border transition-[left] duration-700 ${p.tone === 'port' ? 'border-accent-300 bg-accent-300' : p.tone === 'sea' ? 'border-hi-400 bg-hi-400' : 'border-navy-300 bg-navy-800'}`}
                         style={{ left: `${p.at * 100}%` }}>
                         <span className="absolute inset-y-0.5 left-1/2 w-px -translate-x-1/2 bg-navy-950/40" />
                       </span>
@@ -74,7 +74,7 @@ export function ShipmentLane() {
                     <span className="w-24 shrink-0 truncate font-mono text-[10px] tracking-wide text-navy-300 uppercase">{s.portOfDischarge ?? 'Destination'}</span>
                   </span>
                   <span className="text-left md:text-right">
-                    <span className={`block text-[13px] font-medium ${p.tone === 'port' ? 'text-accent-600' : p.tone === 'sea' ? 'text-hi-400' : 'text-white'}`}>{p.note}</span>
+                    <span className={`block text-[13px] font-medium ${p.tone === 'port' ? 'text-accent-300' : p.tone === 'sea' ? 'text-hi-400' : 'text-white'}`}>{p.note}</span>
                     <span className="block font-mono text-[11px] text-navy-300">{s.eta ? `ETA ${fmtDate(s.eta)}` : 'ETA not set'}</span>
                   </span>
                 </Link>

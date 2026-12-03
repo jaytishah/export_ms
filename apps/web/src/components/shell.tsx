@@ -52,9 +52,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     <div className="min-h-screen">
       <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:m-2 focus:rounded focus:bg-white focus:p-2">Skip to content</a>
       {/* One header straight before <main>: the print view hides it with header:has(+ main#main). */}
-      {/* Phones: slides away on scroll down, back on scroll up. Pinned on wide screens, with focus inside, and under reduced motion. */}
-      <header className={cx('sticky top-0 z-20 border-b border-line bg-white transition-[translate] duration-200 ease-out lg:translate-y-0 focus-within:translate-y-0 motion-reduce:translate-y-0',
-        hideHeader && '-translate-y-full')}>
+      {/* Phones: slides away on scroll down, back on scroll up. Pinned on wide screens, while keyboard focus is inside or a menu is open, and under reduced motion. A tapped tab keeps focus after navigation, so plain focus-within would pin it for good. */}
+      <header className={cx('sticky top-0 z-20 border-b border-line bg-white transition-[translate] duration-200 ease-out lg:translate-y-0 has-[:focus-visible]:translate-y-0 has-[[data-state=open]]:translate-y-0 motion-reduce:translate-y-0',
+        hideHeader && '-translate-y-full')} style={{ viewTransitionName: 'site-header' }}>
         <div className="flex flex-wrap items-center gap-x-5 px-4">
           <Link href="/" className="flex h-12 min-w-0 shrink-0 flex-col justify-center lg:h-14">
             <span className="flex items-center gap-2 text-[15px] leading-tight font-semibold tracking-tight">

@@ -279,7 +279,7 @@ function Workflow({ id, tenantId, permissions }: { id: string; tenantId: string;
       )}
       </div>
       {/* Side panel: the commercial conversation around the order, kept in view while working down the chain. */}
-      <aside className="space-y-4 xl:sticky xl:top-16" aria-label="Deal, tasks and samples">
+      <aside className="space-y-4 xl:sticky xl:top-28" aria-label="Deal, tasks and samples">
         <DealCard id={id} canWrite={canWrite} />
         <RecordTasks subjectType="sales.opportunity" subjectId={id} canWrite={canWrite} />
         <Samples enquiryId={id} lines={enquiry.lines} canWrite={canWrite} />

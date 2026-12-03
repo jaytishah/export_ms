@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Replace Jahaaz's dark text sidebar with an EximOS-style top header (Home + 5 tabs, a sub-tab row, a ⚙ menu), move to the EximOS light palette, and add loading, transition, press and hover motion.
+**Goal:** Replace Jahaaz's dark text sidebar with an EximOS-style top header (Home + 4 tabs, a sub-tab row, a ⚙ menu), move to the EximOS light palette, and add loading, transition, press and hover motion.
 
 **Architecture:** A pure navigation model (`lib/nav.ts`) decides tabs, permissions and the active item, and is unit-tested. The shell (`components/shell.tsx`) renders it as one sticky `<header>` directly before `<main id="main">`. The look comes from Tailwind v4 `@theme` tokens in `app/globals.css` plus the shared primitives in `components/ui.tsx`, so every page inherits it. Motion uses CSS keyframes, Radix `data-state` attributes and React 19.3 `<ViewTransition>`. No new libraries.
 
