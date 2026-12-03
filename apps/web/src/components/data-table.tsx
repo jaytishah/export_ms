@@ -16,7 +16,7 @@ export function Cell({ f, row }: { f: Field; row: Row }) {
   if (v == null || v === '') return <span className="text-navy-300">—</span>;
   switch (f.type) {
     case 'ref': return <>{row._refs?.[f.key] ?? '—'}</>;
-    case 'bool': return v ? <Badge tone="teal">Yes</Badge> : <span className="text-muted">No</span>;
+    case 'bool': return v ? <Badge tone="accent">Yes</Badge> : <span className="text-muted">No</span>;
     case 'decimal': return <span className="tnum font-mono">{fmtAmount(v, f.scale ?? 2)}</span>;
     case 'date': return <span className="tnum">{fmtDate(v as string)}</span>;
     case 'tags': return <>{(v as string[]).map((t) => <Badge key={t} className="mr-1">{t}</Badge>)}</>;
@@ -85,14 +85,14 @@ export function MasterTable({ spec, fixedFilter }: { spec: MasterSpec; fixedFilt
         id: '_select', enableSorting: false,
         header: () => <span className="sr-only">Select</span>,
         cell: ({ row }) => (
-          <input type="checkbox" className="size-3.5 accent-teal-600" aria-label="Select row" checked={selected.has(row.original.id)} disabled={!!row.original.is_global}
+          <input type="checkbox" className="size-3.5 accent-accent-600" aria-label="Select row" checked={selected.has(row.original.id)} disabled={!!row.original.is_global}
             onChange={(e) => setSelected((s) => { const n = new Set(s); if (e.target.checked) n.add(row.original.id); else n.delete(row.original.id); return n; })} />
         ),
       },
       ...listFields.map<ColumnDef<Row>>((f, i) => ({
         id: f.key, header: f.label, enableSorting: f.type !== 'tags' && f.type !== 'ref',
         cell: ({ row }) => i === 0
-          ? <Link className="font-medium text-teal-700 hover:underline" href={`/masters/${spec.kind}/${row.original.id}`}><Cell f={f} row={row.original} /></Link>
+          ? <Link className="font-medium text-accent-700 hover:underline" href={`/masters/${spec.kind}/${row.original.id}`}><Cell f={f} row={row.original} /></Link>
           : <Cell f={f} row={row.original} />,
       })),
       {
@@ -142,14 +142,14 @@ export function MasterTable({ spec, fixedFilter }: { spec: MasterSpec; fixedFilt
           </>
         )}
         <label className="ml-auto flex items-center gap-1.5 text-xs text-muted">
-          <input type="checkbox" className="accent-teal-600" checked={archived} onChange={(e) => { setArchived(e.target.checked); setPage(1); }} /> Archived
+          <input type="checkbox" className="accent-accent-600" checked={archived} onChange={(e) => { setArchived(e.target.checked); setPage(1); }} /> Archived
         </label>
         {selected.size > 0 && <Button size="sm" variant="secondary" onClick={() => setBulkOpen(true)}>Archive {selected.size}</Button>}
         {can('export.csv') && <a className="inline-flex h-7 items-center gap-1 rounded-md border border-line px-2.5 text-xs hover:bg-paper" href={exportHref}><Download className="size-3.5" aria-hidden /> CSV</a>}
       </div>
       {list.isLoading ? <Spinner /> : list.error ? <div className="p-3"><ErrorNote error={list.error} /></div> : !total ? (
         <Empty title={debounced || Object.keys(filters).length ? `No ${midSentence(spec.plural)} match these filters` : `No ${midSentence(spec.plural)} yet`}>
-          {can(`${spec.group}.write`) && !embedded && <Link className="text-teal-700 hover:underline" href={`/masters/${spec.kind}/new`}>Add the first {midSentence(spec.label)}</Link>}
+          {can(`${spec.group}.write`) && !embedded && <Link className="text-accent-700 hover:underline" href={`/masters/${spec.kind}/new`}>Add the first {midSentence(spec.label)}</Link>}
         </Empty>
       ) : (
         <div className="overflow-x-auto">

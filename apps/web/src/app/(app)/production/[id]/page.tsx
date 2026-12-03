@@ -9,7 +9,7 @@ import { Badge, Button, Card, DocField, ErrorNote, Field, Input, PageHeader, Spi
 import { api } from '@/lib/api';
 import { fmtDate, fmtDateTime, fmtQuantity } from '@/lib/format';
 import { useMe } from '@/lib/providers';
-const woTone = { draft: 'neutral', released: 'teal', completed: 'ok', cancelled: 'warn' } as const;
+const woTone = { draft: 'neutral', released: 'accent', completed: 'ok', cancelled: 'warn' } as const;
 
 export default function WorkOrderPage() {
   const { id } = useParams<{ id: string }>();
@@ -41,7 +41,7 @@ export default function WorkOrderPage() {
           <DocField label="Yield" value={<span className={o.yield.flagged ? 'text-bad' : undefined}>{o.yield.yieldPct}%{o.yield.flagged ? ' · below tolerance' : ''}</span>} />
           <DocField label="Plant" value={o.locationName} />
           <DocField label="Due on" value={fmtDate(o.dueOn)} />
-          <DocField label="BOM" value={<Link className="text-teal-700 hover:underline" href={`/production/boms/${o.bomId}`}>Version {o.bomVersion}</Link>} />
+          <DocField label="BOM" value={<Link className="text-accent-700 hover:underline" href={`/production/boms/${o.bomId}`}>Version {o.bomVersion}</Link>} />
           <DocField label="For order" value={o.salesOrder?.number ?? '—'} />
         </div>
         {o.note && <p className="mt-3 text-[13px]"><span className="text-muted">Note </span>{o.note}</p>}
@@ -148,7 +148,7 @@ function ReportForm({ wo, onDone }: { wo: WorkOrderView; onDone: () => void }) {
         <Field label="Scrap reason" htmlFor="rep-reason"><Input id="rep-reason" maxLength={240} value={f.scrapReason} onChange={(e) => setF({ ...f, scrapReason: e.target.value })} /></Field>
         <Field label="Batch / lot" htmlFor="rep-batch"><Input id="rep-batch" maxLength={60} value={f.batch} onChange={(e) => setF({ ...f, batch: e.target.value })} /></Field>
       </div>
-      <label className="flex items-center gap-2 text-[13px]"><input type="checkbox" className="accent-teal-600" checked={f.complete} onChange={(e) => setF({ ...f, complete: e.target.checked })} /> This completes the work order</label>
+      <label className="flex items-center gap-2 text-[13px]"><input type="checkbox" className="accent-accent-600" checked={f.complete} onChange={(e) => setF({ ...f, complete: e.target.checked })} /> This completes the work order</label>
       <Button type="submit" variant="primary" busy={busy}>Record output</Button>
     </form>
   );

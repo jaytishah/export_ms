@@ -30,7 +30,7 @@ export default function JobWorkPage() {
   return (
     <div className="max-w-5xl space-y-4">
       <PageHeader eyebrow={<Link href="/production/job-work" className="hover:underline">Job work</Link>} title={`${j.number} · ${j.process}`}
-        actions={<>{j.overdue && <Badge tone="warn">Return overdue</Badge>}<Badge tone={j.status === 'open' ? 'teal' : 'ok'}>{j.status === 'open' ? 'Open' : 'Closed'}</Badge></>}>
+        actions={<>{j.overdue && <Badge tone="warn">Return overdue</Badge>}<Badge tone={j.status === 'open' ? 'accent' : 'ok'}>{j.status === 'open' ? 'Open' : 'Closed'}</Badge></>}>
         <p className="mt-0.5 text-[13px] text-muted">{j.partyName} · {j.inputSku} {j.inputName} → {j.outputSku} {j.outputName} · {j.locationName}</p>
       </PageHeader>
       <ErrorNote error={close.error} />

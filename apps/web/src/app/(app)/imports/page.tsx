@@ -44,7 +44,7 @@ function Imports() {
             <Field label="File" htmlFor="file" help="CSV or XLSX, first row as headers, up to 5,000 rows">
               <Input id="file" type="file" accept=".csv,.xlsx" className="py-1" onChange={(e) => setFile(e.target.files?.[0] ?? null)} required />
             </Field>
-            <a href={template} download={`${kind}-template.csv`} className="block text-xs text-teal-700 hover:underline">Download a template with the expected headers</a>
+            <a href={template} download={`${kind}-template.csv`} className="block text-xs text-accent-700 hover:underline">Download a template with the expected headers</a>
             <ErrorNote error={upload.error} />
             <Button type="submit" variant="primary" busy={upload.isPending} disabled={!file}>Upload and map columns</Button>
           </form>
@@ -56,7 +56,7 @@ function Imports() {
               <tbody>
                 {jobs.data.map((j) => (
                   <tr key={j.id} className="border-t border-line">
-                    <td className="py-1.5"><Link href={`/imports/${j.id}`} className="text-teal-700 hover:underline">{masterSpec(j.entity_type)?.plural}</Link></td>
+                    <td className="py-1.5"><Link href={`/imports/${j.id}`} className="text-accent-700 hover:underline">{masterSpec(j.entity_type)?.plural}</Link></td>
                     <td><Badge tone={j.status === 'committed' ? 'ok' : j.status === 'rolled_back' ? 'warn' : 'neutral'}>{j.status.replace(/_/g, ' ')}</Badge></td>
                     <td className="tnum">{String(j.counts.rows ?? '')}</td>
                     <td className="text-muted">{fmtDateTime(j.created_at)}</td>

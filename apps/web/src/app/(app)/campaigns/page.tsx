@@ -4,8 +4,8 @@ import { useState } from 'react';
 import { cleanAudience, extractEmails, nextSendTime, renderTemplate, scoreLead, type EmailVerdict, type LeadSignals } from '@jahaaz/shared';
 import { Badge, Card, DocField, Field, Input, PageHeader, Select } from '@/components/ui';
 
-const VERDICT: Record<EmailVerdict, { label: string; tone: 'ok' | 'teal' | 'neutral' | 'warn' }> = {
-  ok: { label: 'Company', tone: 'ok' }, role: { label: 'Role inbox', tone: 'teal' }, free: { label: 'Free mail', tone: 'neutral' },
+const VERDICT: Record<EmailVerdict, { label: string; tone: 'ok' | 'accent' | 'neutral' | 'warn' }> = {
+  ok: { label: 'Company', tone: 'ok' }, role: { label: 'Role inbox', tone: 'accent' }, free: { label: 'Free mail', tone: 'neutral' },
   disposable: { label: 'Disposable', tone: 'warn' }, invalid: { label: 'Invalid', tone: 'warn' },
 };
 const area = 'min-h-32 w-full rounded-md border border-line px-2.5 py-1.5 text-[13px]';
@@ -31,7 +31,7 @@ function AudienceCard() {
             {r.keep.map((k) => <li key={k.email} className="flex items-center justify-between gap-2 px-3 py-1.5"><span className="truncate font-mono">{k.email}</span><Badge tone={VERDICT[k.verdict].tone}>{VERDICT[k.verdict].label}</Badge></li>)}
           </ul>
           {r.dropped.length > 0 && <p className="text-xs text-muted">Removed: {r.dropped.map((d) => `${d.email || '(blank)'} (${d.reason})`).join(', ')}</p>}
-          <button type="button" className="font-medium text-teal-700 hover:underline" onClick={() => void navigator.clipboard.writeText(csv)}>Copy as CSV</button>
+          <button type="button" className="font-medium text-accent-700 hover:underline" onClick={() => void navigator.clipboard.writeText(csv)}>Copy as CSV</button>
         </div>
       </div>
       <p className="mt-2 text-xs text-muted">Checks syntax and domain type only. Add contacts to campaigns only with consent or a legitimate business reason, and honour every opt-out.</p>
@@ -96,7 +96,7 @@ function LeadCard() {
     <label className="flex items-center gap-2 text-[13px]"><input type="checkbox" checked={!!s[k]} onChange={(e) => setS({ ...s, [k]: e.target.checked })} /> {label}</label>
   );
   return (
-    <Card title="Score a lead" actions={<Badge tone={r.grade === 'A' ? 'ok' : r.grade === 'B' ? 'teal' : r.grade === 'C' ? 'neutral' : 'warn'}>Grade {r.grade}</Badge>}>
+    <Card title="Score a lead" actions={<Badge tone={r.grade === 'A' ? 'ok' : r.grade === 'B' ? 'accent' : r.grade === 'C' ? 'neutral' : 'warn'}>Grade {r.grade}</Badge>}>
       <div className="grid grid-cols-2 gap-3">
         <Field label="Product match"><Select value={s.productMatch} onChange={(e) => setS({ ...s, productMatch: e.target.value as LeadSignals['productMatch'] })}><option value="exact">Exact</option><option value="related">Related</option><option value="none">None</option></Select></Field>
         <Field label="Buyer type"><Select value={s.buyerType} onChange={(e) => setS({ ...s, buyerType: e.target.value as LeadSignals['buyerType'] })}>{['importer', 'distributor', 'project', 'retailer', 'trader', 'unknown'].map((t) => <option key={t}>{t}</option>)}</Select></Field>

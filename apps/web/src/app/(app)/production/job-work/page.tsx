@@ -15,7 +15,7 @@ export default function JobWorkListPage() {
   return (
     <div className="max-w-6xl space-y-4">
       <PageHeader eyebrow={<Link href="/production" className="hover:underline">Production</Link>} title="Job work"
-        actions={me?.permissions.includes('production.write') && <Link href="/production/job-work/new" className="inline-flex h-8 items-center rounded-md bg-teal-700 px-3 text-[13px] font-medium text-white hover:bg-teal-800">New job-work order</Link>}>
+        actions={me?.permissions.includes('production.write') && <Link href="/production/job-work/new" className="inline-flex h-8 items-center rounded-md bg-accent-700 px-3 text-[13px] font-medium text-white hover:bg-accent-800">New job-work order</Link>}>
         <p className="mt-0.5 text-[13px] text-muted">Material sent to job workers on challans, what came back, and how long the rest can stay out before it counts as supplied.</p>
       </PageHeader>
       <Card flush>
@@ -29,13 +29,13 @@ export default function JobWorkListPage() {
             <tbody className="divide-y divide-line">
               {rows.data.map((r) => (
                 <tr key={r.id}>
-                  <td className="px-3 py-2"><Link className="ref font-medium text-teal-700 hover:underline" href={`/production/job-work/${r.id}`}>{r.number}</Link></td>
+                  <td className="px-3 py-2"><Link className="ref font-medium text-accent-700 hover:underline" href={`/production/job-work/${r.id}`}>{r.number}</Link></td>
                   <td className="px-3 py-2">{r.partyName}</td>
                   <td className="px-3 py-2">{r.process}<span className="block text-xs text-muted">{r.inputSku} → {r.outputSku}</span></td>
                   <td className="tnum px-3 py-2 text-right">{fmtQuantity(r.sent)}</td>
                   <td className="tnum px-3 py-2 text-right">{fmtQuantity(r.processedReturned)}</td>
                   <td className="px-3 py-2">{r.nextDue ? <>{fmtDate(r.nextDue)}{r.nextDue < today && <Badge tone="warn" className="ml-1">Overdue</Badge>}</> : '—'}</td>
-                  <td className="px-3 py-2"><Badge tone={r.status === 'open' ? 'teal' : 'ok'}>{r.status === 'open' ? 'Open' : 'Closed'}</Badge></td>
+                  <td className="px-3 py-2"><Badge tone={r.status === 'open' ? 'accent' : 'ok'}>{r.status === 'open' ? 'Open' : 'Closed'}</Badge></td>
                 </tr>
               ))}
             </tbody>

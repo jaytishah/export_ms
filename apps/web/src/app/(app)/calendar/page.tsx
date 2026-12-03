@@ -74,7 +74,7 @@ function Agenda({ canWrite }: { canWrite: boolean }) {
                     <p className="text-xs text-muted">{a.minutes} min · IST</p>
                   </div>
                   <div className="min-w-0">
-                    <p className="flex items-center gap-1.5 font-medium"><Icon className="size-3.5 text-teal-700" aria-hidden />{a.title}</p>
+                    <p className="flex items-center gap-1.5 font-medium"><Icon className="size-3.5 text-accent-700" aria-hidden />{a.title}</p>
                     <p className="text-[13px] text-muted">With {a.withName} · their time <span className="text-ink">{localTime(a.startsAt, a.timeZone)}</span> ({a.timeZone.split('/')[1]?.replace('_', ' ')})</p>
                     {a.outcome && <p className="mt-1 text-[13px]"><span className="text-muted">Outcome: </span>{a.outcome}</p>}
                     {closing === a.id && (
@@ -86,8 +86,8 @@ function Agenda({ canWrite }: { canWrite: boolean }) {
                   </div>
                   <div className="flex flex-wrap items-start gap-2 sm:justify-end">
                     {a.status !== 'scheduled' ? <Badge tone={a.status === 'done' ? 'ok' : 'warn'}>{a.status === 'done' ? 'Done' : 'Cancelled'}</Badge> : <>
-                      {a.meetingLink && <a href={a.meetingLink} target="_blank" rel="noreferrer" className="inline-flex h-7 items-center rounded-md bg-teal-700 px-2.5 text-xs font-medium text-white hover:bg-teal-800">Join</a>}
-                      {canWrite && <button type="button" className="text-xs font-medium text-teal-700 hover:underline" onClick={() => setClosing(a.id)}>Mark done</button>}
+                      {a.meetingLink && <a href={a.meetingLink} target="_blank" rel="noreferrer" className="inline-flex h-7 items-center rounded-md bg-accent-700 px-2.5 text-xs font-medium text-white hover:bg-accent-800">Join</a>}
+                      {canWrite && <button type="button" className="text-xs font-medium text-accent-700 hover:underline" onClick={() => setClosing(a.id)}>Mark done</button>}
                       {canWrite && <button type="button" className="text-xs text-muted hover:underline" onClick={() => update.mutate({ id: a.id, status: 'cancelled' })}>Cancel</button>}
                     </>}
                   </div>
@@ -124,7 +124,7 @@ function Targets({ canSet }: { canSet: boolean }) {
                 <span className="tnum font-semibold">{t.pct}%</span>
               </div>
               <span className="mt-1 block h-2 overflow-hidden rounded-full bg-navy-100">
-                <span className={cx('block h-full rounded-full', t.pct >= 100 ? 'bg-ok' : 'bg-teal-600')} style={{ width: `${Math.min(100, t.pct)}%` }} />
+                <span className={cx('block h-full rounded-full', t.pct >= 100 ? 'bg-ok' : 'bg-accent-600')} style={{ width: `${Math.min(100, t.pct)}%` }} />
               </span>
               <p className="mt-0.5 text-xs text-muted">{t.currency} {fmtAmount(t.wonValue, 0)} won of {fmtAmount(t.orderValue, 0)} · {t.qualifiedDone}/{t.qualifiedLeads} qualified leads</p>
             </li>

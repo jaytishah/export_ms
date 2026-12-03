@@ -38,7 +38,7 @@ export default function SignupPage() {
       <ErrorNote error={error} />
       <Button type="submit" variant="primary" className="w-full" busy={busy}>Create workspace</Button>
       <p className="text-center text-[13px] text-muted">
-        Already have an account? <Link href="/login" className="text-teal-700 hover:underline">Sign in</Link>
+        Already have an account? <Link href="/login" className="text-accent-700 hover:underline">Sign in</Link>
       </p>
     </form>
   );

@@ -49,7 +49,7 @@ export default function PlanningPage() {
                   {mrp.data.planned.map((p) => (
                     <tr key={p.productId}>
                       <td className="px-3 py-2">{p.description}<span className="block text-xs text-muted">{p.sku}{p.level > 0 && ` · level ${p.level}`}</span></td>
-                      <td className="px-3 py-2"><Badge tone={p.action === 'make' ? 'teal' : 'neutral'}>{p.action === 'make' ? 'Make' : 'Buy'}</Badge></td>
+                      <td className="px-3 py-2"><Badge tone={p.action === 'make' ? 'accent' : 'neutral'}>{p.action === 'make' ? 'Make' : 'Buy'}</Badge></td>
                       <td className="tnum px-3 py-2 text-right">{fmtQuantity(p.netRequirement)}</td>
                       <td className="tnum px-3 py-2 text-right font-medium">{fmtQuantity(p.quantity)} {p.unit}</td>
                       <td className="px-3 py-2">{fmtDate(p.startBy)}{p.late && <Badge tone="warn"> Late</Badge>}</td>

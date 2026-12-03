@@ -89,7 +89,7 @@ function LandedCard() {
             </tbody>
           </table>
           <div className="mt-2 flex gap-3 text-[13px]">
-            <button type="button" className="font-medium text-teal-700 hover:underline" onClick={() => setLines([...lines, { label: '', quantity: '', value: '', weightKg: '0' }])}>Add item</button>
+            <button type="button" className="font-medium text-accent-700 hover:underline" onClick={() => setLines([...lines, { label: '', quantity: '', value: '', weightKg: '0' }])}>Add item</button>
             {lines.length > 1 && <button type="button" className="text-muted hover:underline" onClick={() => setLines(lines.slice(0, -1))}>Remove last</button>}
           </div>
           {'error' in r ? <Problem text={r.error} /> : (
@@ -229,7 +229,7 @@ function QuotesCard() {
             {rows.map((r, i) => {
               const out = rank.get(r.supplier);
               return (
-                <tr key={i} className={out?.rank === 1 ? 'bg-teal-50' : ''}>
+                <tr key={i} className={out?.rank === 1 ? 'bg-accent-50' : ''}>
                   <td className="py-1 pr-2"><Input aria-label={`Supplier ${i + 1}`} value={r.supplier} onChange={(e) => set(i, { supplier: e.target.value })} /></td>
                   <td className="pr-2"><Input aria-label={`Price ${i + 1}`} inputMode="decimal" value={r.unitPrice} onChange={(e) => set(i, { unitPrice: e.target.value })} /></td>
                   <td className="pr-2"><Input aria-label={`Lead days ${i + 1}`} inputMode="numeric" value={r.leadDays} onChange={(e) => set(i, { leadDays: n(e.target.value) })} /></td>
@@ -248,7 +248,7 @@ function QuotesCard() {
           <label key={k} className="flex flex-col gap-1 text-xs text-muted capitalize">{k} weight
             <Input className="w-20" inputMode="numeric" value={w[k]} onChange={(e) => setW({ ...w, [k]: n(e.target.value) })} /></label>
         ))}
-        <button type="button" className="text-[13px] font-medium text-teal-700 hover:underline" onClick={() => setRows([...rows, { supplier: `Supplier ${String.fromCharCode(65 + rows.length)}`, unitPrice: '', leadDays: 0, quality: 0, creditDays: 0 }])}>Add supplier</button>
+        <button type="button" className="text-[13px] font-medium text-accent-700 hover:underline" onClick={() => setRows([...rows, { supplier: `Supplier ${String.fromCharCode(65 + rows.length)}`, unitPrice: '', leadDays: 0, quality: 0, creditDays: 0 }])}>Add supplier</button>
         {rows.length > 2 && <button type="button" className="text-[13px] text-muted hover:underline" onClick={() => setRows(rows.slice(0, -1))}>Remove last</button>}
       </div>
       {!ok && <Problem text="Give every supplier a unique name and a unit price." />}

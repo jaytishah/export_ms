@@ -19,7 +19,7 @@ export default function BomsPage() {
     <div className="max-w-5xl space-y-4">
       <PageHeader eyebrow={<Link href="/production" className="hover:underline">Work orders</Link>} title="Bills of materials"
         actions={me?.permissions.includes('production.write') && (
-          <Link href="/production/boms/new" className="inline-flex h-8 items-center rounded-md bg-teal-700 px-3 text-[13px] font-medium text-white hover:bg-teal-800">New BOM</Link>
+          <Link href="/production/boms/new" className="inline-flex h-8 items-center rounded-md bg-accent-700 px-3 text-[13px] font-medium text-white hover:bg-accent-800">New BOM</Link>
         )}>
         <p className="mt-0.5 text-[13px] text-muted">Versioned recipes. Exactly one version per product is active; work orders keep the version they were made with.</p>
       </PageHeader>
@@ -34,7 +34,7 @@ export default function BomsPage() {
             <tbody className="divide-y divide-line">
               {list.data.map((b) => (
                 <tr key={b.id}>
-                  <td className="px-3 py-2"><Link className="font-medium text-teal-700 hover:underline" href={`/production/boms/${b.id}`}>{b.description}</Link><span className="block text-xs text-muted">{b.sku}</span></td>
+                  <td className="px-3 py-2"><Link className="font-medium text-accent-700 hover:underline" href={`/production/boms/${b.id}`}>{b.description}</Link><span className="block text-xs text-muted">{b.sku}</span></td>
                   <td className="px-3 py-2">v{b.version}</td>
                   <td className="tnum px-3 py-2 text-right">{fmtQuantity(b.outputQty)}</td>
                   <td className="tnum px-3 py-2 text-right">{b.components}</td>

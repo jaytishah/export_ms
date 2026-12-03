@@ -54,10 +54,10 @@ export default function AssistantPage() {
             <Button type="submit" variant="primary" busy={run.isPending} disabled={!status.data?.enabled}>Run</Button>
           </form>
         </Card>
-        <Card title="Draft" actions={run.data && <button type="button" className="text-[13px] font-medium text-teal-700 hover:underline" onClick={() => void navigator.clipboard.writeText(run.data.text)}>Copy</button>}>
+        <Card title="Draft" actions={run.data && <button type="button" className="text-[13px] font-medium text-accent-700 hover:underline" onClick={() => void navigator.clipboard.writeText(run.data.text)}>Copy</button>}>
           {run.isPending ? <Spinner label="Working" /> : run.data ? (
             <>
-              <div className="rounded-md border border-ai-500/30 bg-[#f4f1ff] p-3 text-[13px] whitespace-pre-line">{run.data.text}</div>
+              <div className="rounded-md border border-ai-500/30 bg-ai-50 p-3 text-[13px] whitespace-pre-line">{run.data.text}</div>
               <p className="mt-2 text-xs text-muted">AI draft ({run.data.model}){run.data.truncated ? ', cut short' : ''}. Check every figure and name before using it.</p>
             </>
           ) : <p className="text-[13px] text-muted">The draft appears here.</p>}

@@ -12,7 +12,7 @@ interface Role { id: string; key: string | null; name: string; permissions: stri
 interface Member { userId: string; email: string; name: string; lastLoginAt: string | null; invited: boolean; membershipId: string; roleIds: string[]; status: string }
 interface CustomField { id: string; entity_type: string; key: string; label: string; type: string; options: string[] | null; required: boolean }
 
-const tabCls = 'border-b-2 border-transparent px-3 py-2 text-[13px] text-muted data-[state=active]:border-teal-600 data-[state=active]:font-medium data-[state=active]:text-ink';
+const tabCls = 'border-b-2 border-transparent px-3 py-2 text-[13px] text-muted data-[state=active]:border-accent-600 data-[state=active]:font-medium data-[state=active]:text-ink';
 
 export default function SettingsPage() {
   const can = useCan();
@@ -58,7 +58,7 @@ function Workspace() {
           <div className="flex flex-wrap gap-3">
             {['export', 'import', 'domestic', 'merchant', 'services'].map((m) => (
               <label key={m} className="flex items-center gap-1.5 text-[13px] capitalize">
-                <input type="checkbox" name="modes" value={m} defaultChecked={d.settings.modes.includes(m)} className="accent-teal-600" disabled={!can('admin.settings')} /> {m}
+                <input type="checkbox" name="modes" value={m} defaultChecked={d.settings.modes.includes(m)} className="accent-accent-600" disabled={!can('admin.settings')} /> {m}
               </label>
             ))}
           </div>
@@ -168,7 +168,7 @@ function Roles() {
       <ul className="rounded-lg border border-line bg-white p-1">
         {roles.data.map((r) => (
           <li key={r.id}>
-            <button className={`w-full rounded px-2 py-1.5 text-left text-[13px] ${r.id === role.id ? 'bg-teal-50 font-medium' : 'hover:bg-paper'}`} onClick={() => setSel(r.id)}>{r.name}</button>
+            <button className={`w-full rounded px-2 py-1.5 text-left text-[13px] ${r.id === role.id ? 'bg-accent-50 font-medium' : 'hover:bg-paper'}`} onClick={() => setSel(r.id)}>{r.name}</button>
           </li>
         ))}
       </ul>
@@ -179,7 +179,7 @@ function Roles() {
               <option value="all">all records</option><option value="own">own buyers</option>
             </Select>
           </label>
-          <label className="flex items-center gap-1.5"><input type="checkbox" className="accent-teal-600" checked={role.mfa_required} disabled={!edit} onChange={(e) => save.mutate({ ...role, mfa_required: e.target.checked })} /> Requires two-factor</label>
+          <label className="flex items-center gap-1.5"><input type="checkbox" className="accent-accent-600" checked={role.mfa_required} disabled={!edit} onChange={(e) => save.mutate({ ...role, mfa_required: e.target.checked })} /> Requires two-factor</label>
         </div>
       }>
         <ErrorNote error={save.error} />
@@ -187,7 +187,7 @@ function Roles() {
           {PERMISSIONS.map((p) => (
             <li key={p.key}>
               <label className="flex items-start gap-2 text-[13px]">
-                <input type="checkbox" className="mt-0.5 accent-teal-600" checked={role.permissions.includes(p.key)} disabled={!edit || save.isPending} onChange={() => toggle(p.key)} />
+                <input type="checkbox" className="mt-0.5 accent-accent-600" checked={role.permissions.includes(p.key)} disabled={!edit || save.isPending} onChange={() => toggle(p.key)} />
                 <span>{p.label}<span className="block font-mono text-[11px] text-muted">{p.key}</span></span>
               </label>
             </li>
@@ -247,7 +247,7 @@ function CustomFields() {
             </Select>
           </Field>
           {type === 'select' && <Field label="Choices" htmlFor="cf-options" help="Separate with commas"><Input id="cf-options" name="options" required /></Field>}
-          <label className="flex items-center gap-2 text-[13px]"><input type="checkbox" name="required" className="accent-teal-600" /> Required</label>
+          <label className="flex items-center gap-2 text-[13px]"><input type="checkbox" name="required" className="accent-accent-600" /> Required</label>
           <ErrorNote error={add.error} />
           <div><Button type="submit" variant="primary" busy={add.isPending}>Add field</Button></div>
         </form>

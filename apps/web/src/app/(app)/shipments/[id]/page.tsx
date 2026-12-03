@@ -23,7 +23,7 @@ function Progress({ state }: { state: ShipmentView['state'] }) {
     <ol className="flex flex-wrap gap-1" aria-label="Shipment progress">
       {SHIPMENT_STATES.map((s, i) => (
         <li key={s} aria-current={i === at ? 'step' : undefined}
-          className={cx('rounded-full px-2.5 py-1 text-[11px] font-medium', i < at ? 'bg-teal-50 text-teal-700' : i === at ? 'bg-teal-700 text-white' : 'bg-navy-100 text-muted')}>
+          className={cx('rounded-full px-2.5 py-1 text-[11px] font-medium', i < at ? 'bg-accent-50 text-accent-700' : i === at ? 'bg-accent-700 text-white' : 'bg-navy-100 text-muted')}>
           {SHIPMENT_STATE_LABELS[s]}
         </li>
       ))}
@@ -96,7 +96,7 @@ function BookingForm({ s, onDone }: { s: ShipmentView; onDone: () => void }) {
             <button type="button" className="text-xs text-muted hover:underline" onClick={() => set({ containers: f.containers.filter((_, j) => j !== i) })}>Remove</button>
           </div>
         ))}
-        <button type="button" className="text-[13px] font-medium text-teal-700 hover:underline" onClick={() => set({ containers: [...f.containers, { number: '', type: '20GP', seal: '', tareKg: '' }] })}>Add container</button>
+        <button type="button" className="text-[13px] font-medium text-accent-700 hover:underline" onClick={() => set({ containers: [...f.containers, { number: '', type: '20GP', seal: '', tareKg: '' }] })}>Add container</button>
       </fieldset>
       <ErrorNote error={save.error} />
       <div className="flex gap-2"><Button type="submit" variant="primary" busy={save.isPending}>Save booking</Button><Button type="button" onClick={onDone}>Cancel</Button></div>
@@ -149,7 +149,7 @@ function Milestones({ s, canWrite }: { s: ShipmentView; canWrite: boolean }) {
           const r = recorded.get(m.key);
           return (
             <li key={m.key} className="mb-3 ml-4">
-              <span className={cx('absolute -left-[5px] mt-1.5 size-2.5 rounded-full', r ? 'bg-teal-600' : 'border border-line bg-white')} aria-hidden />
+              <span className={cx('absolute -left-[5px] mt-1.5 size-2.5 rounded-full', r ? 'bg-accent-600' : 'border border-line bg-white')} aria-hidden />
               <div className="flex flex-wrap items-baseline justify-between gap-x-3 text-[13px]">
                 <span className={r ? 'font-medium' : 'text-muted'}>{m.label}</span>
                 {r && <span className="text-xs text-muted">{fmtDate(r.occurredOn)}{r.createdBy ? ` · ${r.createdBy}` : ''}</span>}

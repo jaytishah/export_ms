@@ -21,8 +21,8 @@ export default function MasterListPage() {
         actions={can(`${spec.group}.write`) && (
           <>
             {can('imports.run') && <Link href={`/imports?kind=${spec.kind}`} className="inline-flex h-8 items-center rounded-md border border-line bg-white px-3 text-[13px] hover:bg-navy-100/60">Import</Link>}
-            <Link href={`/masters/${spec.kind}/new`} className="inline-flex h-8 items-center rounded-md bg-teal-600 px-3 text-[13px] font-medium text-white hover:bg-teal-700">
-              New {midSentence(spec.label)} <kbd className="ml-2 rounded bg-teal-700 px-1 font-mono text-[10px]">N</kbd>
+            <Link href={`/masters/${spec.kind}/new`} className="inline-flex h-8 items-center rounded-md bg-accent-600 px-3 text-[13px] font-medium text-white hover:bg-accent-700">
+              New {midSentence(spec.label)} <kbd className="ml-2 rounded bg-accent-700 px-1 font-mono text-[10px]">N</kbd>
             </Link>
           </>
         )}

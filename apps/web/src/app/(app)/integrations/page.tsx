@@ -6,8 +6,8 @@ import { Badge, Card, PageHeader } from '@/components/ui';
 import { api } from '@/lib/api';
 
 type Status = 'live' | 'files' | 'off';
-const STATUS: Record<Status, { label: string; tone: 'ok' | 'teal' | 'neutral' }> = {
-  live: { label: 'Working', tone: 'ok' }, files: { label: 'File exchange', tone: 'teal' }, off: { label: 'Not connected', tone: 'neutral' },
+const STATUS: Record<Status, { label: string; tone: 'ok' | 'accent' | 'neutral' }> = {
+  live: { label: 'Working', tone: 'ok' }, files: { label: 'File exchange', tone: 'accent' }, off: { label: 'Not connected', tone: 'neutral' },
 };
 
 interface Connector { name: string; does: string; today: string; status: Status; href?: string }

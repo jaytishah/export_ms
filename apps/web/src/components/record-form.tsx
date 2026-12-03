@@ -50,7 +50,7 @@ export function RefPicker({ id, refKind, value, label, onChange, invalid }: {
             const title = String(r[spec.title] ?? '');
             return (
               <li key={r.id} role="option" aria-selected={r.id === value}>
-                <button type="button" className={cx('flex w-full items-baseline gap-2 px-2.5 py-1.5 text-left text-[13px] hover:bg-teal-50', r.id === value && 'bg-teal-50')}
+                <button type="button" className={cx('flex w-full items-baseline gap-2 px-2.5 py-1.5 text-left text-[13px] hover:bg-accent-50', r.id === value && 'bg-accent-50')}
                   onClick={() => { onChange(r.id, title, r); setShown(title); setOpen(false); }}>
                   <span className="truncate">{title}</span>
                   {spec.subtitle && <span className="truncate font-mono text-[11px] text-muted">{String(r[spec.subtitle] ?? '')}</span>}
@@ -89,11 +89,11 @@ function DuplicateBuyers({ control, excludeId }: { control: Control<Record<strin
   const data = result.data;
   if (!data || (!data.matches.length && !data.hidden)) return null;
   return (
-    <div className="rounded-md border border-warn/40 bg-[#fff3d8] px-3 py-2 text-[13px]" role="status">
+    <div className="rounded-md border border-warn/40 bg-warn-50 px-3 py-2 text-[13px]" role="status">
       <p className="font-medium">Possible duplicate buyer</p>
       <ul className="mt-1 space-y-0.5">
         {data.matches.map((m) => (
-          <li key={m.id}><a className="text-teal-700 hover:underline" href={`/masters/buyer/${m.id}`} target="_blank" rel="noreferrer">{m.legalName}</a>
+          <li key={m.id}><a className="text-accent-700 hover:underline" href={`/masters/buyer/${m.id}`} target="_blank" rel="noreferrer">{m.legalName}</a>
             <span className="text-muted"> · {m.country} · {m.reason}</span></li>
         ))}
         {data.hidden > 0 && <li className="text-muted">{data.hidden} similar buyer{data.hidden > 1 ? 's' : ''} owned by colleagues. Ask your manager before adding.</li>}
@@ -152,7 +152,7 @@ export function RecordForm({ spec, record, preset, customDefs, onSaved, onCancel
         )} />
       ); break;
       case 'bool': input = (
-        <label className="flex h-8 items-center gap-2 text-[13px]"><input type="checkbox" className="size-4 accent-teal-600" {...common} {...register(name)} /> Yes</label>
+        <label className="flex h-8 items-center gap-2 text-[13px]"><input type="checkbox" className="size-4 accent-accent-600" {...common} {...register(name)} /> Yes</label>
       ); break;
       case 'select': input = (
         <Select {...common} {...register(name)}>
@@ -190,7 +190,7 @@ export function RecordForm({ spec, record, preset, customDefs, onSaved, onCancel
   return (
     <form onSubmit={submit} noValidate className="space-y-5">
       {Object.keys(formState.errors).length > 0 && (
-        <p className="rounded-md border border-bad/30 bg-[#fbe7e4] px-3 py-2 text-[13px] text-bad" role="alert">
+        <p className="rounded-md border border-bad/30 bg-bad-50 px-3 py-2 text-[13px] text-bad" role="alert">
           Please fix {Object.keys(formState.errors).length} highlighted field{Object.keys(formState.errors).length > 1 ? 's' : ''}.
         </p>
       )}

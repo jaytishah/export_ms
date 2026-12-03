@@ -20,9 +20,9 @@ const SOURCE_ICON: Record<LeadSource, LucideIcon> = {
   website: Globe, email: Mail, whatsapp: MessageCircle, indiamart: Store, alibaba: Store, tradeindia: Store, trade_fair: Ticket,
   referral: Handshake, ads: Megaphone, csv: FileSpreadsheet, manual: PenLine,
 };
-const STATUS_TONE: Record<LeadStatus, 'neutral' | 'teal' | 'ok' | 'warn'> = { new: 'teal', contacted: 'neutral', qualified: 'ok', converted: 'ok', lost: 'warn' };
-const GRADE_TONE = { A: 'bg-teal-700 text-white', B: 'bg-teal-50 text-teal-800', C: 'bg-navy-100 text-navy-800', D: 'bg-paper text-muted border border-line' } as const;
-const AVATAR = ['#007f80', '#2a4866', '#7b5cff', '#b7791f', '#0a8a4a', '#c0392b'];
+const STATUS_TONE: Record<LeadStatus, 'neutral' | 'accent' | 'ok' | 'warn'> = { new: 'accent', contacted: 'neutral', qualified: 'ok', converted: 'ok', lost: 'warn' };
+const GRADE_TONE = { A: 'bg-accent-700 text-white', B: 'bg-accent-50 text-accent-800', C: 'bg-navy-100 text-navy-800', D: 'bg-paper text-muted border border-line' } as const;
+const AVATAR = ['#1f4fa8', '#39404f', '#6a4cf0', '#9a6400', '#17804a', '#b8322a'];
 
 const initials = (name: string) => name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]!.toUpperCase()).join('');
 const avatarColor = (name: string) => AVATAR[[...name].reduce((n, c) => n + c.charCodeAt(0), 0) % AVATAR.length]!;
@@ -49,7 +49,7 @@ function Lists({ data, filter, setFilter }: { data?: LeadList; filter: Filter; s
     return (
       <li key={label}>
         <button type="button" onClick={() => setFilter(f)} aria-current={active ? 'true' : undefined}
-          className={cx('flex w-full items-center gap-2 rounded-md px-2.5 py-1.5 text-left text-[13px]', active ? 'bg-teal-50 font-medium text-teal-800' : 'text-ink hover:bg-paper')}>
+          className={cx('flex w-full items-center gap-2 rounded-md px-2.5 py-1.5 text-left text-[13px]', active ? 'bg-accent-50 font-medium text-accent-800' : 'text-ink hover:bg-paper')}>
           {Icon && <Icon className="size-3.5 shrink-0 text-muted" aria-hidden />}
           <span className="min-w-0 flex-1 truncate">{label}</span>
           <span className="tnum text-xs text-muted">{count}</span>
@@ -115,7 +115,7 @@ function Detail({ lead, onClose, canWrite }: { lead: LeadRow; onClose: () => voi
           <dt className="text-muted">Arrived</dt><dd>{fmtDateTime(lead.createdAt)}</dd>
           {lead.tags.length > 0 && <><dt className="text-muted">Tags</dt><dd className="flex flex-wrap gap-1">{lead.tags.map((t) => <span key={t} className="rounded bg-paper px-1.5 py-0.5 text-[11px]">{t}</span>)}</dd></>}
         </dl>
-        {lead.message && <blockquote className="rounded-md border-l-2 border-teal-600 bg-paper px-3 py-2 whitespace-pre-line">{lead.message}</blockquote>}
+        {lead.message && <blockquote className="rounded-md border-l-2 border-accent-600 bg-paper px-3 py-2 whitespace-pre-line">{lead.message}</blockquote>}
 
         {canWrite && lead.status !== 'converted' && (
           <div className="space-y-2">
@@ -123,7 +123,7 @@ function Detail({ lead, onClose, canWrite }: { lead: LeadRow; onClose: () => voi
             <div className="flex flex-wrap gap-1.5">
               {(['new', 'contacted', 'qualified'] as const).map((s) => (
                 <button key={s} type="button" disabled={save.isPending || lead.status === s} onClick={() => save.mutate({ status: s })}
-                  className={cx('h-7 rounded-full border px-3 text-xs', lead.status === s ? 'border-teal-700 bg-teal-700 text-white' : 'border-line hover:bg-paper')}>{LEAD_STATUS_LABELS[s]}</button>
+                  className={cx('h-7 rounded-full border px-3 text-xs', lead.status === s ? 'border-accent-700 bg-accent-700 text-white' : 'border-line hover:bg-paper')}>{LEAD_STATUS_LABELS[s]}</button>
               ))}
             </div>
             <div className="flex gap-2">
@@ -134,11 +134,11 @@ function Detail({ lead, onClose, canWrite }: { lead: LeadRow; onClose: () => voi
         )}
 
         {lead.buyerId ? (
-          <div className="rounded-md border border-teal-600/30 bg-teal-50 p-3">
-            <p className="font-medium text-teal-800">Converted to a buyer.</p>
+          <div className="rounded-md border border-accent-600/30 bg-accent-50 p-3">
+            <p className="font-medium text-accent-800">Converted to a buyer.</p>
             <div className="mt-1 flex gap-3">
-              <Link className="font-medium text-teal-700 hover:underline" href={`/masters/buyer/${lead.buyerId}`}>Open buyer</Link>
-              <Link className="font-medium text-teal-700 hover:underline" href="/sales/enquiries">Raise an enquiry</Link>
+              <Link className="font-medium text-accent-700 hover:underline" href={`/masters/buyer/${lead.buyerId}`}>Open buyer</Link>
+              <Link className="font-medium text-accent-700 hover:underline" href="/sales/enquiries">Raise an enquiry</Link>
             </div>
           </div>
         ) : canWrite && (
@@ -248,7 +248,7 @@ function CaptureForm() {
       <p>Paste this on your website's contact page. Enquiries land in <b>Website form</b> instantly, scored and de-duplicated. Portals and ad platforms that can send a webhook can post the same fields as JSON to the address below.</p>
       <Field label="Webhook address"><Input readOnly value={url} onFocus={(e) => e.currentTarget.select()} /></Field>
       <Field label="Website form code"><textarea readOnly className="min-h-44 rounded-md border border-line bg-paper px-2.5 py-1.5 font-mono text-[11px]" value={snippet} onFocus={(e) => e.currentTarget.select()} /></Field>
-      <button type="button" className="font-medium text-teal-700 hover:underline" onClick={() => void navigator.clipboard.writeText(snippet)}>Copy form code</button>
+      <button type="button" className="font-medium text-accent-700 hover:underline" onClick={() => void navigator.clipboard.writeText(snippet)}>Copy form code</button>
     </div>
   );
 }
@@ -316,7 +316,7 @@ export default function LeadsPage() {
                   {list.data.rows.map((l) => {
                     const Icon = SOURCE_ICON[l.source];
                     return (
-                      <tr key={l.id} className={cx('cursor-pointer hover:bg-paper', openId === l.id && 'bg-teal-50/60')} onClick={() => setOpenId(l.id)}>
+                      <tr key={l.id} className={cx('cursor-pointer hover:bg-paper', openId === l.id && 'bg-accent-50/60')} onClick={() => setOpenId(l.id)}>
                         <td className="px-3 py-2">
                           <button type="button" className="flex items-center gap-2.5 text-left" onClick={(e) => { e.stopPropagation(); setOpenId(l.id); }}>
                             <Avatar name={l.name} />

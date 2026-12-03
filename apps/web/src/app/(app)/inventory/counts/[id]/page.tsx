@@ -34,7 +34,7 @@ export default function CountSheetPage() {
   return (
     <div className="max-w-5xl space-y-4">
       <PageHeader eyebrow={<Link href="/inventory/counts" className="hover:underline">Stock counts</Link>} title={`Count at ${s.locationName}`}
-        actions={<Badge tone={s.status === 'open' ? 'teal' : s.status === 'posted' ? 'ok' : 'neutral'}>{s.status}</Badge>}>
+        actions={<Badge tone={s.status === 'open' ? 'accent' : s.status === 'posted' ? 'ok' : 'neutral'}>{s.status}</Badge>}>
         <p className="mt-0.5 text-[13px] text-muted">Opened {fmtDate(s.createdAt)} · tolerance {s.tolerancePct}%{s.note ? ` · ${s.note}` : ''}</p>
       </PageHeader>
       <div className="grid gap-3 sm:grid-cols-4">

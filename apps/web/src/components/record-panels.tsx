@@ -31,7 +31,7 @@ export function Timeline({ spec, id }: { spec: MasterSpec; id: string }) {
         return (
           <li key={e.id} className="rounded-md border border-line p-3">
             <div className="flex flex-wrap items-center gap-2 text-xs text-muted">
-              <Badge tone={e.action === 'insert' ? 'teal' : e.action === 'delete' ? 'bad' : 'neutral'}>{e.action === 'insert' ? 'Created' : e.action === 'delete' ? 'Deleted' : 'Changed'}</Badge>
+              <Badge tone={e.action === 'insert' ? 'accent' : e.action === 'delete' ? 'bad' : 'neutral'}>{e.action === 'insert' ? 'Created' : e.action === 'delete' ? 'Deleted' : 'Changed'}</Badge>
               <span className="font-medium text-ink">{e.actorName ?? (e.actorType === 'system' ? 'System' : 'Unknown')}</span>
               <span className="tnum">{fmtDateTime(e.at)}</span>
             </div>
@@ -67,7 +67,7 @@ export function Related({ spec, id }: { spec: MasterSpec; id: string }) {
           <section key={`${r.kind}.${r.field}`}>
             <div className="mb-2 flex items-center justify-between">
               <h3 className="text-[13px] font-semibold">{child.plural}</h3>
-              <Link className="text-xs text-teal-700 hover:underline" href={`/masters/${r.kind}/new?${r.field}=${id}`}>Add {midSentence(child.label)}</Link>
+              <Link className="text-xs text-accent-700 hover:underline" href={`/masters/${r.kind}/new?${r.field}=${id}`}>Add {midSentence(child.label)}</Link>
             </div>
             <MasterTable spec={child} fixedFilter={{ [r.field]: id }} />
           </section>
@@ -111,7 +111,7 @@ export function Attachments({ subjectType, subjectId }: { subjectType: string; s
         <ul className="divide-y divide-line rounded-md border border-line">
           {data.map((a) => (
             <li key={a.id} className="flex items-center gap-3 px-3 py-2 text-[13px]">
-              <button className="truncate text-teal-700 hover:underline" onClick={() => open(a.fileId)}>{a.filename}</button>
+              <button className="truncate text-accent-700 hover:underline" onClick={() => open(a.fileId)}>{a.filename}</button>
               <span className="text-xs text-muted tnum">{(a.size / 1024).toFixed(0)} KB · {a.by} · {fmtDateTime(a.createdAt)}</span>
             </li>
           ))}

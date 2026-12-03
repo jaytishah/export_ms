@@ -36,7 +36,7 @@ export function Samples({ enquiryId, lines, canWrite }: { enquiryId: string; lin
                 <li key={s.id} className="space-y-1.5 px-3 py-2.5 text-[13px]">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <span className="font-medium">{fmtQuantity(s.quantity)} {s.unit} {s.sku} · {s.purpose}</span>
-                    <Badge tone={s.status === 'feedback' ? (s.approved ? 'ok' : 'warn') : 'teal'}>
+                    <Badge tone={s.status === 'feedback' ? (s.approved ? 'ok' : 'warn') : 'accent'}>
                       {SAMPLE_LABELS[s.status]}{s.status === 'feedback' ? (s.approved ? ': approved' : ': not approved') : ''}
                     </Badge>
                   </div>

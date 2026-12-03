@@ -33,7 +33,7 @@ export default function LoginPage() {
       <ErrorNote error={error} />
       <Button type="submit" variant="primary" className="w-full" busy={busy}>Sign in</Button>
       <p className="text-center text-[13px] text-muted">
-        New exporter? <Link href="/signup" className="text-teal-700 hover:underline">Create a workspace</Link>
+        New exporter? <Link href="/signup" className="text-accent-700 hover:underline">Create a workspace</Link>
       </p>
     </form>
   );

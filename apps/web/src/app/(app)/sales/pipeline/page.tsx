@@ -22,7 +22,7 @@ function DealCard({ deal, stages, canWrite, onMove, onEdit }: {
   return (
     <li draggable={canWrite} onDragStart={(event) => event.dataTransfer.setData('text/deal', deal.id)}
       className="space-y-1.5 rounded-md border border-line bg-white p-2.5 text-[13px] shadow-sm">
-      <Link href={`/sales/enquiries/${deal.id}`} className="block font-medium text-teal-700 hover:underline">{deal.title}</Link>
+      <Link href={`/sales/enquiries/${deal.id}`} className="block font-medium text-accent-700 hover:underline">{deal.title}</Link>
       <p className="text-xs text-muted">{deal.buyerName}</p>
       {deal.value && deal.currency && (
         <p className="tnum">{deal.currency} {fmtAmount(deal.value)}{deal.valueSource === 'estimate' && <span className="text-xs text-muted"> est.</span>}</p>
@@ -39,7 +39,7 @@ function DealCard({ deal, stages, canWrite, onMove, onEdit }: {
           <Select id={`move-${deal.id}`} value={deal.stageId} className="h-7 text-xs" onChange={(event) => onMove(deal, event.target.value)}>
             {stages.map((stage) => <option key={stage.id} value={stage.id}>{stage.name}</option>)}
           </Select>
-          <button type="button" className="shrink-0 text-xs font-medium text-teal-700 hover:underline" onClick={() => onEdit(deal)}
+          <button type="button" className="shrink-0 text-xs font-medium text-accent-700 hover:underline" onClick={() => onEdit(deal)}
             aria-label={`Edit deal ${deal.title}`}>Edit</button>
         </div>
       )}
@@ -80,7 +80,7 @@ function Board({ canWrite }: { canWrite: boolean }) {
             <header className="mb-2 px-1">
               <div className="flex items-center justify-between gap-2">
                 <h2 id={`stage-${stage.id}`} className="text-[13px] font-semibold">{stage.name}</h2>
-                <Badge tone={stage.outcome === 'won' ? 'ok' : stage.outcome === 'lost' ? 'neutral' : 'teal'}>{stage.deals.length}</Badge>
+                <Badge tone={stage.outcome === 'won' ? 'ok' : stage.outcome === 'lost' ? 'neutral' : 'accent'}>{stage.deals.length}</Badge>
               </div>
               <p className="text-xs text-muted">{stage.probabilityPct}% win probability</p>
               {stage.totals.map((total) => (
@@ -95,7 +95,7 @@ function Board({ canWrite }: { canWrite: boolean }) {
               ))}
             </ul>
             {stage.deals.length > COLUMN_LIMIT && (
-              <button type="button" className="mt-2 rounded px-1 text-left text-xs font-medium text-teal-700 hover:underline"
+              <button type="button" className="mt-2 rounded px-1 text-left text-xs font-medium text-accent-700 hover:underline"
                 onClick={() => setExpanded((current) => { const next = new Set(current); if (next.has(stage.id)) next.delete(stage.id); else next.add(stage.id); return next; })}>
                 {expanded.has(stage.id) ? 'Show fewer' : `Show ${stage.deals.length - COLUMN_LIMIT} more`}
               </button>

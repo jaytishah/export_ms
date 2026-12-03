@@ -35,7 +35,7 @@ export default function RecordPage() {
     qc.invalidateQueries({ queryKey: ['audit', kind, id] });
   };
   const headline = spec.fields.filter((f) => f.list && f.key !== spec.title).slice(0, 6);
-  const tabCls = 'border-b-2 border-transparent px-3 py-2 text-[13px] text-muted data-[state=active]:border-teal-600 data-[state=active]:font-medium data-[state=active]:text-ink';
+  const tabCls = 'border-b-2 border-transparent px-3 py-2 text-[13px] text-muted data-[state=active]:border-accent-600 data-[state=active]:font-medium data-[state=active]:text-ink';
 
   return (
     <>
@@ -44,7 +44,7 @@ export default function RecordPage() {
         title={String(r[spec.title] ?? spec.label)}
         actions={
           <>
-            {r.is_global ? <Badge>Platform reference data</Badge> : r.archived_at ? <Badge tone="warn">Archived</Badge> : <Badge tone="teal">Active</Badge>}
+            {r.is_global ? <Badge>Platform reference data</Badge> : r.archived_at ? <Badge tone="warn">Archived</Badge> : <Badge tone="accent">Active</Badge>}
             {canWrite && !editing && !r.archived_at && <Button variant="primary" onClick={() => setEditing(true)}>Edit</Button>}
             {canWrite && !r.archived_at && <Button onClick={() => setArchiveOpen(true)}>Archive</Button>}
             {canWrite && r.archived_at && (

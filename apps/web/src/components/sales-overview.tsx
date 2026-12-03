@@ -16,7 +16,7 @@ function Kpi({ label, value, sub, href }: { label: string; value: string; sub?: 
     <Link href={href} className="group min-w-0 rounded-lg px-4 py-3 transition-colors hover:bg-white/5">
       <span className="block text-[11px] font-medium tracking-[0.06em] text-navy-300 uppercase">{label}</span>
       <span className="tnum mt-1 block truncate text-2xl font-semibold text-white">{value}</span>
-      {sub && <span className="block truncate text-xs text-navy-300 group-hover:text-lime-400">{sub}</span>}
+      {sub && <span className="block truncate text-xs text-navy-300 group-hover:text-hi-400">{sub}</span>}
     </Link>
   );
 }
@@ -39,7 +39,7 @@ export function SalesHeadline({ className }: { className?: string }) {
     return { value: `${cur} ${fmtAmount(total.toFixed(2), 0)}`, sub: late ? `${late} past the FEMA deadline` : `${rows.length} shipments awaiting payment` };
   })();
   return (
-    <section className={`overflow-hidden rounded-xl bg-gradient-to-br from-navy-950 via-navy-900 to-teal-800 p-2 shadow-sm ${className ?? ''}`}>
+    <section className={`overflow-hidden rounded-xl bg-gradient-to-br from-navy-950 via-navy-900 to-accent-800 p-2 shadow-sm ${className ?? ''}`}>
       {data.isPending ? <div className="p-4"><Spinner label="Loading sales overview" /></div> : !d ? <div className="bg-white p-4"><ErrorNote error={data.error} /></div> : (
         <div className="grid grid-cols-2 divide-white/10 lg:grid-cols-4 lg:divide-x">
           <Kpi label="Open pipeline" href="/sales/pipeline" value={lead ? `${lead.currency} ${fmtAmount(lead.open, 0)}` : '—'}

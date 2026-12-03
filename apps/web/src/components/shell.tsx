@@ -86,7 +86,7 @@ function Sidebar({ permissions, className, onNavigate }: { permissions: string[]
     <nav aria-label="Main" onClick={(e) => { if ((e.target as HTMLElement).closest('a')) onNavigate?.(); }}
       className={cx('h-screen w-60 shrink-0 overflow-y-auto bg-navy-900 px-2 pb-6 text-navy-100', className)}>
       <Link href="/" className="flex h-12 items-center gap-2 px-2 text-[15px] font-semibold tracking-tight text-white">
-        <span aria-hidden className="inline-block size-2.5 rotate-45 bg-lime-400" />
+        <span aria-hidden className="inline-block size-2.5 rotate-45 bg-accent-700" />
         {APP_NAME}
       </Link>
       <Link href="/" className={cx('mb-2 block rounded px-2 py-1.5 text-[13px]', path === '/' ? 'bg-navy-700 text-white' : 'hover:bg-navy-800')}>Home</Link>
@@ -101,7 +101,7 @@ function Sidebar({ permissions, className, onNavigate }: { permissions: string[]
               return (
                 <Link key={i.label} href={i.href!} aria-current={active ? 'page' : undefined}
                   className={cx('relative block rounded px-2 py-1 text-[13px] transition-colors',
-                    active ? 'bg-navy-700 font-medium text-white before:absolute before:top-1.5 before:bottom-1.5 before:-left-2 before:w-0.5 before:rounded before:bg-lime-400' : 'text-navy-100/90 hover:bg-navy-800 hover:text-white')}>
+                    active ? 'bg-navy-700 font-medium text-white before:absolute before:top-1.5 before:bottom-1.5 before:-left-2 before:w-0.5 before:rounded before:bg-hi-400' : 'text-navy-100/90 hover:bg-navy-800 hover:text-white')}>
                   {i.label}
                 </Link>
               );
@@ -151,7 +151,7 @@ function NotificationBell() {
           <div className="flex items-center justify-between border-b border-line px-3 py-2 text-[13px] font-semibold">
             Notifications
             {unread > 0 && (
-              <button className="text-xs font-normal text-teal-700 hover:underline" onClick={async () => {
+              <button className="text-xs font-normal text-accent-700 hover:underline" onClick={async () => {
                 await api('/v1/notifications/read', { method: 'POST', json: {} });
                 qc.invalidateQueries({ queryKey: ['notifications'] });
               }}>Mark all as read</button>
@@ -160,7 +160,7 @@ function NotificationBell() {
           <ul className="max-h-96 overflow-auto">
             {!data?.length && <li className="px-3 py-6 text-center text-[13px] text-muted">Nothing yet. Deadline alerts and mentions appear here.</li>}
             {data?.map((n) => (
-              <li key={n.id} className={cx('border-b border-line px-3 py-2 last:border-0', !n.read_at && 'bg-teal-50/50')}>
+              <li key={n.id} className={cx('border-b border-line px-3 py-2 last:border-0', !n.read_at && 'bg-accent-50/50')}>
                 <Link href={n.link ?? '#'} onClick={() => setOpen(false)} className="block">
                   <div className="text-[13px] font-medium">{n.title}</div>
                   {n.body && <div className="text-xs text-muted">{n.body}</div>}
@@ -201,7 +201,7 @@ function CommandPalette({ open, onOpenChange }: { open: boolean; onOpenChange: (
           <Command.Group heading="Records" className="text-[11px] text-muted [&_[cmdk-group-heading]]:px-2 [&_[cmdk-group-heading]]:py-1">
             {data.results.map((r) => (
               <Command.Item key={`${r.entityType}:${r.entityId}`} value={`${r.entityType}:${r.entityId}`} onSelect={() => go(`/masters/${r.entityType}/${r.entityId}`)}
-                className="flex cursor-pointer items-center gap-2 rounded px-2 py-1.5 text-[13px] text-ink data-[selected=true]:bg-teal-50">
+                className="flex cursor-pointer items-center gap-2 rounded px-2 py-1.5 text-[13px] text-ink data-[selected=true]:bg-accent-50">
                 <Badge>{masterSpec(r.entityType)?.label ?? r.entityType}</Badge>
                 <span className="truncate">{r.title}</span>
                 {r.subtitle && <span className="truncate text-xs text-muted">{r.subtitle}</span>}
@@ -212,7 +212,7 @@ function CommandPalette({ open, onOpenChange }: { open: boolean; onOpenChange: (
         {q.length < 2 && (
           <Command.Group heading="Go to" className="text-[11px] text-muted [&_[cmdk-group-heading]]:px-2 [&_[cmdk-group-heading]]:py-1">
             {pages.map((p) => (
-              <Command.Item key={p.href} value={p.href} onSelect={() => go(p.href)} className="cursor-pointer rounded px-2 py-1.5 text-[13px] text-ink data-[selected=true]:bg-teal-50">{p.label}</Command.Item>
+              <Command.Item key={p.href} value={p.href} onSelect={() => go(p.href)} className="cursor-pointer rounded px-2 py-1.5 text-[13px] text-ink data-[selected=true]:bg-accent-50">{p.label}</Command.Item>
             ))}
           </Command.Group>
         )}

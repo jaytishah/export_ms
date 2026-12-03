@@ -12,7 +12,7 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
     <div className="grid min-h-screen lg:grid-cols-[1fr_minmax(420px,520px)]">
       <aside className="hidden flex-col justify-between bg-navy-900 p-10 text-navy-100 lg:flex">
         <div className="flex items-center gap-2 text-lg font-semibold text-white">
-          <span aria-hidden className="inline-block size-3 rotate-45 bg-lime-400" /> {APP_NAME}
+          <span aria-hidden className="inline-block size-3 rotate-45 bg-accent-700" /> {APP_NAME}
         </div>
         <div className="max-w-md space-y-5">
           <p className="font-display text-[34px] leading-tight font-semibold text-white">From enquiry to realisation, every export on one record.</p>

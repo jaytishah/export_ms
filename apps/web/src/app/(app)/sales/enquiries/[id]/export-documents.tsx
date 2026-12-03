@@ -71,10 +71,10 @@ export function ExportDocuments({ workspace, endpoint, canIssue, busy, error, on
                             <p className="font-mono text-xs">{document.number} · Revision {document.revision}</p>
                             <p className="text-xs text-muted">Issued {fmtDate(document.issuedAt)}</p>
                           </div>
-                          <a className="text-[13px] font-medium text-teal-700 hover:underline" href={`/api${endpoint}/documents/${document.id}/pdf`}
+                          <a className="text-[13px] font-medium text-accent-700 hover:underline" href={`/api${endpoint}/documents/${document.id}/pdf`}
                             aria-label={`Download ${midSentence(label)} revision ${document.revision}`}>Download PDF</a>
                           {document.kind === 'commercial_invoice' && (
-                            <a className="text-[13px] font-medium text-teal-700 hover:underline" href={`/api${endpoint}/documents/${document.id}/combined.pdf`}
+                            <a className="text-[13px] font-medium text-accent-700 hover:underline" href={`/api${endpoint}/documents/${document.id}/combined.pdf`}
                               aria-label={`Download invoice-cum-packing list revision ${document.revision}`}>Invoice-cum-packing list</a>
                           )}
                         </div>

@@ -15,7 +15,7 @@ const documentBadge = {
 export const orderColumns: Column<OrderListRow>[] = [
   { header: 'Order', cell: (row) => (
     <>
-      <Link className="ref font-medium text-teal-700 hover:underline" href={`/sales/enquiries/${row.enquiryId}`}>{row.number}</Link>
+      <Link className="ref font-medium text-accent-700 hover:underline" href={`/sales/enquiries/${row.enquiryId}`}>{row.number}</Link>
       <p className="text-xs text-muted">{row.proformaNumber}{row.buyerPo ? ` · PO ${row.buyerPo}` : ''}</p>
     </>
   ) },
@@ -33,13 +33,13 @@ export const orderColumns: Column<OrderListRow>[] = [
   { header: 'Confirmed', cell: (row) => fmtDate(row.createdAt) },
 ];
 
-const tone: Record<QuoteStatus, 'neutral' | 'teal' | 'ok'> = { draft: 'neutral', approved: 'teal', sent: 'teal', accepted: 'ok' };
+const tone: Record<QuoteStatus, 'neutral' | 'accent' | 'ok'> = { draft: 'neutral', approved: 'accent', sent: 'accent', accepted: 'ok' };
 const label: Record<QuoteStatus, string> = { draft: 'Draft', approved: 'Approved', sent: 'Sent', accepted: 'Accepted' };
 
 export const quoteColumns: Column<QuoteListRow>[] = [
   { header: 'Quotation', cell: (row) => (
     <>
-      <Link className="ref font-medium text-teal-700 hover:underline" href={`/sales/enquiries/${row.enquiryId}`}>{row.number}</Link>
+      <Link className="ref font-medium text-accent-700 hover:underline" href={`/sales/enquiries/${row.enquiryId}`}>{row.number}</Link>
       <p className="text-xs text-muted">Rev {row.revision} · {row.enquiryTitle}</p>
     </>
   ) },
