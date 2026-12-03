@@ -14,6 +14,7 @@ RUN npx playwright install --with-deps --only-shell chromium
 COPY tsconfig.base.json ./
 COPY packages packages
 COPY apps apps
+COPY deploy deploy
 
 # Next.js resolves rewrites at build time, so the API address inside compose is baked in here.
 ARG API_URL=http://api:4000
