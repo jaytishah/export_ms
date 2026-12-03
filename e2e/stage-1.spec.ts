@@ -7,7 +7,11 @@ test('Stage 1 gate: sign in with MFA, create and edit a master, see the audited 
   await page.goto('/login');
   await shot(page, '01-login');
   await signIn(page);
-  // The seeded RCMC expires in ~40 days: the clock engine has put it in warning.
+  // The seeded RCMC expires in ~40 days: the clock engine has put it in warning. Home lists the 8 most urgent
+  // deadlines, and overdue realisation or IEC clocks can rank above it, so open the full list first.
+  const showAll = page.getByRole('button', { name: /^Show all/ });
+  await expect(showAll.or(page.getByRole('link', { name: /RCMC/ })).first()).toBeVisible(); // the deadline list has loaded
+  if (await showAll.isVisible()) await showAll.click();
   await expect(page.getByRole('link', { name: /RCMC/ }).first()).toBeVisible();
   // The demo workspace has completed setup, so the checklist steps aside once My tasks has loaded.
   await expect(page.getByRole('heading', { name: 'My tasks' })).toBeVisible();

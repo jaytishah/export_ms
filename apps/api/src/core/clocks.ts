@@ -86,7 +86,7 @@ async function alert(c: Pick<ClockRow, 'id' | 'title' | 'owner_id' | 'subject_ty
   const kind = c.subject_type.split('.')[1];
   await notify({
     userId: c.owner_id, kind: `clock.${status}`,
-    title: status === 'breached' ? `Expired: ${c.title}` : `Expiring soon: ${c.title}`,
+    title: status === 'breached' ? `Overdue: ${c.title}` : `Due soon: ${c.title}`,
     body: `Deadline status is now ${status}.`,
     link: c.subject_type === 'sales.opportunity' ? `/sales/enquiries/${c.subject_id}`
       : c.subject_type.startsWith('lgx.shipment') ? `/shipments/${c.subject_id}`

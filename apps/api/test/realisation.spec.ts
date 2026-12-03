@@ -1,6 +1,8 @@
 import { afterAll, describe, expect, it } from 'vitest';
 import { addMonths } from '@jahaaz/shared';
-import { closeDb } from '../src/db/client';
+import { like } from 'drizzle-orm';
+import { closeDb, sysDb } from '../src/db/client';
+import { notification } from '../src/db/schema';
 import { A_OWNER, getApp, login, salesOrderId } from './helpers';
 
 afterAll(async () => {
@@ -28,6 +30,9 @@ describe('FEMA realisation clocks (6.3.6)', () => {
     expect(dueDay(c.fema_reg13)).toBe('2025-10-10');
     expect(c.fema_reg13!.status).toBe('breached');
     expect((await owner.get('/v1/finance/caution').expect(200)).body).toMatchObject({ restricted: true, shipments: [s.number] });
+    // Alerts say overdue / due soon (not "expired"), since most clocks are not licence expiries.
+    expect((await sysDb().select().from(notification).where(like(notification.title, `%${s.number}: realise%`))).map((n) => n.title.split(':')[0]))
+      .toContain('Overdue');
 
     // Departure overrides LEO as the shipment date. May 2026 falls in the 15-month relief window.
     await owner.post(`/v1/shipments/${s.id}/milestones`).send({ kind: 'departed', occurredOn: '2026-05-10' }).expect(201);
