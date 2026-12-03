@@ -8,7 +8,10 @@ import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { APP_NAME, MASTERS, masterSpec } from '@jahaaz/shared';
 import { ApiError, api, qs } from '@/lib/api';
-import { NAV } from '@/lib/nav';
+import { ADMIN, TABS } from '@/lib/nav';
+
+// Interim: the sidebar renders the tab model until the top header replaces it.
+const NAV = [...TABS, { label: 'Admin', items: ADMIN }];
 import { useMe } from '@/lib/providers';
 import { fmtDateTime } from '@/lib/format';
 import { Badge, Spinner, cx } from './ui';
@@ -89,8 +92,7 @@ function Sidebar({ permissions, className, onNavigate }: { permissions: string[]
       <Link href="/" className={cx('mb-2 block rounded px-2 py-1.5 text-[13px]', path === '/' ? 'bg-navy-700 text-white' : 'hover:bg-navy-800')}>Home</Link>
       {NAV.map((g) => {
         const built = g.items.filter((i) => i.href && (!i.perm || [i.perm].flat().every((permission) => permissions.includes(permission))));
-        const later = g.items.filter((i) => !i.href);
-        if (!built.length && !later.length) return null;
+        if (!built.length) return null;
         return (
           <div key={g.label} className="mt-4">
             <div className="px-2 pb-1 text-[10px] font-medium tracking-[0.08em] text-navy-300 uppercase">{g.label}</div>
@@ -104,12 +106,6 @@ function Sidebar({ permissions, className, onNavigate }: { permissions: string[]
                 </Link>
               );
             })}
-            {later.length > 0 && (
-              // Modules not built yet stay visible as one quiet line, so the map of the product is still there.
-              <p className="px-2 pt-1 text-[11px] leading-snug text-navy-300/60" title={later.map((i) => `${i.label}: stage ${i.stage}`).join(', ')}>
-                Later: {later.map((i) => i.label).join(', ')}
-              </p>
-            )}
           </div>
         );
       })}

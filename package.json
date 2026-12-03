@@ -17,7 +17,7 @@
     "db:seed:demo": "npm run db:seed:demo -w @jahaaz/api",
     "typecheck": "npm run typecheck --workspaces --if-present",
     "lint": "npm run lint --workspaces --if-present",
-    "test": "npm run test -w @jahaaz/shared && npm run test -w @jahaaz/api",
+    "test": "npm run test -w @jahaaz/shared && npm run test -w @jahaaz/api && npm run test -w @jahaaz/web",
     "e2e": "playwright test"
   },
   "devDependencies": {

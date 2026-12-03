@@ -1,73 +1,83 @@
 /**
- * Left navigation grouped by the 9 feature-map domains. Items without `href` are not built yet and show the
- * stage they arrive in (FEATURE_COVERAGE.md), so the map of the product is visible from day one.
+ * Top navigation: Home, four tabs with a sub-tab row each, and the ⚙ menu for admin pages.
+ * Modules not built yet are listed in docs/FEATURE_COVERAGE.md, not here.
  */
 export interface NavItem {
   label: string;
-  href?: string;
-  stage: number;
+  href: string;
+  /** Every listed permission is needed to see the item. */
   perm?: string | string[];
 }
-export interface NavGroup {
+export interface NavTab {
   label: string;
   items: NavItem[];
 }
 
-export const NAV: NavGroup[] = [
-  { label: 'Sales & growth', items: [
-    { label: 'Buyers', href: '/masters/buyer', stage: 1, perm: 'buyers.read' },
-    { label: 'Contacts', href: '/masters/contact', stage: 1, perm: 'buyers.read' },
-    { label: 'Enquiries', href: '/sales/enquiries', stage: 2, perm: ['buyers.read', 'products.read'] },
-    { label: 'Leads inbox', href: '/leads', stage: 6, perm: 'leads.read' },
-    { label: 'Calendar & targets', href: '/calendar', stage: 6, perm: 'leads.read' },
-    { label: 'Deals pipeline', href: '/sales/pipeline', stage: 2, perm: ['buyers.read', 'products.read'] },
-    { label: 'Pipeline stages', href: '/masters/pipeline_stage', stage: 2, perm: 'company.read' },
-    { label: 'Costing & quotes', href: '/sales/quotations', stage: 2, perm: ['buyers.read', 'products.read'] },
-    { label: 'Campaigns', href: '/campaigns', stage: 6, perm: 'buyers.read' },
+const TRADE = ['buyers.read', 'products.read'];
+
+export const TABS: NavTab[] = [
+  { label: 'Sales', items: [
+    { label: 'Enquiries', href: '/sales/enquiries', perm: TRADE },
+    { label: 'Deals', href: '/sales/pipeline', perm: TRADE },
+    { label: 'Quotes', href: '/sales/quotations', perm: TRADE },
+    { label: 'Leads', href: '/leads', perm: 'leads.read' },
+    { label: 'Calendar', href: '/calendar', perm: 'leads.read' },
+    { label: 'Campaigns', href: '/campaigns', perm: 'buyers.read' },
+    { label: 'Buyers', href: '/masters/buyer', perm: 'buyers.read' },
+    { label: 'Contacts', href: '/masters/contact', perm: 'buyers.read' },
   ] },
-  { label: 'Orders & procurement', items: [
-    { label: 'Sales orders', href: '/sales/orders', stage: 2, perm: ['buyers.read', 'products.read'] },
-    { label: 'Suppliers & partners', href: '/masters/party', stage: 1, perm: 'partners.read' },
-    { label: 'Purchasing', href: '/purchasing', stage: 3, perm: 'purchase.read' },
+  { label: 'Orders & stock', items: [
+    { label: 'Sales orders', href: '/sales/orders', perm: TRADE },
+    { label: 'Purchasing', href: '/purchasing', perm: 'purchase.read' },
+    { label: 'Suppliers', href: '/masters/party', perm: 'partners.read' },
+    { label: 'Products', href: '/masters/product', perm: 'products.read' },
+    { label: 'Stock', href: '/inventory', perm: 'inventory.read' },
+    { label: 'Production', href: '/production', perm: 'production.read' },
+    { label: 'Quality', href: '/quality', perm: 'production.read' },
   ] },
-  { label: 'Inventory & manufacturing', items: [
-    { label: 'Products', href: '/masters/product', stage: 1, perm: 'products.read' },
-    { label: 'Packing', stage: 2 },
-    { label: 'Stock', href: '/inventory', stage: 3, perm: 'inventory.read' },
-    { label: 'Production', href: '/production', stage: 3, perm: 'production.read' },
-    { label: 'Quality', href: '/quality', stage: 3, perm: 'production.read' },
+  { label: 'Shipping', items: [
+    { label: 'Shipments', href: '/shipments', perm: 'shipments.read' },
+    { label: 'Documents', href: '/documents', perm: TRADE },
+    { label: 'Licences', href: '/masters/exporter_licence', perm: 'company.read' },
+    { label: 'Ports', href: '/masters/port', perm: 'reference.read' },
+    { label: 'Calculators', href: '/tools' },
   ] },
-  { label: 'Documentation & compliance', items: [
-    { label: 'Licences & registrations', href: '/masters/exporter_licence', stage: 1, perm: 'company.read' },
-    { label: 'Regulatory rules', href: '/masters/rule', stage: 1, perm: 'reference.read' },
-    { label: 'Document vault', href: '/documents', stage: 2, perm: ['buyers.read', 'products.read'] },
-    { label: 'Calculators', href: '/tools', stage: 3 },
-    { label: 'Customs & GST', stage: 4 },
-  ] },
-  { label: 'Freight & logistics', items: [
-    { label: 'Ports', href: '/masters/port', stage: 1, perm: 'reference.read' },
-    { label: 'Shipments', href: '/shipments', stage: 4, perm: 'shipments.read' },
-    { label: 'Freight RFQs', stage: 4 },
-  ] },
-  { label: 'Finance & realisation', items: [
-    { label: 'Exchange rates', href: '/masters/fx_rate', stage: 1, perm: 'reference.read' },
-    { label: 'Bank accounts', href: '/masters/bank_account', stage: 1, perm: 'company.read' },
-    { label: 'Ledger & realisation', href: '/finance', stage: 5, perm: 'finance.read' },
-    { label: 'Incentives', href: '/finance#incentives', stage: 5, perm: 'finance.read' },
-  ] },
-  { label: 'Communications & service', items: [
-    { label: 'Inbox', stage: 6 },
-    { label: 'Case desk', stage: 6 },
-  ] },
-  { label: 'Intelligence & controls', items: [
-    { label: 'Audit log', href: '/audit', stage: 1, perm: 'audit.read' },
-    { label: 'Background jobs', href: '/admin/jobs', stage: 1, perm: 'admin.jobs' },
-    { label: 'Workflows & AI', href: '/assistant', stage: 6, perm: 'buyers.read' },
-  ] },
-  { label: 'Platform', items: [
-    { label: 'All master data', href: '/masters', stage: 1 },
-    { label: 'Imports', href: '/imports', stage: 1, perm: 'imports.run' },
-    { label: 'Integrations', href: '/integrations', stage: 7 },
-    { label: 'Settings', href: '/settings', stage: 1 },
+  { label: 'Money', items: [
+    { label: 'Ledger & realisation', href: '/finance', perm: 'finance.read' },
+    { label: 'Incentives', href: '/finance#incentives', perm: 'finance.read' },
+    { label: 'Exchange rates', href: '/masters/fx_rate', perm: 'reference.read' },
+    { label: 'Bank accounts', href: '/masters/bank_account', perm: 'company.read' },
   ] },
 ];
+
+export const ADMIN: NavItem[] = [
+  { label: 'Settings', href: '/settings' },
+  { label: 'All records', href: '/masters' },
+  { label: 'Imports', href: '/imports', perm: 'imports.run' },
+  { label: 'Pipeline stages', href: '/masters/pipeline_stage', perm: 'company.read' },
+  { label: 'Regulatory rules', href: '/masters/rule', perm: 'reference.read' },
+  { label: 'Audit log', href: '/audit', perm: 'audit.read' },
+  { label: 'Background jobs', href: '/admin/jobs', perm: 'admin.jobs' },
+  { label: 'Integrations', href: '/integrations' },
+  { label: 'Workflows & AI', href: '/assistant', perm: 'buyers.read' },
+];
+
+export const ALL_PAGES: NavItem[] = [{ label: 'Home', href: '/' }, ...TABS.flatMap((t) => t.items), ...ADMIN];
+
+export const canSee = (item: NavItem, permissions: string[]) => [item.perm ?? []].flat().every((p) => permissions.includes(p));
+
+export const visibleItems = (items: NavItem[], permissions: string[]) => items.filter((i) => canSee(i, permissions));
+
+export const tabHref = (tab: NavTab, permissions: string[]) => visibleItems(tab.items, permissions)[0]?.href ?? null;
+
+/** The tab and item for a path: the longest href it equals or sits under. Anchor items (`#…`) never match. */
+export function activeNav(path: string): { tab: NavTab | null; item: NavItem | null; admin: boolean } {
+  let best: { tab: NavTab | null; item: NavItem | null; admin: boolean } = { tab: null, item: null, admin: false };
+  const consider = (item: NavItem, tab: NavTab | null) => {
+    if (item.href.includes('#') || !(path === item.href || path.startsWith(`${item.href}/`))) return;
+    if (!best.item || item.href.length > best.item.href.length) best = { tab, item, admin: !tab };
+  };
+  for (const t of TABS) for (const i of t.items) consider(i, t);
+  for (const i of ADMIN) consider(i, null);
+  return best;
+}
