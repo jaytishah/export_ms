@@ -44,7 +44,9 @@ describe('shipments (Stage 4)', () => {
     expect(arrived.state).toBe('arrived');
     // discharged day −10 → gate-out day −3 = 8 days, 4 free → 4 × 1500; detention running from −3 to today = 4 days, within 7 free
     expect(arrived.charges).toMatchObject({ demurrageDays: 4, demurrageInr: '6000.00', detentionDays: 0, running: true });
-    expect(((await owner.get('/v1/clocks').expect(200)).body as { subject_id: string }[]).some((c) => c.subject_id === row.id)).toBe(false);
+    // Sailing closes the cut-off clocks (the realisation clocks it starts are covered in realisation.spec).
+    expect(((await owner.get('/v1/clocks').expect(200)).body as { subject_id: string; subject_type: string }[])
+      .some((c) => c.subject_id === row.id && /Cutoff$/.test(c.subject_type))).toBe(false);
 
     await owner.post(`${path}/milestones`).send({ kind: 'delivered', occurredOn: day(-2), note: 'POD signed' }).expect(201);
     expect((await read()).state).toBe('delivered');

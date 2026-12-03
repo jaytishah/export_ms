@@ -88,6 +88,7 @@ async function alert(c: Pick<ClockRow, 'id' | 'title' | 'owner_id' | 'subject_ty
     userId: c.owner_id, kind: `clock.${status}`,
     title: status === 'breached' ? `Expired: ${c.title}` : `Expiring soon: ${c.title}`,
     body: `Deadline status is now ${status}.`,
-    link: c.subject_type === 'sales.opportunity' ? `/sales/enquiries/${c.subject_id}` : `/masters/${kind}/${c.subject_id}`,
+    link: c.subject_type === 'sales.opportunity' ? `/sales/enquiries/${c.subject_id}`
+      : c.subject_type.startsWith('lgx.shipment') ? `/shipments/${c.subject_id}` : `/masters/${kind}/${c.subject_id}`,
   });
 }

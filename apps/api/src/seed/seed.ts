@@ -104,7 +104,10 @@ export async function seedReference() {
     }
     const sample = { is_sample: true, jurisdiction: 'IN', source_ref: 'SAMPLE value for demo; verify against current notification before go-live' };
     const rules: Record<string, unknown>[] = [
-      { kind: 'fema_realisation', key: 'goods', value: { months: 15, advance_window_years: 3 }, valid_from: '2025-11-01' },
+      // FEMA realisation period by shipment date: 9 months; 15 during the Nov 2025 relief; 9 (12 for INR invoices) from 1 Oct 2026.
+      { kind: 'fema_realisation', key: 'goods', value: { months: 9 }, valid_from: '2015-04-01', valid_to: '2025-10-31', source_ref: 'FEMA 23(R)/2015-RB Reg 9 (SAMPLE: verify)' },
+      { kind: 'fema_realisation', key: 'goods', value: { months: 15, advance_window_years: 3 }, valid_from: '2025-11-01', valid_to: '2026-09-30', source_ref: 'RBI trade relief, FEMA Second Amendment Regulations 2025 (SAMPLE: verify dates)' },
+      { kind: 'fema_realisation', key: 'goods', value: { months: 9, inr_months: 12 }, valid_from: '2026-10-01', source_ref: 'FEMA (Export and Import of Goods and Services) Regulations 2026, Reg 5 and amendment FEMA 23(R)/(1)/2026-RB; https://rbi.org.in/Scripts/BS_FemaNotifications.aspx?Id=13277 (SAMPLE: verify)' },
       { kind: 'lc_presentation_default', key: 'ucp600', value: { days: 21 }, valid_from: '2007-07-01' },
       { kind: 'lut_renewal', key: 'annual', value: { due: '03-31', warn_days: [30, 15, 7] }, valid_from: '2017-07-01' },
       { kind: 'licence_expiry_warn', key: 'default', value: { days: [60, 30, 7] }, valid_from: '2020-01-01' },

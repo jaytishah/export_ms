@@ -1,0 +1,1 @@
+ALTER TABLE "mdm"."exporter_licence" ADD COLUMN "annual_update_on" date;

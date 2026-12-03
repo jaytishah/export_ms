@@ -104,6 +104,7 @@ export const MASTERS = {
       { key: 'issuer', label: 'Issuer / EPC', type: 'text', list: true },
       { key: 'valid_from', label: 'Valid from', type: 'date' },
       { key: 'valid_to', label: 'Valid to', type: 'date', list: true },
+      { key: 'annual_update_on', label: 'Last annual update', type: 'date', help: 'IEC: update it on the DGFT portal every year between 1 April and 30 June' },
     ],
   },
   bank_account: {

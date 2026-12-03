@@ -13,5 +13,6 @@ export * from './planning';
 export * from './quality';
 export * from './shipping';
 export * from './finance';
+export * from './compliance';
 export * from './growth';
 export * from './leads';
