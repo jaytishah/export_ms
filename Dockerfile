@@ -25,3 +25,6 @@ ENV NODE_ENV=production
 # Local file storage and captured mail live under /app/.data (mount a volume there, or use STORAGE=s3).
 RUN mkdir -p /app/.data && chown -R node:node /app/.data
 USER node
+
+# Cloud Run: API + worker + web in one container (deploy/start.sh). Compose sets its own command per service.
+CMD ["bash", "deploy/start.sh"]

@@ -1,0 +1,10 @@
+# Builds the single image for Cloud Run. The web app proxies /api to the API inside the same container.
+steps:
+  - name: gcr.io/cloud-builders/docker
+    args: ['build', '--build-arg', 'API_URL=http://127.0.0.1:4000', '-t', '${_IMAGE}', '.']
+images: ['${_IMAGE}']
+substitutions:
+  _IMAGE: asia-south1-docker.pkg.dev/export-project-cms/jahaaz/app:latest
+options:
+  machineType: E2_HIGHCPU_8
+timeout: 1800s

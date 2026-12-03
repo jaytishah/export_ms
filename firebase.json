@@ -1,0 +1,6 @@
+{
+  "hosting": {
+    "public": "deploy/hosting-public",
+    "rewrites": [{ "source": "**", "run": { "serviceId": "jahaaz", "region": "asia-south1" } }]
+  }
+}

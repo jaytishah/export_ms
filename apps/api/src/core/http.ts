@@ -12,7 +12,8 @@ import { runInTenant, type Ctx } from './context';
 import { AppError, forbidden } from './errors';
 import { sha256, uuidv7 } from './util';
 
-export const SESSION_COOKIE = 'jz_sid';
+// Firebase Hosting forwards only a cookie named __session to Cloud Run, so the session cookie must use that name.
+export const SESSION_COOKIE = '__session';
 export type Req = Request & { ctx: Ctx };
 
 // Route metadata

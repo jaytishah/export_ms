@@ -78,7 +78,7 @@ export const LeadRuleSchema = z.object({
     countries: z.array(z.string().trim().toUpperCase().regex(/^[A-Z]{2}$/)).max(50).default([]),
     /** Matched case-insensitively against the message, product interest and company. */
     keyword: z.string().trim().max(60).optional().transform((v) => v || undefined),
-  }).default({ sources: [], grades: [], countries: [] }),
+  }).default({ sources: [], grades: [], countries: [], keyword: undefined }),
   actions: z.object({
     /** One person, or several to share leads in turn (round robin). */
     assignTo: z.array(z.uuid()).max(20).default([]),
