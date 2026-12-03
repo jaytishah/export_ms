@@ -90,7 +90,7 @@ export function Card({ title, actions, children, className, flush, id }: {
   flush?: boolean; id?: string;
 }) {
   return (
-    <section id={id} className={cx('scroll-mt-20 overflow-hidden rounded-lg border border-line bg-white', className)}>
+    <section id={id} className={cx('scroll-mt-28 overflow-hidden rounded-lg border border-line bg-white', className)}>
       {(title || actions) && (
         <header className="flex min-h-11 flex-wrap items-center justify-between gap-2 border-b border-line px-4 py-2">
           <h2 className="text-[13px] font-semibold">{title}</h2>
